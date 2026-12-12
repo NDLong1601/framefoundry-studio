@@ -1,0 +1,46 @@
+{
+  "duration": 18,
+  "world": {
+    "kind": "pho-nang",
+    "sceneryOnly": true,
+    "seed": 19,
+    "gym": {
+      "doors": [[10,0],[11,1],[11.8,1],[12.4,0]],
+      "roof": [[11.7,0],[13.5,1]],
+      "walls": [[12.5,0],[14.4,1]]
+    }
+  },
+  "stations": {
+    "plaza": {"x":0,"z":6},
+    "canal": {"x":0,"z":33},
+    "park": {"x":-12.9,"z":16.92},
+    "cafe": {"x":-11,"z":-4},
+    "gym": {"x":11,"z":-10},
+    "clock": {"x":0,"z":-26}
+  },
+  "mood": "morning",
+  "moods": {
+    "morning": {
+      "key":"#ffebc6", "ki":3.15, "dir":[-0.74,1.04,0.47],
+      "fill":"#daefff","fi":1.12,"sky":"#fff4e1","skyG":"#cab797","si":0.69,
+      "leak":"#8a6548","wrap":0.28,
+      "post":{"exposure":0.94,"saturation":0.92,"contrast":1.045,
+        "haze":"#f2dfca","hazeStart":15,"hazeEnd":84,"hazeAmount":0.55,
+        "vignette":0.045,"shadowTint":"#463645","shadowLift":0.025}
+    }
+  },
+  "atmosphere": {"motes":false},
+  "props": [
+    {"id":"coach","at":"gym","type":"boy","role":"gymer","pose":"lift","holdL":"dumbbell","holdR":"dumbbell","talk":false,"color":"#d75438","dy":0.16,"dz":-0.8},
+    {"id":"weights","at":"gym","type":"barbell","w":6.3,"scale":0.93,"dy":0.17,"dz":2.2}
+  ],
+  "events": [{"t":12.9,"up":["coach","weights"],"stagger":0.24}],
+  "shots": [
+    {"at":"plaza","start":0,"end":3,"dist":[142,125],"pitch":[37,33],"azim":[0.23,0.1],"target":[0,3,0],"blur":7,"band":0.63},
+    {"at":"canal","start":3,"end":5,"dist":[44,38],"pitch":[7,5],"azim":[-0.04,0.005],"target":[0,5.6,-19],"blur":4,"band":0.76},
+    {"at":"park","start":5,"end":7.2,"dist":[41,37],"pitch":[30,24],"azim":[0.49,0.32],"target":[0,2,0],"blur":6,"band":0.65},
+    {"at":"cafe","start":7.2,"end":9.5,"dist":[54,49],"pitch":[28,21],"azim":[0.36,0.18],"target":[0,4,-1],"blur":6,"band":0.65},
+    {"at":"gym","start":9.5,"end":14.5,"dist":[69,60],"pitch":[27,38],"azim":[-0.32,-0.12],"target":[0,3,1],"blur":6,"band":0.72},
+    {"at":"gym","start":14.5,"end":18,"dist":[60,26],"pitch":[38,23],"azim":[-0.12,0],"target":[[0,3,1],[0,3,0]],"blur":6,"band":0.72}
+  ]
+}

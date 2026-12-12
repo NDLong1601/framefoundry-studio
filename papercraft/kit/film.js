@@ -47,7 +47,11 @@ const loadImg = (src) => new Promise((ok, no) => {
   im.onerror = no;
   im.src = src;
 });
-const productSources = new Set([
+const sceneryOnly = FILM.world?.sceneryOnly === true;
+if (sceneryOnly && ('product' in FILM || FILM.props.some(p => p.type === 'product'))) {
+  throw new Error('Remove world.sceneryOnly to render a product film');
+}
+const productSources = new Set(sceneryOnly ? [] : [
   FILM.product.image,
   ...FILM.props.flatMap((prop) => (prop.type === 'product' && prop.image ? [prop.image] : [])),
 ]);
@@ -65,8 +69,17 @@ const C = {
 
 // ---- 2. harness with extended dramatic moods & sharper macro lens ---------------------------------------------------
 const ST = FILM.stations;
+// Station offsets, moves and camera azimuth are local to each new plot.
+const districts = FILM.world?.layout === 'districts';
+function offset(st, x, z) {
+  const a = districts ? (st.yaw ?? 0) : 0;
+  return [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)];
+}
+const floorAt = st => districts ? (st.y ?? 0) : 0;
 const ALL_MOODS = { ...MOODS, ...STAGE_MOODS, ...(FILM.moods || {}) };
-const initialMood = FILM.shots?.[0]?.mood || ST[FILM.shots?.[0]?.at]?.mood || FILM.mood || null;
+if (districts) ALL_MOODS.paperDistrict = (await import('./world/lighting.js')).daylight(FILM.world);
+const worldMood = districts ? 'paperDistrict' : FILM.world && ({ day: 'dayBright', sunset: 'warmGolden', night: 'cozyNight' })[FILM.world.time];
+const initialMood = FILM.shots?.[0]?.mood || ST[FILM.shots?.[0]?.at]?.mood || FILM.mood || worldMood || null;
 
 const H = createHarness({
   ground: C.ground,
@@ -74,7 +87,7 @@ const H = createHarness({
   roam: true,
   moods: ALL_MOODS,
   mood: initialMood,
-  bounds: { x0: -64, x1: 64, z0: -68, z1: 42 },
+  bounds: { x0: -64, x1: 64, z0: -68, z1: FILM.world ? 62 : 42 },
   view: { pitch: 30, dist: 30, target: [ST[FILM.shots[0].at].x, 2.3, ST[FILM.shots[0].at].z] },
   light: {
     key: '#fff3dc', keyIntensity: 3.2, fill: '#e4eeff', fillIntensity: 1.2,
@@ -92,7 +105,12 @@ const between = (a, b) => a + rnd() * (b - a);
 const D = P2.draw2;
 
 // ---- 3. printed architectural ground --------------------------------------------------------------------------------
-H.printGround((ctx) => paintStagesGround(ctx, ST, C));
+if (FILM.world) {
+  const { buildWorld } = await import('./world.js');
+  buildWorld(H, FILM.world, FILM.duration, FILM.shots);
+} else {
+  H.printGround((ctx) => paintStagesGround(ctx, ST, C));
+}
 
 // ---- 4. piece library (classic props + Diorama V2 articulated puppets & 3D mechanisms) ------------------------------
 const circle = (cx, cy, r, n = 40) =>
@@ -388,7 +406,7 @@ const placed = [];
 for (const p of FILM.props) {
   const seed = p.id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   rnd = P2.rng(seed);
-  const s = ST[p.at], x = s.x + (p.dx || 0), z = s.z + (p.dz || 0);
+  const s = ST[p.at], [dx, dz] = offset(s, p.dx || 0, p.dz || 0), x = s.x + dx, z = s.z + dz;
   let h;
 
   if (p.type === 'product') {
@@ -424,6 +442,8 @@ for (const p of FILM.props) {
     H.glowing(h.group);
   }
 
+  h.group.position.y += floorAt(s);
+  if (districts) h.group.rotation.y += s.yaw ?? 0;
   if (p.dy) h.group.position.y += p.dy;
   else if ((p.type === 'banner' || p.type === 'cart') && p.stick === false && p.high) h.group.position.y += p.high;
   handles[p.id] = h;
@@ -431,7 +451,7 @@ for (const p of FILM.props) {
   placed.push([x, z, p.keep ?? 1.5]);
 }
 
-const { fill } = buildStageDressing(H, ST, C, placed);
+const fill = FILM.world ? {} : buildStageDressing(H, ST, C, placed).fill;
 
 // ---- 5b. Paper-life living atmosphere & 3D confetti/star celebration bursts -----------------------------------------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: 3.6, seed: 19, wind: [0.85, 0.35], box: { w: 22, d: 20, h: 6.5 } });
@@ -458,7 +478,8 @@ if (atm.fallers) {
 }
 const puffEmitters = (FILM.puffs || []).map((pf) => {
   const s = ST[pf.at] || { x: 0, z: 0 };
-  return [s.x + (pf.dx || 0), pf.dy ?? 1.5, s.z + (pf.dz || 0)];
+  const [dx, dz] = offset(s, pf.dx || 0, pf.dz || 0);
+  return [s.x + dx, (pf.dy ?? 1.5) + floorAt(s), s.z + dz];
 });
 if (puffEmitters.length) {
   life.puffs({ at: puffEmitters, perEmitter: 4, life: 3.2, rise: 0.55, size: [0.18, 0.44], colors: ['#f5eee0', '#d8ebf2'] });
@@ -474,7 +495,8 @@ const starBursts = life.bursts({
 for (const b of FILM.bursts || []) {
   H.cue(b.t, () => {
     const s = ST[b.at] || ST[FILM.shots[0].at];
-    starBursts.spawn([s.x + (b.dx || 0), b.dy ?? 3.4, s.z + (b.dz || 0)], {
+    const [dx, dz] = offset(s, b.dx || 0, b.dz || 0);
+    starBursts.spawn([s.x + dx, (b.dy ?? 3.4) + floorAt(s), s.z + dz], {
       count: b.count ?? 32,
       colors: b.colors || ['#ffd45e', '#e8483d', '#fff4dc', '#5cc9e8'],
       speed: [1.3, 2.5],
@@ -630,7 +652,8 @@ const applyMoves = (t, dt = 1 / 60) => {
     if (!h) continue;
     const p = placeAt(id, t), I = IDLE[id], hz = I?.hz ?? 0.65, ph = I?.phase ?? id.length;
     const bob = I?.bob ? (0.5 + 0.5 * Math.sin(t * hz * 6.283 + ph)) * I.bob : 0;
-    h.group.position.set(home[id].x + p.at[0], home[id].y + p.y + bob, home[id].z + p.at[1]);
+    const [dx, dz] = offset(ST[propDefs[id].at], ...p.at);
+    h.group.position.set(home[id].x + dx, home[id].y + p.y + bob, home[id].z + dz);
     h.group.rotation.z = p.roll;
     h.group.rotation.y = baseYaw[id] + (I?.sway ? Math.sin(t * hz * 6.283 * 0.7 + ph) * I.sway : 0);
   }
@@ -651,7 +674,7 @@ H.onStep((t) => {
     let idx = 0;
     for (let i = 0; i < FILM.shots.length; i++) if (t >= FILM.shots[i].start) idx = i;
     const curShot = FILM.shots[idx];
-    const curMood = curShot.mood || ST[curShot.at]?.mood || 'crispDay';
+    const curMood = curShot.mood || ST[curShot.at]?.mood || (districts && (FILM.mood || worldMood)) || 'crispDay';
     const prevShot = idx > 0 ? FILM.shots[idx - 1] : curShot;
     const prevMood = prevShot.mood || ST[prevShot.at]?.mood || curMood;
     const blend = Math.min(1, Math.max(0, (t - curShot.start) / (curShot.moodFade ?? 0.45)));
@@ -687,14 +710,15 @@ const cam = (t, withImpulses = true) => {
 
   const T = s.target || [0, 2.3, 0];
   const o = Array.isArray(T[0]) ? lerp(T[0], T[1], u) : T;
-  const tgt = [st.x + o[0], o[1], st.z + o[2]];
+  const [dx, dz] = offset(st, o[0], o[2]);
+  const tgt = [st.x + dx, o[1] + floorAt(st), st.z + dz];
 
   const [d0, d1] = pair(s.dist ?? 25);
   const [a0, a1] = pair(s.azim ?? 0);
   const [p0, p1] = pair(s.pitch ?? 25);
 
   let dist = lerp(d0, d1, u);
-  const azim = lerp(a0, a1, u);
+  const azim = lerp(a0, a1, u) + (districts ? (st.yaw ?? 0) : 0);
   const pitchDeg = lerp(p0, p1, u);
 
   if (withImpulses) {
@@ -731,6 +755,7 @@ const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.
 H.setCameraController((t, dt, ctx) => {
   const c = cam(t, true);
   ctx.target.set(...c.tgt);
+  if (FILM.world) ctx.setFocus(...c.tgt);
   ctx.camera.position.set(...c.pos);
   ctx.camera.lookAt(ctx.target);
   ctx.camera.updateMatrixWorld();
