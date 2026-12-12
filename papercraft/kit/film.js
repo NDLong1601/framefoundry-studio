@@ -397,6 +397,10 @@ const NODE_BUILDERS = {
 const players = acting ? (await import('./acting.js')).director(H, FILM, VOICE_ENV) : null;
 if (players) NODE_BUILDERS.girl = NODE_BUILDERS.boy = players.build;
 
+if (FILM.props.some(p => p.type === 'adventBox' || p.type === 'treeCharm')) {
+  Object.assign(NODE_BUILDERS, (await import('./holiday.js')).holiday(H));
+}
+
 if (FILM.pieces) {
   const { makePieces } = await import(new URL(FILM.pieces, document.baseURI));
   Object.assign(PIECE, makePieces(P2, C));
@@ -435,7 +439,7 @@ for (const p of FILM.props) {
   } else if (NODE_BUILDERS[p.type]) {
     const built = NODE_BUILDERS[p.type](p, seed);
     const performer = acting && ['girl', 'boy'].includes(p.type);
-    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, level: performer, sway: p.sway ?? (performer ? 0 : 0.12) });
+    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, level: performer || (acting && p.type === 'pullupBar'), sway: p.sway ?? (performer ? 0 : 0.12) });
     if (built.glow) H.glowing(h.group);
     if (built.node.userData.tick) dynamicNodes.push(built.node);
     if (built.node.userData.puppet) puppets.push({ id: p.id, prop: p, node: built.node, handle: h });
@@ -451,6 +455,7 @@ for (const p of FILM.props) {
   if (districts) h.group.rotation.y += s.yaw ?? 0;
   if (p.dy) h.group.position.y += p.dy;
   else if ((p.type === 'banner' || p.type === 'cart') && p.stick === false && p.high) h.group.position.y += p.high;
+  h.group.userData.filmPropId = p.id;
   handles[p.id] = h;
   propDefs[p.id] = p;
   placed.push([x, z, p.keep ?? 1.5]);
@@ -658,7 +663,16 @@ const placeAt = (id, t) => {
 };
 
 const moving = new Set([...MOVES.map((m) => m.id), ...Object.keys(IDLE)]);
+// Permanent set pieces can share the same floor space in separate takes.
+// Folded props still belong to the event system and keep their own visibility.
+const setPieces = FILM.shots.some(s => s.items) ? FILM.props.filter(
+  p => p.standing && !['girl', 'boy'].includes(p.type)
+) : [];
 const applyMoves = (t, dt = 1 / 60) => {
+  if (setPieces.length) {
+    const items = FILM.shots.findLast(s => s.start <= t)?.items;
+    for (const p of setPieces) handles[p.id].group.visible = !items || items.includes(p.id);
+  }
   const walks = new Map();
   for (const id of moving) {
     const h = handles[id];
@@ -775,6 +789,15 @@ const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.
 
 H.setCameraController((t, dt, ctx) => {
   const c = cam(t, true);
+  // Keep the front of a hand in the frustum during macro inserts. The
+  // standard 5-unit near plane can slice straight through moving fingers.
+  if (acting) {
+    const near = Math.min(5, c.dist * .65);
+    if (ctx.camera.near !== near) {
+      ctx.camera.near = near;
+      ctx.camera.updateProjectionMatrix();
+    }
+  }
   ctx.target.set(...c.tgt);
   if (c.focus || FILM.world) ctx.setFocus(...(c.focus || c.tgt));
   ctx.camera.position.set(...c.pos);

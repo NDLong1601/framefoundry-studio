@@ -12,10 +12,9 @@ def tokens(text):
     return re.findall(r'\w+', unicodedata.normalize('NFC', text.casefold()))
 
 
-def resolve_cues(film, timeline):
+def cue_resolver(timeline):
     words = [(token, word['s']) for word in timeline['words'] for token in tokens(word['w'])]
     text = [word for word, _ in words]
-    result = deepcopy(film)
 
     def resolve(cue, start, end, label):
         phrase = tokens(cue.get('cue', ''))
@@ -28,6 +27,12 @@ def resolve_cues(film, timeline):
             raise ValueError(f'{label} cannot find cue {cue}')
         return round(hits[nth-1] - start + offset, 6)
 
+    return resolve
+
+
+def resolve_cues(film, timeline):
+    resolve = cue_resolver(timeline)
+    result = deepcopy(film)
     # Acting cues stay on the film clock, even when the camera cuts.
     for i, act in enumerate(result.get('acts', []), 1):
         cue = act.get('t')

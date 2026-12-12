@@ -2,7 +2,9 @@
 
 Mỗi phim chọn một bản đồ. Các địa điểm trên đó dùng chung hệ tọa độ. Cách đặt sản phẩm, nhân vật chính và đồng bộ voice vẫn theo V2. Hãy chạy các lệnh từ thư mục gốc của repo với môi trường Python dùng để dựng papercraft.
 
-## Máy quay giai đoạn 2
+## Dựng phim theo lời
+
+[Đạo diễn câu chuyện 4.0](STORY.md) có mẫu X-Sport trọn vẹn, cách nối phản ứng giữa các vai, chọn đạo cụ theo cảnh và bám theo bàn tay.
 
 [Dàn nhân vật và tương tác 3.5](CAST.md) có thư viện 10 nhân vật, 10 động tác, cách quay cận tay và cảnh trao đồ.
 

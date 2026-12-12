@@ -24,7 +24,7 @@ BUILTIN_TYPES = {
     'bush', 'flowers', 'tree', 'tuft', 'rock', 'reeds', 'pot',
     # Diorama V2 3D mechanical & stage pieces
     'pedestal', 'gateBox', 'barbell', 'pullupBar', 'callusHand', 'scourPad',
-    'scrubBrush', 'cushionStack', 'stretchRig', 'crossOut',
+    'adventBox', 'treeCharm', 'scrubBrush', 'cushionStack', 'stretchRig', 'crossOut',
 }
 
 ap = argparse.ArgumentParser()
@@ -175,6 +175,19 @@ for p in F.get('props', []):
         errors.append(f'duplicate prop id "{pid}"')
     if 'standing' in p and type(p['standing']) is not bool:
         errors.append(f'prop "{pid}" standing must be boolean')
+    if p.get('type') == 'adventBox':
+        seen = set()
+        doors = p.get('openings')
+        if not isinstance(doors, list):
+            errors.append(f'{pid} needs openings')
+        else:
+            for key in doors:
+                if (not isinstance(key, dict) or type(key.get('day')) is not int
+                        or not 1 <= key['day'] <= 24 or key['day'] in seen
+                        or type(key.get('t')) not in (int, float) or not 0 <= key['t'] < dur):
+                    errors.append(f'{pid} invalid or duplicate opening')
+                else:
+                    seen.add(key['day'])
     props[pid] = p
     if p.get('at') not in stations:
         errors.append(f'prop "{pid}" references unknown station "{p.get("at")}"')
@@ -212,23 +225,41 @@ elif F.get('acting'):
             'posture': ('stand', 'sit', 'bow', 'stoop', 'crouch', 'nod'),
             'gripL': tuple(library['grips']),
             'gripR': tuple(library['grips']),
-            'mood': ('happy', 'worried', 'calm', 'curious', 'sad', 'pain', 'oily', 'shock', 'shy', 'glow'),
-            'pose': ('idle', 'wave', 'talk', 'lift', 'lower', 'inspectHand', 'reachL', 'reachR', 'presentL',
+            'mood': ('unsure', 'forcedSmile', 'sheepish', 'resolve', 'relieved', 'delight', 'happy',
+                     'worried', 'calm', 'curious', 'sad', 'pain', 'oily', 'shock', 'shy', 'glow'),
+            'pose': ('idle', 'padCheck', 'hang', 'wave', 'talk', 'lift', 'lower', 'inspectHand', 'reachL', 'reachR', 'presentL',
                      'presentR', 'recoil', 'shy', 'cheer', 'flex', 'pointDown', 'clasp'),
             'holdL': ('none', 'dumbbell', 'glove', 'callus'),
             'holdR': ('none', 'dumbbell', 'glove', 'callus'),
         }
         if is_act:
+            checking = props.get(data.get('id'), {}).get('pose') == 'padCheck'
+            blocked = ('gloves', 'pose', 'gesture', 'handL', 'handR', 'holdL', 'holdR',
+                       'palmL', 'palmR', 'wristL', 'wristR', 'gripL', 'gripR')
+            if checking and any(k in data for k in blocked):
+                errors.append(f'{label} padCheck controls both hands')
+            if 'press' in data and (not finite(data['press']) or not 0 <= data['press'] <= 1 or not checking):
+                errors.append(f'{label} press needs padCheck and a value in 0..1')
+            if data.get('pose') == 'padCheck' or 'temperament' in data:
+                errors.append(f'{label} use padCheck and temperament on the actor')
+            if 'rise' in data and (not finite(data['rise']) or data['rise'] < 0):
+                errors.append(f'{label} invalid rise')
+            choices['accent'] = ('recoil', 'think', 'laugh', 'strain', 'release')
+            if 'accent' in data and not props.get(data.get('id'), {}).get('temperament'):
+                errors.append(f'{label} accent needs temperament')
             choices['gesture'] = tuple(library['gestures'])
             if 'gesture' in data and set(data) - {'id','t','gesture','dur'}:
                 errors.append(f'{label} put overrides in a separate act')
             if 'profile' in data or 'outfit' in data:
                 errors.append(f'{label} appearance belongs on the actor')
         else:
+            choices['temperament'] = ('reserved', 'lively', 'measured')
             choices['profile'] = tuple(library['profiles'])
             choices['outfit'] = tuple(library['outfits'])
-            if 'gesture' in data:
-                errors.append(f'{label} gesture belongs in acts')
+            if data.get('pose') == 'padCheck' and (not data.get('gloves') or data.get('holdL') or data.get('holdR')):
+                errors.append(f'{label} padCheck needs gloves and free hands')
+            if 'gesture' in data or 'rise' in data or 'press' in data or 'accent' in data:
+                errors.append(f'{label} gesture, rise, press and accent belong in acts')
         if 'lookAt' in data:
             ref = data['lookAt']
             if (not isinstance(ref, str) or ref not in cast or ref == data.get('id')
@@ -236,7 +267,7 @@ elif F.get('acting'):
                 errors.append(f'{label} lookAt needs a different actor at this station')
             if 'look' in data:
                 errors.append(f'{label} choose look or lookAt')
-        for key in ('wristL', 'wristR'):
+        for key in ('wristL', 'wristR', 'palmL', 'palmR'):
             if key in data and not finite(data[key]):
                 errors.append(f'{label} invalid {key}')
         for key, valid in choices.items():
@@ -294,6 +325,8 @@ elif F.get('acting'):
                 or source == dest or props[source].get('at') != props[dest].get('at')):
             errors.append(f'{label} needs two actors at the same station')
             continue
+        if any(props[x].get('pose') == 'padCheck' for x in (source, dest)):
+            errors.append(f'{label} cannot transfer an item during padCheck')
         if event.get('item') not in ('wallet','parcel') or type(event.get('reverse',False)) is not bool:
             errors.append(f'{label} invalid item or reverse')
         start, meet, end = event.get('start',0), event.get('t'), event.get('end',dur)
@@ -356,8 +389,17 @@ def validate_camera(sh, idx, start, end):
             return False
         if ref.startswith('exchange:'):
             return ref[9:] in transfers
-        if ref.startswith('prop:'):
-            return ref[5:] in props
+        prefix, _, pid = ref.partition(':')
+        if prefix in ('face', 'handL', 'handR'):
+            return (F.get('acting') is True and pid in cast
+                    and ('cast' not in sh or isinstance(sh['cast'], list) and pid in sh['cast']))
+        if prefix == 'prop':
+            if pid not in props:
+                return False
+            actor = props[pid].get('type') in ('girl', 'boy')
+            group = 'cast' if actor else 'items'
+            return (group not in sh or not (actor or props[pid].get('standing'))
+                    or isinstance(sh[group], list) and pid in sh[group])
         if not isinstance(world, dict):
             return False
         name = world.get('kind')
@@ -435,6 +477,10 @@ else:
         s0, e0 = float(sh['start']), float(sh['end'])
         if e0 <= s0 + 0.2:
             errors.append(f'shot #{idx + 1} [{s0}..{e0}] duration too short (<= 0.2s)')
+        if 'items' in sh and (not isinstance(sh['items'], list) or not all(
+                isinstance(pid, str) and pid in props and props[pid].get('standing') is True
+                and props[pid].get('type') not in ('girl', 'boy') for pid in sh['items'])):
+            errors.append(f'shot #{idx+1} items must reference standing set pieces')
         if sh.get('at') not in stations:
             errors.append(f'shot #{idx + 1} references unknown station "{sh.get("at")}"')
         if idx > 0:

@@ -77,6 +77,35 @@ function limb(shop, parent, s, p) {
   const glove = shop.batch(hand.root, 'glove', 0, 0, 0);
   glove.oval(ink, 0, 0.034, 0.038, 0.18, 0.127, 0.229);
   glove.box(red, 0, 0.061, 0.157, 0.288, 0.046, 0.03);
+  if (p.pose === 'padCheck' && s > 0) {
+    // Raised stitched pad on the palm. The face of the pad is at z=.205.
+    glove.oval('#141e27', 0, 0.037, 0.173, 0.168, 0.107, 0.048);
+    for (let row = -2; row <= 2; row++)
+      for (let j = -4; j <= 4; j++) {
+        if ((j * 0.21) ** 2 + (row * 0.38) ** 2 > 0.85) continue;
+        glove.oval('#485361', j * 0.032, 0.036 + row * 0.034, 0.2, 0.012, 0.011, 0.01, 0, 0, 0, 6);
+      }
+    for (let j = 0; j < 22; j++) {
+      const a = (j * Math.PI) / 11;
+      glove.box(
+        '#d8835b',
+        0.155 * Math.cos(a),
+        0.036 + 0.095 * Math.sin(a),
+        0.198,
+        0.017,
+        0.005,
+        0.006,
+        0,
+        0,
+        a + 1.57
+      );
+    }
+  }
+  const padding = shop.batch(hand.root, 'padded-grip', 0, 0, 0);
+  padding.oval(ink, 0, 0.107, 0.091, 0.186, 0.092, 0.148);
+  padding.box(red, 0, 0.175, 0.169, 0.262, 0.019, 0.014);
+  padding.oval(ink, 0, -0.079, 0.05, 0.174, 0.106, 0.149);
+  padding.box(red, 0, -0.133, 0.126, 0.272, 0.019, 0.016);
   const callus = shop.batch(hand.root, 'callus', 0, 0, 0);
   for (const j of [-1, 0, 1]) {
     callus.oval('#b26836', j * 0.079, 0.023, 0.088, 0.038, 0.043, 0.018);
@@ -98,6 +127,7 @@ function limb(shop, parent, s, p) {
     ...digits,
     hand: hand.finish(),
     glove: glove.finish(),
+    padding: padding.finish(),
     callus: callus.finish(),
     weight: weight.finish(),
   };
@@ -108,7 +138,13 @@ export function actor(shop, options) {
     ...options,
     color:
       options.color ||
-      (options.role === 'gymer' ? ink : options.role === 'doctor' ? cream : options.type === 'girl' ? red : trim),
+      (options.role === 'gymer'
+        ? ink
+        : options.role === 'doctor'
+          ? cream
+          : options.type === 'girl'
+            ? red
+            : trim),
   });
   const skin = p.skin;
   const root = new Group();
@@ -179,9 +215,12 @@ export function actor(shop, options) {
       pan = look[0] * 0.324,
       shift = 0,
       hands = rest,
+      press = 0,
       gear = [],
+      gloves = false,
       grips = [],
       wrists = [],
+      palms = [],
       backdrop = [0, 0, 0, 0],
       walk = null,
       pivot = null,
@@ -217,7 +256,31 @@ export function actor(shop, options) {
     head.position.z = 0.14 * nod;
     paint(t, mood, look, voice, blink);
     torso.updateMatrix();
-    limbs.forEach(({ s, thigh, shin, foot, sleeve, fore, hand, weight, glove, callus, flex }, i) => {
+    if (p.pose === 'padCheck') {
+      // Solve from the real fingertip back to the wrist. The left index
+      // reaches the right glove before it can compress the padded insert.
+      const left = limbs[0],
+        right = limbs[1];
+      const compression = ease(press, 0.68, 1);
+      right.glove.scale.z = 1 - 0.21 * compression;
+      left.flex('point', -Math.PI / 2);
+      const tip = left.joints[1][1];
+      const offset = left.hand
+        .worldToLocal(tip.localToWorld(V(0, 0.091, 0)))
+        .applyAxisAngle(V(0, 0, 1), -Math.PI / 2)
+        .applyAxisAngle(V(0, 1, 0), 0.32);
+      const travel = 1 - ease(press, 0, 0.68);
+      const target = V(...hands[1]).add(V(-0.21 * travel, 0.036, 0.205 * right.glove.scale.z + 0.105 * travel));
+      hands[0] = target.sub(offset).toArray();
+      wrists[0] = -Math.PI / 2;
+      wrists[1] = 0;
+      grips[0] = 'point';
+      grips[1] = 'open';
+      palms[0] = 0.32;
+      gear[0] = 'none';
+      palms[1] = 0;
+    }
+    limbs.forEach(({ s, thigh, shin, foot, sleeve, fore, hand, weight, glove, padding, callus, flex }, i) => {
       const hip = V(s * 0.241, 1.059, 0).applyMatrix4(torso.matrix);
       const ankle = V(s * 0.241, 0.18, 0);
       const leading = walk?.leading ?? (walk?.dx > 0 ? 1 : 0);
@@ -267,9 +330,14 @@ export function actor(shop, options) {
       link(fore, joint, wrist);
       hand.position.copy(wrist);
       weight.position.copy(wrist);
-      weight.position.z -= 0.04;
-      flex(grips[i] ?? (gear[i] === 'dumbbell' ? 'wrap' : 'relax'), wrists[i] ?? -s * 2.76);
-      glove.visible = gear[i] === 'glove';
+      const lifting = gloves && gear[i] === 'dumbbell';
+      weight.position.z += lifting ? 0.134 : -0.04;
+      padding.visible = lifting;
+      glove.position.set(0, lifting ? -0.036 : 0, lifting ? -0.046 : 0);
+      flex(grips[i] ?? (gear[i] === 'dumbbell' ? 'wrap' : 'relax'), wrists[i] ?? -s * 2.76, lifting);
+      hand.rotation.order = 'YXZ';
+      hand.rotation.y = palms[i] ?? 0;
+      glove.visible = gear[i] === 'glove' || (gloves && gear[i] === 'dumbbell');
       weight.visible = gear[i] === 'dumbbell';
       callus.visible = gear[i] === 'callus';
     });
