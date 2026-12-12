@@ -397,7 +397,7 @@ const NODE_BUILDERS = {
 const players = acting ? (await import('./acting.js')).director(H, FILM, VOICE_ENV) : null;
 if (players) NODE_BUILDERS.girl = NODE_BUILDERS.boy = players.build;
 
-if (FILM.props.some(p => p.type === 'adventBox' || p.type === 'treeCharm')) {
+if (FILM.props.some(p => ['adventBox', 'treeCharm', 'stool'].includes(p.type))) {
   Object.assign(NODE_BUILDERS, (await import('./holiday.js')).holiday(H));
 }
 
@@ -407,6 +407,7 @@ if (FILM.pieces) {
 }
 
 // ---- 5. place props & build 3D enclosed stage architecture ----------------------------------------------------------
+const models = new Map();
 const handles = {}, propDefs = {}, dynamicNodes = [], puppets = [];
 const put = (pts, paint, o) => H.popup(pts, paint, { yaw: (rnd() - 0.5) * 0.1, ...o });
 const placed = [];
@@ -427,7 +428,7 @@ for (const p of FILM.props) {
       contact: p.contact ?? FILM.product.contact ?? 0.14,
       cross: !!p.cross,
     });
-    h = H.popup(null, null, { node, height: p.height || FILM.product.height || 7.2, x, z, yaw: p.yaw || 0, scale: p.scale || 1, sway: p.sway ?? 0.08, order: 0 });
+    h = H.popup(null, null, { node, height: p.height || FILM.product.height || 7.2, x, z, yaw: p.yaw || 0, scale: p.scale || 1, level: !!p.grasp, sway: p.sway ?? 0.08, order: 0 });
   } else if (p.type === 'house') {
     const node = boxHouse({
       w: p.w || 4.6, d: 3.6, wallH: 3.2, roofH: 2.4,
@@ -438,8 +439,9 @@ for (const p of FILM.props) {
     H.glowing(h.group);
   } else if (NODE_BUILDERS[p.type]) {
     const built = NODE_BUILDERS[p.type](p, seed);
+    models.set(p.id, built.node);
     const performer = acting && ['girl', 'boy'].includes(p.type);
-    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, level: performer || (acting && p.type === 'pullupBar'), sway: p.sway ?? (performer ? 0 : 0.12) });
+    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, level: !!p.grasp || performer || (acting && p.type === 'pullupBar'), sway: p.sway ?? (performer ? 0 : 0.12) });
     if (built.glow) H.glowing(h.group);
     if (built.node.userData.tick) dynamicNodes.push(built.node);
     if (built.node.userData.puppet) puppets.push({ id: p.id, prop: p, node: built.node, handle: h });
@@ -447,7 +449,7 @@ for (const p of FILM.props) {
     const make = PIECE[p.type];
     if (!make) throw new Error('film.json: no piece type ' + p.type);
     const [pts, paint] = make(p);
-    h = put(pts, paint, { x, z, scale: p.scale || 1, sway: p.sway ?? 0.2, ...(p.yaw != null ? { yaw: p.yaw } : {}) });
+    h = put(pts, paint, { x, z, scale: p.scale || 1, level: !!p.grasp, sway: p.sway ?? 0.2, ...(p.yaw != null ? { yaw: p.yaw } : {}) });
     H.glowing(h.group);
   }
 
@@ -635,6 +637,7 @@ const baseYaw = Object.fromEntries(Object.entries(handles).map(([id, h]) => [id,
 const startOf = {};
 for (const m of MOVES) if (startOf[m.id] == null) startOf[m.id] = m.from ? [m.from[0], m.from[1]] : [0, 0];
 
+const stride = FILM.advancedMotion && players ? await import('./stride.js') : null;
 const placeAt = (id, t) => {
   let at = startOf[id] || [0, 0], y = 0, roll = 0;
   for (const m of MOVES) {
@@ -642,7 +645,8 @@ const placeAt = (id, t) => {
     const a = m.from && m === MOVES.find((q) => q.id === id) ? m.from : at;
     const b = m.to || (m.from ? [0, 0] : at);
     const u = Math.min(1, (t - m.t) / (m.dur || 1));
-    const e = m.style === 'hop' ? u : u * u * (3 - 2 * u);
+    const walking = stride && ['walk', 'run', 'tiptoe'].includes(m.style) && ['girl','boy'].includes(propDefs[id].type);
+    const e = walking ? stride.travel(u, m.style) : m.style === 'hop' ? u : u * u * (3 - 2 * u);
     const pos = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
     if (u < 1) {
       if (['walk','run','tiptoe'].includes(m.style) && players && ['girl', 'boy'].includes(propDefs[id].type)) {
@@ -686,7 +690,7 @@ const applyMoves = (t, dt = 1 / 60) => {
     h.group.rotation.y = baseYaw[id] + (I?.sway ? Math.sin(t * hz * 6.283 * 0.7 + ph) * I.sway : 0);
   }
   for (const node of dynamicNodes) node.userData.tick(t);
-  if (players) players.update(t, walks);
+  if (players) players.update(t, walks, models, handles);
   else updatePuppets(t);
   life.update(dt, H.target);
 };

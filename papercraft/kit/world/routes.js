@@ -295,32 +295,35 @@ export function printDistrict({ g, X, Z, ppu, rnd }, road, plots, night, rain) {
 }
 
 function podium(b, x, z, a, h, foliage) {
+  // The landing, hillside and foliage share the stairs' local axes.
+  // World-aligned hedges on a rotated plot used to grow across the steps.
+  const point = (u, v) => [x + u * Math.cos(a) + v * Math.sin(a), z + v * Math.cos(a) - u * Math.sin(a)];
   const steps = Math.round(h / 0.7);
   for (let j = 0; j < steps; j++) {
     const w = 10.55 + (steps - j) * 0.16,
       d = 11.4 + (steps - j) * 0.53;
-    const center = z - (d - 7.86);
+    const [cx, cz] = point(0, 7.86 - d);
     const soil = ['#577249', '#7d9049', '#76944c'][j % 3];
-    b.oval(soil, x, j * 0.7 + 0.25, center, w, d, 0.5, Math.PI / 2, a, 0, 12);
-    b.oval('#bcac63', x, j * 0.7 + 0.53, center, w + 0.09, d + 0.09, 0.11, Math.PI / 2, a, 0, 12);
-    b.oval(j % 2 ? '#8c9b4f' : '#a6b45f', x, j * 0.7 + 0.64, center, w + 0.13, d + 0.16, 0.12, Math.PI / 2, a, 0, 12);
+    b.oval(soil, cx, j * 0.7 + 0.25, cz, w, d, 0.5, Math.PI / 2, a, 0, 12);
+    b.oval('#bcac63', cx, j * 0.7 + 0.53, cz, w + 0.09, d + 0.09, 0.11, Math.PI / 2, a, 0, 12);
+    b.oval(j % 2 ? '#8c9b4f' : '#a6b45f', cx, j * 0.7 + 0.64, cz, w + 0.13, d + 0.16, 0.12, Math.PI / 2, a, 0, 12);
   }
   for (const sign of [-1, 1]) {
     for (let j = 0; j < 4; j++) {
-      const xx = x + sign * (6.9 + j * 0.72);
-      pine(foliage, xx, z + 4.38 - j * 3.26, 4.38 + j * 0.89, h - 0.2);
+      const [xx, zz] = point(sign * (6.9 + j * 0.72), 4.38 - j * 3.26);
+      pine(foliage, xx, zz, 4.38 + j * 0.89, h - 0.2);
     }
     for (let j = 0; j < 8; j++) {
-      const u = sign * (2.85 + j * 0.66),
-        v = 7.95 * Math.sqrt(1 - (u / 10.54) ** 2);
-      b.oval(j % 2 ? '#678936' : '#a5b853', x + u, h - 0.42, v + z, 1.48, 1.19, 1.27);
+      const u = sign * (3.72 + j * 0.66),
+        v = 11.93 * Math.sqrt(1 - (u / 10.71) ** 2) - 4.07;
+      const [xx, zz] = point(u, v);
+      b.oval(j % 2 ? '#678936' : '#a5b853', xx, h - 0.42, zz, 1.48, 1.19, 1.27, 0, a);
     }
   }
   for (let j = 0; j < steps * 2; j++) {
-    const offset = 7.6 + j * 0.52,
+    const offset = 7.84 + j * 0.52,
       y = h - j * 0.35;
-    const xx = x + Math.sin(a) * offset,
-      zz = z + Math.cos(a) * offset;
+    const [xx, zz] = point(0, offset);
     b.box('#845a3c', xx, y / 2, zz, 3.8, y, 0.61, 0, a);
     b.box('#e5ae73', xx, y, zz, 4.08, 0.12, 0.62, 0, a);
     for (const s of [-1, 1]) {

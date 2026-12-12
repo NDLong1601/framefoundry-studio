@@ -33,7 +33,9 @@ function compileTake(keys) {
       d = keys[i].yaw - prev;
     keys[i].yaw = prev + Math.atan2(Math.sin(d), Math.cos(d));
   }
-  const columns = ['yaw', 'pitch', 'logDist', 'fx', 'fy', 'blur', 'band'].map((field) => keys.map((k) => k[field]));
+  const columns = ['yaw', 'pitch', 'logDist', 'fx', 'fy', 'blur', 'band'].map((field) =>
+    keys.map((k) => k[field])
+  );
   return {
     start: times[0],
     sample(t, aspect, tan) {
@@ -43,7 +45,7 @@ function compileTake(keys) {
       );
       const u = i + 1 === times.length ? 0 : Math.max(0, (t - times[i]) / (times[i + 1] - times[i]));
       const sample = (values) => curve(times, values, i, u);
-      const [yaw, pitchDeg, logDist, fx, fy, blur, band] = columns.map(sample);
+      const [baseYaw, pitchDeg, logDist, fx, fy, blur, band] = columns.map(sample);
       const dist = Math.exp(logDist),
         pitch = (pitchDeg * Math.PI) / 180;
       // Resolve moving nodes after the world and prop hooks have posed them.
@@ -54,6 +56,21 @@ function compileTake(keys) {
       const point = (points) => [0, 1, 2].map((axis) => sample(points.map((p) => p[axis])));
       const subject = point(aim),
         focus = point(focal);
+      // Use the live observer-to-subject line for reverse angles. Unwrap
+      // around the first ray before interpolating across the +/-pi boundary.
+      let yaw = baseYaw;
+      if (keys.some((k) => k.observer)) {
+        const angles = keys.map((k, j) => {
+          if (!k.observer) return k.yaw;
+          const eye = k.observer();
+          return Math.atan2(eye[0] - aim[j][0], eye[2] - aim[j][2]) + k.offset;
+        });
+        for (let j = 1; j < angles.length; j++) {
+          const d = angles[j] - angles[j - 1];
+          angles[j] = angles[j - 1] + Math.atan2(Math.sin(d), Math.cos(d));
+        }
+        yaw = sample(angles);
+      }
       // Offset camera and optical axis together in the image plane. A point
       // requested at (fx,fy), measured from top left, projects there exactly.
       const right = (0.5 - fx) * 2 * dist * tan * aspect,
@@ -103,7 +120,8 @@ export function compileCamera(film, scene, handles, lens) {
         blur = shot.blur ?? 7,
         band = shot.band ?? 0.36,
       } = mark;
-      if (!Number.isFinite(t) || t <= last || (last === -1 && t !== 0) || t > shot.end - shot.start + 1e-7) fail('invalid time');
+      if (!Number.isFinite(t) || t <= last || (last === -1 && t !== 0) || t > shot.end - shot.start + 1e-7)
+        fail('invalid time');
       if ('cut' in mark && typeof mark.cut !== 'boolean') fail('invalid cut');
       if (mark.cut) {
         if (!keys.length) fail('cannot cut before first mark');
@@ -122,7 +140,8 @@ export function compileCamera(film, scene, handles, lens) {
         band > 2
       )
         fail('invalid lens values');
-      if (!vector(frame, 2) || frame.some((n) => n < 0 || n > 1) || !vector(target, 3)) fail('invalid frame or target');
+      if (!vector(frame, 2) || frame.some((n) => n < 0 || n > 1) || !vector(target, 3))
+        fail('invalid frame or target');
       const st = film.stations[mark.at ?? shot.at];
       if (!st || !Number.isFinite(st.x) || !Number.isFinite(st.z)) fail('unknown station');
       const a = local ? (st.yaw ?? 0) : 0;
@@ -148,7 +167,21 @@ export function compileCamera(film, scene, handles, lens) {
         else if (vector(mark.focus, 3)) focus = resolve(undefined, mark.focus);
         else fail('invalid focus');
       }
-      keys.push({ t, aim, focus, logDist: Math.log(dist), yaw: azim + a, pitch, fx: frame[0], fy: frame[1], blur, band });
+      const observer = mark.shoulder ? resolve(`face:${mark.shoulder}`, [0, 0, 0]) : null;
+      keys.push({
+        t,
+        aim,
+        observer,
+        offset: azim,
+        focus,
+        logDist: Math.log(dist),
+        yaw: azim + a,
+        pitch,
+        fx: frame[0],
+        fy: frame[1],
+        blur,
+        band,
+      });
     }
     takes.push(compileTake(keys));
     tracks.set(shot, (t) => {

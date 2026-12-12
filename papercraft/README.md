@@ -6,6 +6,10 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 ## Không gian mở
 
+[Diễn xuất nâng cao 5.1–5.5](examples/pho-nang/ADVANCED.md) hướng dẫn bước có trọng lượng, cầm và đặt sản phẩm, theo chân, đảo góc qua vai và nối phản ứng với lời kể. Chạy `python -B papercraft/scripts/advanced_demo.py` để dựng mẫu X-Sport. Thêm `--noel` khi có bộ nguồn Noel cục bộ.
+
+[Dàn động tác 5.0](examples/pho-nang/ACTION.md) hướng dẫn xoay người, kéo mở, đẩy đóng, phối hợp nhóm và mang đồ qua điểm cắt. Chạy `python -B papercraft/scripts/action_study.py` để xem bài thử độc lập hoặc `python -B papercraft/scripts/action_plan.py projects/xsport-bao-tay-gym/timeline.json` để lấy gợi ý theo lời.
+
 [Đạo diễn câu chuyện theo lời 4.0–4.5](examples/pho-nang/STORY.md) hướng dẫn viết `story.json`, chuyển mốc cảnh theo timeline và căn phản ứng giữa các nhân vật. Chạy `python -B papercraft/scripts/story_demo.py` để tạo mẫu X-Sport đủ 34,9 giây. Bản 4.5 dùng `python -B papercraft/scripts/directed_demos.py` để thử nét mặt, nhịp phản ứng và động tác ấn đệm.
 
 [Dàn nhân vật và tương tác 3.5](examples/pho-nang/CAST.md) hướng dẫn chọn nhân vật, thay trang phục, điều khiển từng ngón và trao đồ. Chạy `python -B papercraft/scripts/performance_demos.py` để tạo năm cảnh thử và một bảng động tác.

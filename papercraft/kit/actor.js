@@ -235,6 +235,12 @@ export function actor(shop, options) {
       f = cycle - index,
       swing = Math.sin(Math.PI * f);
     const wave = Math.sin(Math.PI * cycle);
+    const weighted = walk?.weighted;
+    const side = walk?.leading ? 1 : -1;
+    const stance = weighted ? -side * wave : wave;
+    const counter = weighted
+      ? side * Math.cos(cycle * Math.PI) * ease(cycle, 0, 0.5) * ease(walk.steps - cycle, 0, 0.5)
+      : wave;
     const [drop, back, bendForward, chin] = backdrop;
     const run =
       walk?.style === 'run' ? (walk.loop ? 1 : ease(cycle, 0, 0.65) * ease(walk.steps - cycle, 0, 0.65)) : 0;
@@ -242,11 +248,19 @@ export function actor(shop, options) {
     const flight = run * Math.max(0, Math.cos(2 * Math.PI * f)) ** 2;
     lean += bendForward + 0.149 * run;
     torso.position.set(
-      shift + (careful ? 0.023 : 0.043) * wave,
-      0.138 + breath - dip - drop - (careful ? 0.018 : 0.059) * swing * swing + 0.096 * flight,
+      shift + (careful ? 0.023 : weighted ? 0.071 : 0.043) * stance,
+      0.138 +
+        breath -
+        dip -
+        drop -
+        (careful ? 0.018 : 0.059) *
+          (weighted
+            ? Math.cos(Math.PI * (f - 0.1)) ** 2 * ease(cycle, 0, 0.4) * ease(walk.steps - cycle, 0, 0.4)
+            : swing * swing) +
+        0.096 * flight,
       -lean - back
     );
-    torso.rotation.set(lean, turn - 0.055 * wave, -shift * 0.28);
+    torso.rotation.set(lean, turn - 0.055 * counter, -shift * 0.28 - (weighted ? 0.026 * stance : 0));
     head.rotation.set(
       chin + nod - look[1] * 0.179 + voice * 0.032,
       pan,
@@ -300,10 +314,11 @@ export function actor(shop, options) {
       // During a turn, pivot one shoe at a time around the stance centre.
       foot.rotation.y = 0;
       if (pivot) {
-        const part = Math.min(1, Math.max(0, pivot.u * 2 - i));
+        const first = pivot.angle > 0 ? 1 : 0;
+        const part = Math.min(1, Math.max(0, pivot.u * 2 - (i === first ? 0 : 1)));
         const delta = pivot.angle * (ease(part, 0, 1) - pivot.u);
         ankle.applyAxisAngle(V(0, 1, 0), delta);
-        ankle.y += 0.101 * Math.sin(Math.PI * part) ** 2;
+        ankle.y += 0.101 * Math.sin(Math.PI * part) ** 2 * Math.min(1, Math.abs(pivot.angle) * 2);
         foot.rotation.y = delta;
       }
       const toe = careful ? 0.19 * ease(cycle, 0, 1) * ease(walk.steps - cycle, 0, 1) : 0;
@@ -321,8 +336,8 @@ export function actor(shop, options) {
       const wrist = V(...hands[i]);
       wrist.y -= drop;
       wrist.z += bendForward * 0.65 - back * 0.52;
-      if (walk && !walk.carry && walk.lock !== i) {
-        wrist.z += s * 0.26 * wave + run * (0.253 + s * 0.169 * wave);
+      if (walk && !walk.carry && walk.lock !== i && !walk.locks?.has(i)) {
+        wrist.z += s * 0.26 * counter + run * (0.253 + s * 0.169 * counter);
         wrist.y += run * (0.5 + s * 0.19 * wave);
       }
       const joint = bend(shoulder, wrist, V(s * 0.69, -1, -0.7), 0.59);

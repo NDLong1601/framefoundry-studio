@@ -18,13 +18,15 @@ import os
 import sys
 from pathlib import Path
 
+from blocking import check_blocking
+
 BUILTIN_TYPES = {
     'girl', 'boy', 'product', 'sun', 'moon', 'sparkle', 'bubble', 'foam', 'dirt', 'drop',
     'heart', 'mirror', 'lipstick', 'compact', 'house', 'label', 'banner', 'badge', 'cart',
     'bush', 'flowers', 'tree', 'tuft', 'rock', 'reeds', 'pot',
     # Diorama V2 3D mechanical & stage pieces
     'pedestal', 'gateBox', 'barbell', 'pullupBar', 'callusHand', 'scourPad',
-    'adventBox', 'treeCharm', 'scrubBrush', 'cushionStack', 'stretchRig', 'crossOut',
+    'adventBox', 'treeCharm', 'stool', 'scrubBrush', 'cushionStack', 'stretchRig', 'crossOut',
 }
 
 ap = argparse.ArgumentParser()
@@ -35,7 +37,7 @@ a = ap.parse_args()
 
 film_path = os.path.abspath(a.film)
 film_dir = os.path.dirname(film_path)
-F = json.load(open(film_path, encoding='utf-8'))
+F = json.loads(Path(film_path).read_text(encoding='utf-8-sig'))
 
 errors, warns = [], []
 
@@ -122,7 +124,7 @@ if world is not None:
                 last = key[0]
 
 if a.timeline and os.path.isfile(a.timeline):
-    T = json.load(open(a.timeline, encoding='utf-8'))
+    T = json.loads(Path(a.timeline).read_text(encoding='utf-8-sig'))
     tdur = float(T.get('duration', 0))
     if abs(tdur - dur) > 0.6:
         warns.append(f'film duration ({dur:.2f}s) differs from timeline duration ({tdur:.2f}s) by >0.6s')
@@ -390,7 +392,7 @@ def validate_camera(sh, idx, start, end):
         if ref.startswith('exchange:'):
             return ref[9:] in transfers
         prefix, _, pid = ref.partition(':')
-        if prefix in ('face', 'handL', 'handR'):
+        if prefix in ('face', 'handL', 'handR', 'feet'):
             return (F.get('acting') is True and pid in cast
                     and ('cast' not in sh or isinstance(sh['cast'], list) and pid in sh['cast']))
         if prefix == 'prop':
@@ -496,6 +498,9 @@ else:
             warns.append(f'shot #{idx + 1} camera dist={min_d} is very tight (< 13) for 9:16 framing')
     if abs(float(shots[-1]['end']) - dur) > 0.25:
         warns.append(f'last shot end ({shots[-1]["end"]}) differs from film duration ({dur})')
+
+if not errors:
+    errors.extend(check_blocking(F))
 
 # 5. Cover check
 cv = F.get('cover', {})
