@@ -6,6 +6,8 @@ import math
 from copy import deepcopy
 from pathlib import Path
 
+from action_plan import infer
+from blocking import check_blocking
 from camera_cues import cue_resolver, resolve_cues
 from direction import direct
 
@@ -26,10 +28,20 @@ def compile_story(draft, timeline):
     resolve = cue_resolver(timeline)
     cast = {p['id']: p for p in film['props'] if p['type'] in ('girl', 'boy')}
     for prop in film['props']:
+        if isinstance(prop.get('grasp'), dict):
+            for key in ('take', 'put'):
+                if isinstance(prop['grasp'].get(key), dict):
+                    prop['grasp'][key] = resolve(prop['grasp'][key], 0, duration, prop['id'])
         if prop['type'] == 'adventBox':
             for door in prop['openings']:
                 if isinstance(door['t'], dict):
                     door['t'] = resolve(door['t'], 0, duration, prop['id'])
+                if isinstance(door.get('close'), dict):
+                    door['close'] = resolve(door['close'], 0, duration, prop['id'])
+                if 'carry' in door:
+                    for key in ('take', 'cut', 'place'):
+                        if isinstance(door['carry'][key], dict):
+                            door['carry'][key] = resolve(door['carry'][key], 0, duration, prop['id'])
     identities, names, starts = {}, set(), []
     for pid, prop in cast.items():
         # A role may have different costumes and placements across a film.
@@ -75,6 +87,7 @@ def compile_story(draft, timeline):
             return value
 
         if 'direction' in scene:
+            infer(scene, timeline)
             direct(scene, length, local, cast)
         for key in scene.get('camera', []):
             key['t'] = local(key.get('t'))
@@ -118,6 +131,9 @@ def compile_story(draft, timeline):
     for field in fields:
         if field in film:
             film[field].sort(key=lambda a: a['t'])
+    errors = check_blocking(film)
+    if errors:
+        raise ValueError(errors[0])
     return film
 
 

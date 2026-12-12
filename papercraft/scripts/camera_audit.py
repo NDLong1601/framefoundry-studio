@@ -6,16 +6,92 @@ import os
 from pathlib import Path
 
 from capture import serve
-from playwright.sync_api import sync_playwright, Error
+from playwright.sync_api import Error, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 
 # p.step accepts elapsed seconds. Sampling a compiled, static path would miss
 # jumps caused by a subject moving or a camera switching its tracking target.
 SAMPLE = """async ({duration, fps, cuts, reveals}) => {
-    const {Raycaster} = await import('three');
+    const {Raycaster,Vector3} = await import('three');
     const ray=new Raycaster();
     const p = window.__papercraft, c=p.camera;
+    const joints=new Map(), cells=[], held=[], contacts={}, bounds={};
+    p.scene.traverse(n=>{
+        if(n.userData.grasp)held.push(n);
+        if(n.userData.cameraId)joints.set(n.userData.cameraId,n);
+        if(n.userData.cells)for(const cell of n.userData.cells.values()){
+            if(cell.opening.by)cells.push(cell);
+        }
+        if(n.userData.charm){
+            let parent=n;
+            while(parent && !parent.userData.filmPropId)parent=parent.parent;
+            if(parent)joints.set('charm:'+parent.userData.filmPropId,n);
+        }
+    });
+    function measure(i,id,a,b){
+        const error=a.distanceTo(b);
+        const stats=contacts[id]??={frames:0,miss:0};
+        stats.frames++;
+        stats.miss=Math.max(stats.miss,error);
+        if(!Number.isFinite(error)||error>.012)issues.push([i,'missed contact',id,error]);
+    }
+    function frameBounds(key,subject){
+        // Measure projected vertices, not just the attachment point.
+        const area=bounds[key]??={bottom:0,top:1,left:1,right:0};
+        const pt=new Vector3();
+        subject.traverseVisible(n=>{
+            if(!n.isMesh)return;
+            n.updateWorldMatrix(true,false);
+            const attr=n.geometry.attributes.position;
+            for(let j=0;j<attr.count;j++){
+                pt.fromBufferAttribute(attr,j).applyMatrix4(n.matrixWorld).project(c);
+                const x=(1+pt.x)/2,y=(1-pt.y)/2;
+                area.left=Math.min(area.left,x);
+                area.right=Math.max(area.right,x);
+                area.top=Math.min(area.top,y);
+                area.bottom=Math.max(area.bottom,y);
+            }
+        });
+    }
+    function checkHands(t,i){
+        const V=(...args)=>new Vector3(...args);
+        for(const root of held){
+            const g=root.userData.grasp, key=root.userData.filmPropId+':grasp';
+            if(t<(g.carried?g.take:g.take-.017) || t>g.put+.017)continue;
+            const palm=joints.get('hand'+g.hand+':'+g.by).getWorldPosition(V());
+            measure(i,key,palm,root.localToWorld(V(...g.anchor)));
+            if(!g.carried && g.take>0 && Math.abs(t-g.take)<=.017 || Math.abs(t-g.put)<=.017){
+                const rest=root.userData.graspRest;
+                const target=t<g.put-.1?rest.start:rest.end;
+                measure(i,key+':rest',palm,target.clone().add(V(...g.anchor).applyQuaternion(rest.rotation)));
+            }
+            frameBounds(key,root);
+        }
+        for(const {opening:o,knob,toy} of cells){
+            const hand=id=>joints.get('hand'+o.hand+':'+id).getWorldPosition(V());
+            for(const start of [o.t,o.close]){
+                if(t>=start && t<start+.56){
+                    const palm=joints.get('hand'+o.hand+':'+o.by);
+                    const key=o.by+':door'+o.day;
+                    measure(i,key,palm.localToWorld(V(0,0,-.081)),knob.getWorldPosition(V()));
+                    frameBounds(key,palm);
+                }
+            }
+            const k=o.carry;
+            if(!k)continue;
+            const mount=joints.get('charm:'+k.item);
+            const swing=mount.userData.charm.swing;
+            if(t>=k.take && t<k.place){
+                measure(i,k.item+':carry',hand(t<k.cut?o.by:k.to),swing.getWorldPosition(V()));
+                frameBounds(k.item,mount.userData.charm.toy);
+            }
+            if(Math.abs(t-k.take)<=.017)
+                measure(i,k.item+':pick',hand(o.by),toy.localToWorld(V(0,.53,.47)));
+            if(Math.abs(t-k.place)<=.017)
+                measure(i,k.item+':hang',hand(k.to),mount.getWorldPosition(V()));
+        }
+    }
     const read = () => {
         const focus=p.post.focus.clone().project(c);
         const v=p.target.clone().sub(c.position);
@@ -28,6 +104,7 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
     for(let i=0;i<n;i++){
         const t=i/fps;
         if(i)p.step(t+1e-8-p.time,fps);
+        if(cells.length || held.length)checkHands(t,i);
         const a=read();
         trace.push(a);
         // An object well in front of the focal point can mask a face even
@@ -63,7 +140,7 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
         if(a.pos.distanceTo(other.pos)>1e-4 || a.dir.distanceTo(other.dir)>1e-4 ||
            a.point.distanceTo(other.point)>1e-4)issues.push([frame,"restart drift"]);
     }
-    return {frames:n, cuts, maxTravel, maxAngle, maxZoom, issueCount:issues.length, issues:issues.slice(0,12)};
+    return {frames:n, cuts, contacts, bounds, maxTravel, maxAngle, maxZoom, issueCount:issues.length, issues:issues.slice(0,12)};
 }"""
 
 
@@ -74,8 +151,12 @@ def audit(page, film):
             cuts.append(shot['start'])
         cuts.extend(shot['start'] + key['t'] for key in shot.get('camera', []) if key.get('cut'))
     reveals = [(s['start'], s['start']+s['reveal']) for s in film['shots'] if s.get('reveal')]
-    return page.evaluate(SAMPLE, dict(duration=film['duration'], fps=30, reveals=reveals,
-                         cuts=[math.ceil(round(t*30, 6)) for t in cuts]))
+    return page.evaluate(SAMPLE, {
+        'duration': film['duration'],
+        'fps': 30,
+        'reveals': reveals,
+        'cuts': [math.ceil(round(t * 30, 6)) for t in cuts],
+    })
 
 
 def browser_for(pw):
@@ -104,7 +185,7 @@ def review(files):
                 page.add_init_script("window.addEventListener('error', e=>window.filmError=e.message);"
                                      "window.addEventListener('unhandledrejection',e=>window.filmError=String(e.reason));")
                 directory = file.resolve().parent.relative_to(ROOT).as_posix()
-                page.route('**/film.json', lambda route: route.fulfill(json=film))
+                page.route('**/film.json', lambda route, *, data=film: route.fulfill(json=data))
                 page.goto(f'http://127.0.0.1:{port}/{directory}/index.html?capture&size=180x320')
                 page.wait_for_function('window.filmError || !!window.__papercraft?.ready', timeout=45000)
                 error = page.evaluate('window.filmError')

@@ -1,3 +1,6 @@
+import { weightTransfer } from './stride.js';
+import { grasping } from './grasp.js';
+import { handling } from './handling.js';
 import { nuance } from './nuance.js';
 import { exchanges } from './exchange.js';
 import { library } from './identity.js';
@@ -79,6 +82,7 @@ export function director(H, film, env) {
     node.add(rig);
     // Track the actual moving joint, even through a cut or a change of posture.
     const { head, limbs } = rig.userData.actor;
+    node.userData.cameraId = 'feet:' + p.id;
     head.userData.cameraId = 'face:' + p.id;
     limbs[0].hand.userData.cameraId = 'handL:' + p.id;
     limbs[1].hand.userData.cameraId = 'handR:' + p.id;
@@ -86,10 +90,17 @@ export function director(H, film, env) {
     rig.scale.setScalar(size);
     const cues = acts.filter((a) => a.id === p.id);
     byId.set(p.id, rig);
-    cast.push({ rig, p, cues });
+    const strides = (film.moves || []).filter(
+      (m) => m.id === p.id && ['walk', 'run', 'tiptoe'].includes(m.style)
+    );
+    cast.push({ rig, p, cues, strides });
     return { node, height: (4.8 * size) / SIZE };
   }
-  function update(t, walks) {
+  let interactions, grasp;
+  function update(t, walks, pieces, handles) {
+    grasp ??= grasping(film, handles);
+    interactions ??= handling(film, pieces);
+    const pivots = new Map();
     const states = new Map();
     const featured = film.shots.findLast((s) => s.start <= t)?.cast;
     for (const { p, rig, cues } of cast) {
@@ -102,11 +113,20 @@ export function director(H, film, env) {
       rig.position.y = rise * rig.scale.y;
       const m = walks.get(p.id);
       rig.visible = !featured || featured.includes(p.id);
+      // Turn around planted feet. Angles are relative to the original placement.
       rig.rotation.y = 0;
+      for (const cue of cues) {
+        if (cue.t > t) break;
+        if (cue.turn === undefined) continue;
+        const angle = cue.turn - rig.rotation.y;
+        const u = ease(t - cue.t, 0, cue.dur ?? 0.48);
+        rig.rotation.y += angle * u;
+        if (u < 1) pivots.set(p.id, { angle, u });
+      }
       if (m?.style === 'run') {
-        const facing = Math.atan2(m.x, m.z) - (p.yaw || 0);
+        const facing = Math.atan2(m.x, m.z) - (p.yaw || 0) - rig.rotation.y;
         const heading = Math.atan2(Math.sin(facing), Math.cos(facing));
-        rig.rotation.y = heading * ease(m.u, 0, 0.16) * (1 - ease(m.u, 0.73, 1));
+        rig.rotation.y += heading * ease(m.u, 0, 0.16) * (1 - ease(m.u, 0.73, 1));
       }
     }
     const frame = t * 30;
@@ -114,7 +134,7 @@ export function director(H, film, env) {
     const level = (i) => 0.2 * volume(i - 1) + 0.6 * volume(i) + 0.2 * volume(i + 1);
     const i = Math.floor(frame),
       voice = mix(level(i), level(i + 1), frame - i);
-    for (const { rig, p, cues } of cast) {
+    for (const { rig, p, cues, strides } of cast) {
       let pose = poses[p.pose || 'idle'],
         look = p.lookAt ? direction(rig, byId.get(p.lookAt)) : p.look || [0, 0],
         facing = look,
@@ -199,6 +219,7 @@ export function director(H, film, env) {
       }
       const motion = {
         hands,
+        pivot: pivots.get(p.id),
         press,
         grips,
         wrists,
@@ -219,10 +240,15 @@ export function director(H, film, env) {
         walk,
       };
       nuance(t, p, cues, motion);
+      if (film.advancedMotion) weightTransfer(t, strides, motion);
       states.set(p.id, { rig, motion });
     }
     transfer(t, states);
+    interactions.reach(t, states);
+    grasp.reach(t, states);
     for (const { rig, motion } of states.values()) rig.userData.actor.play(t, motion);
+    interactions.attach(t, states);
+    grasp.attach(t, states);
   }
   return { build, update };
 }
