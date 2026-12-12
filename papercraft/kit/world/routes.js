@@ -423,6 +423,7 @@ export function landmarks(shop, root, road, plots, animate, night) {
     for (let x = -60; x < 60; x += 1.18) b.box('#674731', x, 0.068, 31 - x * 0.114, 0.38, 0.14, 3.37, 0, 0.114);
     for (const z of [30, 32]) b.box(ink, 0, 0.21, z, 122, 0.2, 0.22, 0, 0.114);
     const train = shop.batch(root, 'freight', 0, 0, 31);
+    train.root.userData.cameraId = 'train';
     for (let j = 0; j < 5; j++) {
       const x = j * 8.4;
       train.box(ink, x, 0.96, 0, 8.48, 0.44, 3.6);

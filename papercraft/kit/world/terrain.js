@@ -248,7 +248,7 @@ export function terrain(H, shop, parent, map, plots, rnd, animate, night, road, 
       palm(b, i * 10.48 + 4, -19.83, 7 + rnd() * 5);
       if (plots.some(([, x, z]) => z > 0 && Math.abs(x - i * 11.8) < 10)) continue;
       palm(shore, i * 11.8 + 4, 16, 6.64 + rnd() * 3);
-      parasol(b, i * 11.8 - 1.44, 18, 0.89);
+      parasol(shore, i * 11.8 - 1.44, 18, 0.89);
       b.box(i % 2 ? trim : red, i * 11.8 - 4.33, 0.07, 18, 1.65, 0.1, 3.87);
     }
     shore.finish();

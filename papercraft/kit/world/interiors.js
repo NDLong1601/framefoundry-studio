@@ -60,9 +60,13 @@ export function shell(shop, b, kind, options, wall, accent, home) {
     if (connected) {
       // Align all thresholds with z=3.2. The landing spans the gap between lots.
       b.box(back, x, 4.13, -1.94, 0.26, 8.26, 7.22);
-      b.box(back, x, 4.13, 5.17, 0.26, 8.26, 0.79);
+      // Keep the near half of the doorway on the folding facade during a tracking shot.
+      const jamb = options.cutaway ? shop.batch(b.root, 'near-jamb', 0, 0, 0) : b;
+      jamb.box(back, x, 4.13, 5.17, 0.26, 8.26, 0.79);
+      jamb.box(wood, x, 3.23, 4.79, 0.56, 6.46, 0.19);
+      if (options.cutaway) jamb.finish();
       b.box(back, x, 7.29, 3.22, 0.26, 1.94, 3.1);
-      for (const z of [1.65, 4.79]) b.box(wood, x, 3.23, z, 0.56, 6.46, 0.19);
+      b.box(wood, x, 3.23, 1.65, 0.56, 6.46, 0.19);
       b.box(wood, x, 6.32, 3.22, 0.61, 0.28, 3.34);
       if (s === 1) {
         b.box(oak, 8.75, 0.09, 3.22, 1.84, 0.18, 3.34);

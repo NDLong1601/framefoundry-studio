@@ -458,9 +458,11 @@ function building(shop, parent, kind, palette, seed, animate, life, options) {
   }
   if (options.detailed && options.time === 'night' && !industry)
     for (const s of [-1, 1]) shop.glow(face.root, s * 4.8, 3.4, 0.74, '#ffad45', 7);
+  const jambs = b.root.children.filter((node) => node.name === 'near-jamb');
   const top = roof.finish(),
     front = face.finish();
   return (amount) => {
+    for (const jamb of jambs) jamb.scale.y = Math.max(0.001, 1 - amount);
     top.rotation.x = (options.detailed ? -2.92 : -1.55) * amount;
     if (options.detailed) top.position.y = 8.46 - 7 * amount ** 3;
     // Fold the elevation into a slot along the threshold.
