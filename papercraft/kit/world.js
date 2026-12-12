@@ -84,6 +84,7 @@ export function buildWorld(H, config, duration, shots, acting = false) {
     night = config.time === 'night';
   const seed = Math.abs(config.seed ?? 19);
   let hinges = {};
+  const panorama = original && shots.some(s => s.background?.some(e => e.kind === 'rail'));
   const rnd = H.P2.rng(config.seed ?? 19);
   H.scene.background.set(
     night ? '#183354' : config.weather === 'rain' ? '#8699a1' : config.time === 'sunset' ? '#f4b47f' : '#93c9d6'
@@ -108,7 +109,7 @@ export function buildWorld(H, config, duration, shots, acting = false) {
     park(shop, root);
     cafe(shop, root);
     canal(shop, root, living ? animate : null);
-    hinges = gym(shop, root);
+    hinges = gym(shop, root, panorama);
   } else terrain(H, shop, root, map, plots, rnd, living ? animate : null, night, road, config.weather === 'rain');
   for (const [id, x, z, angle, h] of plots) {
     const mount = shop.group(root, 'lot-' + id, x, h, z);
@@ -231,7 +232,10 @@ export function buildWorld(H, config, duration, shots, acting = false) {
     for (const fn of frames) fn(t, shot);
     for (const { pivots, keys } of tracks) {
       const amount = hingeAmount(keys, t);
-      for (const [node, axis, max] of pivots) node.rotation[axis] = max * amount;
+      for (const [node, axis, max] of pivots) {
+        node.rotation[axis] = max * amount;
+        if (panorama && pivots === hinges.roof) node.visible = amount < 1;
+      }
     }
   }
   H.onStep(pose);

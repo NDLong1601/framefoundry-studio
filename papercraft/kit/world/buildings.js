@@ -242,7 +242,7 @@ export function cafe(shop, parent) {
 
 // The gym is hollow. The roof turns on the rear eave, the two facade
 // leaves turn on the front corners. Doors ride on their respective leaves.
-export function gym(shop, parent) {
+export function gym(shop, parent, panorama = false) {
   const b = shop.batch(parent, 'gym', 11, 0, -10);
   const moving = { roof: [], walls: [], doors: [] };
   b.box('#edb56c', 0, 0.08, 0, 16.4, 0.16, 12.4);
@@ -256,7 +256,25 @@ export function gym(shop, parent) {
     b.box('#548785', i * 1.08 - 3.24, 0.224, 0.1, 0.025, 0.008, 8.2);
     b.box('#548785', 0, 0.224, 0.1 + i * 1.06 - 3.18, 8.5, 0.008, 0.025);
   }
-  b.box(cream, 0, 4.1, -6, 16.2, 8.2, 0.24);
+  if (panorama) {
+    b.box('#668180', 0, 2.55, -9.34, 19, 0.51, 2.6);
+    for (const s of [-1, 1]) {
+      b.box(ink, 0, 2.82, -9.34 + s * 0.58, 19, 0.09, 0.16);
+      b.box('#668180', s * 5.6, 1.16, -9.34, 0.72, 2.32, 1.91);
+    }
+    b.box(cream, 0, 1.37, -6, 16.2, 2.74, 0.24);
+    for (let i = -2; i <= 2; i++) {
+      b.box(trim, i * 3.84, 5.33, -6, 0.17, 5.78, 0.32);
+      b.box(cream, i * 3.84, 5.33, -5.8, 0.09, 5.78, 0.08);
+    }
+    for (const y of [2.75, 6.67, 8.03]) b.box(trim, 0, y, -6, 16, 0.19, 0.32);
+    for (const s of [-1, 1]) {
+      b.box(trim, s * 1.89, 7.35, -5.86, 0.1, 1.4, 0.13);
+      for (let i = 0; i < 4; i++)
+        b.box(gold, s * (3.25 + i * 0.56), 7.35, -5.9, 0.32, 1.28, 0.13, 0, 0, -0.42);
+    }
+    shop.sign(b.root, 'GYM', 0, 7.35, -5.67, 4, 1.45, trim);
+  } else b.box(cream, 0, 4.1, -6, 16.2, 8.2, 0.24);
   b.box(trim, 0, 1.38, -5.83, 15.95, 2.6, 0.13);
   for (let i = -3; i <= 3; i++) b.box(aqua, i * 2.12, 1.36, -5.7, 0.12, 2.35, 0.12);
   for (const s of [-1, 1]) {
@@ -279,13 +297,16 @@ export function gym(shop, parent) {
           b.oval(y < 1 ? red : trim, x * s + 0.41 * t, y + 0.39, -4.5, 0.33, 0.33, 0.27, 0, Math.PI / 2, 0, 9);
       }
     }
+    if (panorama) continue;
     b.oval('#bedaca', 4.98 * s, 5.44, -5.78, 2.1, 2.1, 0.1);
     b.oval(trim, 4.98 * s, 5.44, -5.67, 1.74, 1.74, 0.16);
     b.box(cream, 4.98 * s, 5.44, -5.5, 2.56, 0.2, 0.1);
     for (const t of [-1, 1]) b.box(gold, 4.98 * s + 0.9 * t, 5.44, -5.45, 0.44, 1.19, 0.14);
   }
-  b.box(trim, 0, 5.45, -5.78, 5.02, 2.46, 0.31);
-  shop.sign(b.root, 'GYM', 0, 5.45, -5.6, 4.85, 2.23, trim);
+  if (!panorama) {
+    b.box(trim, 0, 5.45, -5.78, 5.02, 2.46, 0.31);
+    shop.sign(b.root, 'GYM', 0, 5.45, -5.6, 4.85, 2.23, trim);
+  }
   const frame = b.finish();
   const roof = shop.batch(frame, 'roof', 0, 8.32, -6);
   roof.box(trim, 0, 0, 6, 16.98, 0.24, 12.9);
