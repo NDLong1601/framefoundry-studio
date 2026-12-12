@@ -1,0 +1,193 @@
+{
+  "maps": {
+    "pho-nang": {
+      "name": "Phố Nắng",
+      "theme": "canal",
+      "plots": [[14, 16]],
+      "defaults": ["pharmacy"],
+      "keywords": ["kênh", "cầu", "phòng gym", "phòng tập", "cà phê"],
+      "palette": ["#d9ab62", "#22696b", "#bd4937"]
+    },
+    "pho-thi": {
+      "name": "Phố Thị",
+      "theme": "city",
+      "plots": [
+        [-22, -9],
+        [0, -10],
+        [22, -9]
+      ],
+      "defaults": ["office", "pharmacy", "supermarket"],
+      "keywords": ["đô thị", "văn phòng", "cao ốc", "siêu thị", "nhà thuốc"],
+      "palette": ["#608d9b", "#214b68", "#f78d43"]
+    },
+    "xom-nho": {
+      "name": "Xóm Nhỏ",
+      "theme": "alley",
+      "plots": [
+        [-19, -13],
+        [0, -8],
+        [19, -11]
+      ],
+      "defaults": ["kitchen", "market", "home"],
+      "keywords": ["ngõ", "hẻm", "chợ", "bếp", "phố cổ"],
+      "palette": ["#d79248", "#b34b34", "#498882"]
+    },
+    "lang-xanh": {
+      "name": "Làng Xanh",
+      "theme": "farm",
+      "plots": [
+        [-24, -9],
+        [-4, -13],
+        [19, -8]
+      ],
+      "defaults": ["home", "field", "pond"],
+      "keywords": ["đồng ruộng", "làng", "quê", "nông dân", "ao cá"],
+      "palette": ["#d3ab43", "#757b36", "#b94826"]
+    },
+    "bien-he": {
+      "name": "Biển Hè",
+      "theme": "sea",
+      "waterfront": {
+        "beach": 18,
+        "port": 18
+      },
+      "plots": [
+        [-21, -12],
+        [0, -8],
+        [22, -13]
+      ],
+      "defaults": ["port", "beach", "cafe"],
+      "keywords": ["biển", "hải sản", "bãi tắm", "cảng", "du lịch"],
+      "palette": ["#f2b449", "#218999", "#ed6640"]
+    },
+    "doi-thong": {
+      "name": "Đồi Thông",
+      "theme": "mountain",
+      "plots": [
+        [-22, -14],
+        [1, -10],
+        [21, -7]
+      ],
+      "defaults": ["forest", "cabin", "bedroom"],
+      "keywords": ["đồi", "núi", "rừng", "cắm trại", "thông"],
+      "palette": ["#a86b45", "#205752", "#df8b37"]
+    },
+    "khu-cong-nghiep": {
+      "name": "Khu Công Nghiệp",
+      "theme": "factory",
+      "plots": [
+        [-22, -8],
+        [0, -12],
+        [23, -8]
+      ],
+      "defaults": ["warehouse", "construction", "workshop"],
+      "keywords": ["xây dựng", "nhà máy", "công trường", "công nhân", "xưởng", "kho hàng"],
+      "palette": ["#9da49f", "#355260", "#ef9e27"]
+    },
+    "khu-dan-cu": {
+      "name": "Khu Dân Cư",
+      "theme": "district",
+      "plots": [
+        [-20, -10],
+        [0, -9],
+        [20, -10]
+      ],
+      "defaults": ["school", "playground", "clinic"],
+      "keywords": ["trường học", "chung cư", "gia đình", "trẻ em", "khu dân cư"],
+      "palette": ["#df8972", "#487889", "#ebae43"]
+    }
+  },
+  "places": {
+    "home": "phòng khách|nhà ở|về nhà|ở nhà|tại nhà|trong nhà|căn nhà",
+    "bedroom": "phòng ngủ|giường|giấc ngủ",
+    "kitchen": "nhà bếp|nấu ăn|phòng bếp",
+    "bathroom": "phòng tắm|nhà tắm|rửa mặt",
+    "balcony": "ban công|phơi đồ",
+    "pharmacy": "hiệu thuốc|nhà thuốc|quầy thuốc",
+    "clinic": "phòng khám|khám bệnh",
+    "hospital": "bệnh viện|giường bệnh",
+    "supermarket": "siêu thị",
+    "store": "cửa hàng|tạp hóa",
+    "market": "chợ",
+    "cafe": "quán cà phê|cà phê",
+    "gym": "phòng tập|phòng gym|gym|tập tạ|tập thể hình",
+    "pitch": "sân bóng|bóng đá",
+    "track": "đường chạy|chạy bộ",
+    "pool": "hồ bơi|bể bơi|bơi lội",
+    "construction": "công trường|xây dựng",
+    "factory": "nhà máy|công xưởng",
+    "workshop": "xưởng sửa chữa|sửa xe|xưởng",
+    "office": "văn phòng|công sở|công ty|bàn làm việc",
+    "warehouse": "kho hàng|nhà kho",
+    "intersection": "ngã tư|giao lộ",
+    "promenade": "phố đi bộ",
+    "apartment": "chung cư|căn hộ",
+    "bus": "bến xe|trạm xe buýt|xe buýt",
+    "park": "công viên",
+    "forest": "rừng|cắm trại",
+    "beach": "bãi biển|bãi tắm|biển",
+    "field": "đồng quê|cánh đồng|ruộng lúa",
+    "mountain": "vùng núi|leo núi",
+    "pond": "ao cá|câu cá",
+    "port": "cảng cá|bến thuyền",
+    "cabin": "nhà gỗ|nhà trên đồi",
+    "school": "trường học|lớp học",
+    "playground": "sân chơi|cầu trượt"
+  },
+  "anchors": {
+    "plaza": [0, 6],
+    "street": [0, 6]
+  },
+  "canalAnchors": {
+    "canal": [0, 33],
+    "park": [-12.9, 16.92],
+    "cafe": [-11, -4],
+    "gym": [11, -10],
+    "clock": [0, -26]
+  },
+  "layouts": {
+    "pho-nang": [[14, 16, 0, 0]],
+    "pho-thi": [
+      [-24, -6, 0.64, 0],
+      [0, -16, 0, 0],
+      [24, -6, -0.64, 0]
+    ],
+    "xom-nho": [
+      [-14, 4, 0.97, 0],
+      [-1, -13, 0.08, 0],
+      [14, 6, -1.02, 0]
+    ],
+    "lang-xanh": [
+      [-20, -10, 0.39, 0],
+      [1, -6, -0.13, 0],
+      [22, 4, -0.56, 0]
+    ],
+    "bien-he": [
+      [-23, -8, 0.18, 0],
+      [0, -10, 0.09, 0],
+      [20, -6, -0.28, 0]
+    ],
+    "doi-thong": [
+      [-21, -6, 0.5, 2.1],
+      [0, -14, 0.03, 6.3],
+      [21, -4, -0.53, 3.5]
+    ],
+    "khu-cong-nghiep": [
+      [-22, -9, 0.26, 0],
+      [0, -8, 0.26, 0],
+      [22, -14, 0.26, 0]
+    ],
+    "khu-dan-cu": [
+      [-20, 0, 0.87, 0],
+      [0, -9, 0, 0],
+      [20, 0, -0.87, 0]
+    ]
+  },
+  "domestic": ["home", "bedroom", "kitchen", "bathroom", "balcony", "cabin", "apartment"],
+  "styles": ["studio", "loft", "heritage", "timber", "coastal"],
+  "links": [
+    [-17.5, -9, 0, 0],
+    [0, -9, 0, 0],
+    [17.5, -9, 0, 0]
+  ]
+}

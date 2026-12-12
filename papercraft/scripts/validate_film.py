@@ -5,7 +5,7 @@
 
 Checks:
 1. Product cutout image exists & has non-empty alpha channel.
-2. Stations are sufficiently spaced (>= 16 units apart) so backdrops do not collide.
+2. Separate stages are >= 18 units apart, or shared world positions and hinge tracks are valid.
 3. All prop references in events, moves, acts, idle, shots, bursts exist.
 4. Shots start at 0.0, connect contiguously without gaps/overlaps, and cover duration.
 5. 9:16 framing & TikTok Safe Zone checks: warns if labels/banners are placed too far sideways for the camera distance,
@@ -16,6 +16,7 @@ import json
 import math
 import os
 import sys
+from pathlib import Path
 
 BUILTIN_TYPES = {
     'girl', 'boy', 'product', 'sun', 'moon', 'sparkle', 'bubble', 'foam', 'dirt', 'drop',
@@ -38,9 +39,87 @@ F = json.load(open(film_path, encoding='utf-8'))
 
 errors, warns = [], []
 
-dur = float(F.get('duration', 0))
-if dur <= 1.0:
+try:
+    dur = float(F.get('duration', 0))
+except (ValueError, TypeError, OverflowError):
+    dur = 0
+if dur <= 1.0 or not math.isfinite(dur):
     errors.append(f'duration invalid ({dur})')
+
+# A continuous world uses named positions, not separate walled stages.
+# Only a deliberately product-free scenery study may omit the delivery inputs.
+world = F.get('world')
+scenery_only = False
+if world is not None:
+    for field in ('props', 'events'):
+        if not isinstance(F.get(field), list) or not all(isinstance(item, dict) for item in F[field]):
+            errors.append(f'world films require an array of objects for {field}')
+            F[field] = []
+    if not isinstance(F.get('stations'), dict):
+        errors.append('world films require a stations object')
+        F['stations'] = {}
+    if type(F.get('duration')) not in (int, float):
+        errors.append('world films require a finite numeric duration')
+    catalog = json.loads((Path(__file__).resolve().parents[1] / 'kit/world/catalog.json').read_text(encoding='utf-8'))
+    name = world.get('kind') if isinstance(world, dict) else None
+    if not isinstance(name, str) or name not in catalog['maps']:
+        errors.append('unknown world.kind (see kit/world/catalog.json)')
+    else:
+        layout = catalog['maps'][name]
+        sites = world.get('sites', layout['defaults'])
+        if (not isinstance(sites, list) or len(sites) != len(layout['plots'])
+                or not all(isinstance(s, str) and s in catalog['places'] for s in sites)
+                or len(set(sites)) != len(sites)
+                or (name == 'pho-nang' and any(s in catalog['canalAnchors'] for s in sites))):
+            errors.append('world.sites must supply one distinct supported place per plot')
+            sites = []
+        for field, choices in [('life', ('full', 'quiet', 'off')), ('time', ('day', 'sunset', 'night')),
+                               ('layout', ('classic', 'districts')), ('style', catalog['styles']),
+                               ('weather', ('clear', 'rain'))]:
+            if field in world and world[field] not in choices:
+                errors.append(f'world.{field} must be one of {choices}')
+        if not isinstance(world.get('linkRooms', False), bool) or (world.get('linkRooms') and (
+                name != 'khu-dan-cu' or world.get('layout') != 'districts'
+                or not all(s in catalog['domestic'] for s in sites))):
+            errors.append('world.linkRooms requires three domestic sites in khu-dan-cu with districts layout')
+        if 'gym' in world and name != 'pho-nang':
+            errors.append('world.gym tracks are only supported on pho-nang')
+        if sum(s.get('crossRooms') is True for s in F.get('shots', [])) > 1:
+            errors.append('only one shot.crossRooms per film')
+        for shot in F.get('shots', []):
+            if not isinstance(shot.get('crossRooms', False), bool) or (shot.get('crossRooms') and (
+                    not world.get('linkRooms') or len(sites) != 3 or shot.get('at') != sites[1])):
+                errors.append('shot.crossRooms requires the centre of three linked rooms')
+            if 'quiet' in shot and type(shot['quiet']) is not bool:
+                errors.append('shot.quiet must be boolean')
+            if 'openSite' in shot and shot['openSite'] not in sites:
+                errors.append('shot.openSite must identify a plot in world.sites')
+            if 'reveal' in shot and (type(shot['reveal']) not in (int, float)
+                                     or not 0 < shot['reveal'] <= shot['end'] - shot['start']):
+                errors.append('shot.reveal must be a positive duration within this shot')
+        scenery_only = world.get('sceneryOnly') is True
+        if not isinstance(world.get('sceneryOnly', False), bool):
+            errors.append('world.sceneryOnly must be a boolean')
+        if scenery_only and ('product' in F or any(p.get('type') == 'product' for p in F.get('props', []))):
+            errors.append('remove world.sceneryOnly to render a product film')
+        if 'seed' in world and (type(world['seed']) is not int or abs(world['seed']) >= 2**53):
+            errors.append('world.seed must be a safe integer')
+        tracks = world.get('gym', {})
+        if not isinstance(tracks, dict):
+            errors.append('world.gym must be an object')
+            tracks = {}
+        for part, keys in tracks.items():
+            if part not in ('doors', 'roof', 'walls') or not isinstance(keys, list):
+                errors.append(f'invalid gym track: {part}')
+                continue
+            last = -1
+            for key in keys:
+                if (not isinstance(key, list) or len(key) != 2
+                        or not all(type(v) in (int, float) and math.isfinite(v) for v in key)
+                        or not (last < key[0] <= dur and key[0] >= 0 and 0 <= key[1] <= 1)):
+                    errors.append(f'world.gym.{part}: expected increasing [seconds, amount in 0..1]')
+                    break
+                last = key[0]
 
 if a.timeline and os.path.isfile(a.timeline):
     T = json.load(open(a.timeline, encoding='utf-8'))
@@ -49,10 +128,10 @@ if a.timeline and os.path.isfile(a.timeline):
         warns.append(f'film duration ({dur:.2f}s) differs from timeline duration ({tdur:.2f}s) by >0.6s')
 
 # 1. Product image check
-prod_img = F.get('product', {}).get('image', '')
-if not prod_img:
+prod_img = F['product'].get('image', '') if isinstance(F.get('product'), dict) else ''
+if (not prod_img or not isinstance(prod_img, str)) and not scenery_only:
     errors.append('missing product.image')
-else:
+elif prod_img and isinstance(prod_img, str):
     p_full = os.path.join(film_dir, prod_img)
     if not os.path.isfile(p_full):
         errors.append(f'product.image not found: {p_full}')
@@ -67,7 +146,15 @@ for p in F.get('props', []):
 stations = F.get('stations', {})
 if not stations:
     errors.append('no stations defined')
-st_items = list(stations.items())
+st_items = list(stations.items()) if world is None else []
+if world is not None:
+    for name, station in stations.items():
+        if not isinstance(station, dict) or not all(
+                type(station.get(axis)) in (int, float) and math.isfinite(station[axis]) for axis in ('x', 'z')):
+            errors.append(f'station "{name}" requires finite x and z coordinates')
+        elif any(type(station.get(k, 0)) not in (int, float) or not math.isfinite(station.get(k, 0))
+                 for k in ('y', 'yaw')):
+            errors.append(f'station "{name}" requires finite y and yaw')
 for i in range(len(st_items)):
     for j in range(i + 1, len(st_items)):
         k1, s1 = st_items[i]
@@ -140,9 +227,9 @@ else:
 
 # 5. Cover check
 cv = F.get('cover', {})
-if not cv:
+if not cv and not scenery_only:
     warns.append('missing "cover" block in film.json')
-else:
+elif cv:
     if '\n' not in cv.get('title', ''):
         warns.append('cover.title should be a two-line hook separated by "\\n" (lead line + punch phrase)')
     if cv.get('style') == 'papercraft':

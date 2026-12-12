@@ -4,12 +4,20 @@ Skill dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cách **s�
 
 Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (MIT, xem `LICENSE-papercraft`). Three.js r187 nằm sẵn ở `kit/three/` (không cần mạng).
 
+## Không gian mở
+
+[Thư viện không gian giấy](examples/pho-nang/README.md) có 8 bản đồ, 35 địa điểm, nhân vật phụ và xe cộ. Chạy `python papercraft/scripts/world_plan.py <ten> --timeline projects/<ten>/timeline.json` trước khi viết phim để gợi ý bản đồ theo lời thoại và lịch sử cục bộ. Các phim bỏ qua `world` vẫn dùng sân khấu V2.
+
 ## Cấu trúc
 
 ```
 papercraft/
   kit/film.js            engine chính V2: đọc film.json (+ timeline.json), điều phối sân khấu, nhân vật, cơ chế, ánh sáng, camera
   kit/stages.js          sân khấu 3D có tường bao & sàn chi tiết (gym, date/street, hero/stage, workbench, room, clinic, pool, meadow)
+  kit/world.js           bản đồ dùng chung, kiến trúc, sinh hoạt và chuyển động bản lề
+  kit/world/catalog.json danh mục bản đồ, vị trí công trình và từ khóa
+  scripts/world_plan.py  lựa chọn bản đồ và góc mở đầu theo từng video
+  scripts/world_demos.py tạo các phim mẫu không tiếng để xem thử
   kit/puppet.js          nhân vật giấy 3D khớp động (thân, đầu, 2 cánh tay đinh tán đồng, nhép miệng theo env, đổi pose qua acts)
   kit/mechanisms.js      cơ chế pop-up 3D (pedestal xoay, gateBox mở cửa, barbell, pullupBar, callusHand, scourPad, scrubBrush, cushionStack, stretchRig, banner)
   kit/fonts/BVPSub.ttf   font phụ đề tiếng Việt (Be Vietnam Pro 900)
