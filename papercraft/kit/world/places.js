@@ -180,6 +180,15 @@ function furnishing(shop, b, kind, seed, animate, life, options) {
       for (let i = 0; i < 5; i++) b.oval([mint, red, gold, trim, blush][i], 3 + i * 0.72, 2.75, -3.81, 0.52, 0.51, 0.64);
       b.oval(red, -1.46, 2.85, -3.68, 1.06, 0.88, 1.2, pi2);
       b.oval(ink, -1.46, 3.48, -3.68, 1.12, 0.95, 0.12, pi2);
+      if (options.acting && life) {
+        b.oval('#e89a4a', -1.46, 3.55, -3.68, 1.01, 0.84, 0.035, pi2);
+        for (const s of [-1, 1]) {
+          b.box(ink, -1.46 + s * 1.23, 3.2, -3.68, 0.45, 0.17, 0.37);
+          for (let j = -1; j <= 1; j++)
+            b.oval(j < 0 ? cream : j ? '#e05521' : '#5e9329',
+              -1.46 + s * (0.64 - 0.21 * j * j), 3.58, -3.68 + j * 0.45, 0.15, 0.096, 0.05, pi2);
+        }
+      }
       if (life)
         for (let i = 0; i < 3; i++) {
           const puff = shop.batch(b.root, 'steam', -1.46, 3.6, -3.68);

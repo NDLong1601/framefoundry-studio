@@ -275,7 +275,7 @@ def choose(project, text, places, history, forced=None):
                  layout='districts', style=style, linkRooms=linked)
     if 'gym' in requested and name == 'pho-nang':
         world['gym'] = dict(roof=[[0, 1]], walls=[[0, 1]])
-    return dict(world=world, stations=anchors(name, sites, 'districts', linked), route=requested, routeSource=source, opening=opening,
+    return dict(acting=True, world=world, stations=anchors(name, sites, 'districts', linked), route=requested, routeSource=source, opening=opening,
                 openingShot=direct_opening(shot, opening), reusedWithinFive=name in used)
 
 

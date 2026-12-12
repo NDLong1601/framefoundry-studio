@@ -1,4 +1,5 @@
 import { Quaternion, Vector3 } from 'three';
+import { playMarket, playReader, playCook, playShop, playPair, playRunner } from './performances.js';
 // Secondary cast and traffic. Poses depend on absolute film time so a
 // multi-process capture can start at any frame without a running simulation.
 import { cream, trim, red, ink, gold, tau } from './stock.js';
@@ -279,7 +280,7 @@ function carry(shop, parent, add, animate, kind) {
     });
   });
 }
-export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
+export function activity(shop, root, animate, theme, plots, quiet, seed, road, acting = false) {
   const traffic = shop.group(root, 'traffic');
   const cast = shop.group(root, 'residents');
   const rural = ['farm', 'mountain'].includes(theme);
@@ -369,7 +370,8 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
       add(2.96, 5.16, 1, 'exercise', -0.16, 0);
     }
     if (kind === 'market' || kind === 'store' || kind === 'supermarket' || kind === 'pharmacy') {
-      if (kind === 'supermarket') {
+      if (acting && ['store','pharmacy'].includes(kind)) playShop(shop,extras,animate,kind,(t,shot)=>beat(t,shot,kind));
+      else if (kind === 'supermarket') {
         const clerk = add(-4.22, -2.19, 5, 'seller', 0.5);
         const customer = add(-2.16, 1.54, 4, 'buyer', 0.04);
         customer.scale.setScalar(1.13);
@@ -381,7 +383,8 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
           customer.userData.limbs[0][2].rotation.set(-0.9 - 0.82 * point, 0, -0.65 * point);
           customer.userData.face.rotation.y = -0.52 * point;
         });
-      } else handoff(shop, extras, add, animate, kind);
+      } else if (acting && kind === 'market') playMarket(shop, extras, animate, (t, shot) => beat(t, shot, kind));
+      else handoff(shop, extras, add, animate, kind);
     }
     if (kind === 'clinic' || kind === 'hospital') add(1.28, -2.42, 6, 'medic', -0.53);
     if (kind === 'construction' || ['factory', 'workshop', 'warehouse'].includes(kind)) {
@@ -417,10 +420,14 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
     }
     if (kind === 'bus' || kind === 'promenade' || kind === 'beach' || kind === 'playground') {
       const ground = theme === 'sea' && kind === 'beach' ? 0.04 : 0.21;
-      add(-1.68, 0, 1, 'chat', 1, ground);
-      add(0.81, 0.21, 4, 'chat', -0.88, ground);
+      if (acting) playPair(shop,extras,animate,kind,ground);
+      else {
+        add(-1.68, 0, 1, 'chat', 1, ground);
+        add(0.81, 0.21, 4, 'chat', -0.88, ground);
+      }
     }
-    if (kind === 'kitchen') {
+    if (kind === 'kitchen' && acting) playCook(shop, extras, animate);
+    else if (kind === 'kitchen') {
       const cook = add(-0.48, -2.13, 2, 'cook', -1.38);
       cook.scale.setScalar(1.22);
       const spoon = shop.batch(extras, 'timber-ladle', -1.49, 3.52, -3.6);
@@ -516,6 +523,10 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
       });
     }
     if (kind === 'track' || kind === 'pitch') {
+      if (acting) {
+        playRunner(shop,extras,animate,kind);
+        continue;
+      }
       const a = add(0, 0, 0, 'jog', 0, kind === 'track' ? 0.36 : 0.29);
       animate((t) => {
         const f = t * 1.1;
@@ -530,8 +541,9 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
 
 // One continuous crossing through the three aligned doorways. Keep the
 // reader at the end of the walk when cutting to the last room.
-export function crossRooms(shop, root, animate, plots, shot) {
+export function crossRooms(shop, root, animate, plots, shot, acting = false) {
   const parent = shop.group(root, 'extras-reader', 0, 0, plots[1][2] + 3.28);
+  if (acting) return playReader(shop, parent, animate, plots, shot);
   const reader = person(shop, parent, animate, 0, 0, 1, 'reader', 0.21);
   const b = shop.batch(parent, 'book', 0, 0, 0);
   b.box(red, 0, 0, 0, 1.01, 1.16, 0.24);

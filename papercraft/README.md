@@ -6,6 +6,10 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 ## Không gian mở
 
+[Dàn nhân vật và tương tác 3.5](examples/pho-nang/CAST.md) hướng dẫn chọn nhân vật, thay trang phục, điều khiển từng ngón và trao đồ. Chạy `python -B papercraft/scripts/performance_demos.py` để tạo năm cảnh thử và một bảng động tác.
+
+[Diễn xuất nhân vật](examples/pho-nang/ACTING.md) dùng `acting: true` để điều khiển ánh mắt, biểu cảm, khuỷu tay, bước chân và phản ứng theo từ khóa trong voice. Chạy `python -B papercraft/scripts/acting_demos.py` để dựng cấu hình ba phim mẫu.
+
 [Máy quay theo hành động](examples/pho-nang/CAMERA.md) hỗ trợ bám nhân vật, chuyển nét, đổi góc khi trao đồ và căn mốc máy theo cụm từ trong timeline. Chạy `python -B papercraft/scripts/camera_demos.py` để tạo bốn đoạn thử.
 
 [Thư viện không gian giấy](examples/pho-nang/README.md) có 8 bản đồ, 35 địa điểm, nhân vật phụ và xe cộ. Chạy `python papercraft/scripts/world_plan.py <ten> --timeline projects/<ten>/timeline.json` trước khi viết phim để gợi ý bản đồ theo lời thoại và lịch sử cục bộ. Các phim bỏ qua `world` vẫn dùng sân khấu V2.

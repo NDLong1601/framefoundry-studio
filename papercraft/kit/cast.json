@@ -1,0 +1,79 @@
+{
+  "profiles": {
+    "minh": {"hair":"#352433","cut":"quiff","skin":"#f6b987","mark":"brow","width":1.07,"head":0.97,"iris":"#824425","outfit":"varsity"},
+    "mai": {"hair":"#71332c","cut":"bob","skin":"#ffd1a5","mark":"flower","width":0.94,"head":1.03,"iris":"#653d2d","outfit":"sailor"},
+    "an": {"hair":"#462032","cut":"ponytail","skin":"#d99367","mark":"freckles","width":0.92,"head":0.98,"iris":"#43242d","outfit":"runner"},
+    "ba-lan": {"hair":"#989297","cut":"bun","skin":"#f6bc8c","mark":"glasses","width":1.08,"head":0.97,"iris":"#754029","outfit":"cardigan"},
+    "ong-tu": {"size":0.964,"hair":"#b4a9a0","cut":"crop","skin":"#cd895e","mark":"moustache","width":1.12,"head":0.94,"iris":"#3f2931","outfit":"apron"},
+    "bin": {"size":0.82,"hair":"#462632","cut":"curls","skin":"#eaa372","mark":"freckles","width":0.87,"head":1.12,"iris":"#663628","outfit":"overalls"},
+    "vy": {"size":0.79,"hair":"#383047","cut":"twins","skin":"#ffc997","mark":"flower","width":0.85,"head":1.11,"iris":"#613144","outfit":"overalls"},
+    "khoa": {"size":1.06,"hair":"#39282a","cut":"crop","skin":"#b87655","mark":"glasses","width":1.01,"head":1,"iris":"#462424","outfit":"coat"},
+    "huong": {"hair":"#522737","cut":"bun","skin":"#eeac79","mark":"freckles","width":1,"head":1,"iris":"#45262e","outfit":"apron"},
+    "nam": {"hair":"#382532","cut":"curls","skin":"#ffca99","mark":"brow","width":1.05,"head":0.98,"iris":"#4d3421","outfit":"runner"}
+  },
+  "outfits": ["varsity","cardigan","apron","sailor","runner","overalls","coat","casual","gymer"],
+  "grips": {
+    "relax":[0.34,0.29,0.36,0.43,0.49],
+    "open":[0.05,0.02,0.02,0.05,0.09],
+    "wrap":[0.78,0.82,0.91,0.97,0.96],
+    "pinch":[0.86,0.65,0.39,0.31,0.27],
+    "point":[0.6,0,0.92,0.97,1],
+    "ok":[0.93,0.85,0.04,0.06,0.12]
+  },
+  "gestures": {
+    "greet":[
+      {"at":0,"span":0.24,"pose":"wave","mood":"happy","gripR":"open","wristR":-0.32},
+      {"at":0.24,"span":0.13,"wristR":0.36},
+      {"at":0.37,"span":0.15,"wristR":-0.3},
+      {"at":0.52,"span":0.15,"wristR":0.28},
+      {"at":0.72,"span":0.28,"pose":"idle","gripR":"relax","wristR":0}
+    ],
+    "search":[
+      {"at":0,"span":0.25,"mood":"curious","look":[-0.72,-0.8],"handL":[-0.42,1.18,0.43],"gripL":"open"},
+      {"at":0.29,"span":0.19,"look":[0.9,-0.84],"handR":[0.5,1.14,0.45],"gripR":"open"},
+      {"at":0.56,"span":0.23,"mood":"worried","look":[0,-0.6],"handL":[-0.32,1.43,0.53],"handR":[0.35,1.46,0.53]},
+      {"at":0.82,"span":0.17,"mood":"shock","look":[-0.8,0.28]}
+    ],
+    "notice":[
+      {"at":0,"span":0.16,"blink":true,"mood":"curious"},
+      {"at":0.22,"span":0.3,"pose":"clasp","gripL":"relax","gripR":"relax"},
+      {"at":0.61,"span":0.39,"mood":"happy"}
+    ],
+    "thanks":[
+      {"at":0,"span":0.22,"mood":"happy","handR":[0.14,1.88,0.54],"gripR":"open"},
+      {"at":0.24,"span":0.27,"posture":"bow","mood":"glow"},
+      {"at":0.68,"span":0.32,"posture":"stand","mood":"happy"}
+    ],
+    "explain":[
+      {"at":0,"span":0.28,"pose":"talk","gripR":"point","wristR":-0.32,"mood":"curious"},
+      {"at":0.33,"span":0.29,"pose":"presentR","gripR":"open","wristR":-1.16,"mood":"happy"},
+      {"at":0.76,"span":0.24,"pose":"idle","gripR":"relax","wristR":0}
+    ],
+    "flinch":[
+      {"at":0,"span":0.19,"mood":"pain","blink":true,"gripL":"wrap"},
+      {"at":0.22,"span":0.23,"pose":"recoil","mood":"shock","gripL":"open","gripR":"open"},
+      {"at":0.72,"span":0.28,"pose":"clasp","mood":"worried","gripL":"relax","gripR":"relax"}
+    ],
+    "embarrassed":[
+      {"at":0,"span":0.29,"mood":"shy","pose":"shy","look":[-0.83,-0.7],"blink":true},
+      {"at":0.36,"span":0.22,"handR":[0.75,2.48,0.48],"gripR":"relax"},
+      {"at":0.65,"span":0.2,"look":[0.94,-0.13],"handR":[0.74,2.34,0.54]},
+      {"at":0.88,"span":0.12,"look":[0,-0.38]}
+    ],
+    "approve":[
+      {"at":0,"span":0.29,"pose":"wave","gripR":"ok","mood":"happy"},
+      {"at":0.3,"span":0.23,"mood":"glow","wristR":-0.2},
+      {"at":0.68,"span":0.32,"pose":"idle","gripR":"relax","wristR":0,"mood":"happy"}
+    ],
+    "tired":[
+      {"at":0,"span":0.28,"posture":"stoop","mood":"pain","handR":[0.32,1.24,0.66],"handL":[-0.32,1.24,0.66]},
+      {"at":0.39,"span":0.18,"mood":"worried","blink":true},
+      {"at":0.68,"span":0.32,"posture":"stand","pose":"idle","mood":"calm"}
+    ],
+    "listen":[
+      {"at":0,"span":0.25,"mood":"curious","talk":false},
+      {"at":0.34,"span":0.19,"blink":true,"posture":"nod"},
+      {"at":0.55,"span":0.3,"posture":"stand","mood":"calm"}
+    ]
+  }
+}

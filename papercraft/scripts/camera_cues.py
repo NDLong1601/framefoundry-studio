@@ -1,4 +1,4 @@
-"""Resolve spoken phrases to camera marks without changing a timeline or audio."""
+"""Resolve spoken phrases to camera marks and acting beats without changing a timeline or audio."""
 import argparse
 from copy import deepcopy
 import json
@@ -16,21 +16,32 @@ def resolve_cues(film, timeline):
     words = [(token, word['s']) for word in timeline['words'] for token in tokens(word['w'])]
     text = [word for word, _ in words]
     result = deepcopy(film)
+
+    def resolve(cue, start, end, label):
+        phrase = tokens(cue.get('cue', ''))
+        nth, offset = cue.get('nth', 1), cue.get('offset', 0)
+        if not phrase or type(nth) is not int or nth < 1 or type(offset) not in (int, float):
+            raise ValueError(f'{label} invalid cue {cue}')
+        hits = [sec for n, (_, sec) in enumerate(words)
+                if start <= sec < end and text[n:n+len(phrase)] == phrase]
+        if len(hits) < nth:
+            raise ValueError(f'{label} cannot find cue {cue}')
+        return round(hits[nth-1] - start + offset, 6)
+
+    # Acting cues stay on the film clock, even when the camera cuts.
+    for i, act in enumerate(result.get('acts', []), 1):
+        cue = act.get('t')
+        if isinstance(cue, dict):
+            act['t'] = resolve(cue, 0, film['duration'], f'Act {i}')
+            if not 0 <= act['t'] < film['duration']:
+                raise ValueError(f'Act {i} outside the film')
     for i, shot in enumerate(result['shots'], 1):
         start, end = shot['start'], shot['end']
         last = -1
         for key in shot.get('camera', []):
             cue = key.get('t')
             if isinstance(cue, dict):
-                phrase = tokens(cue.get('cue', ''))
-                nth, offset = cue.get('nth', 1), cue.get('offset', 0)
-                if not phrase or type(nth) is not int or nth < 1 or type(offset) not in (int, float):
-                    raise ValueError(f'Shot {i} invalid cue {cue}')
-                hits = [sec for n, (_, sec) in enumerate(words)
-                        if start <= sec < end and text[n:n+len(phrase)] == phrase]
-                if len(hits) < nth:
-                    raise ValueError(f'Shot {i} cannot find cue {cue}')
-                key['t'] = round(hits[nth-1] - start + offset, 6)
+                key['t'] = resolve(cue, start, end, f'Shot {i}')
             t = key.get('t')
             if (type(t) not in (int, float) or not math.isfinite(t) or t <= last
                     or (last < 0 and t != 0) or t > end-start+1e-7):

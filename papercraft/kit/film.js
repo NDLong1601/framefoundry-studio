@@ -47,6 +47,7 @@ const loadImg = (src) => new Promise((ok, no) => {
   im.onerror = no;
   im.src = src;
 });
+const acting = FILM.acting === true;
 const sceneryOnly = FILM.world?.sceneryOnly === true;
 if (sceneryOnly && ('product' in FILM || FILM.props.some(p => p.type === 'product'))) {
   throw new Error('Remove world.sceneryOnly to render a product film');
@@ -107,7 +108,7 @@ const D = P2.draw2;
 // ---- 3. printed architectural ground --------------------------------------------------------------------------------
 if (FILM.world) {
   const { buildWorld } = await import('./world.js');
-  buildWorld(H, FILM.world, FILM.duration, FILM.shots);
+  buildWorld(H, FILM.world, FILM.duration, FILM.shots, acting);
 } else {
   H.printGround((ctx) => paintStagesGround(ctx, ST, C));
 }
@@ -393,6 +394,9 @@ const NODE_BUILDERS = {
   stretchRig: (p, seed) => buildStretchRig(H, { ...p, seed }),
 };
 
+const players = acting ? (await import('./acting.js')).director(H, FILM, VOICE_ENV) : null;
+if (players) NODE_BUILDERS.girl = NODE_BUILDERS.boy = players.build;
+
 if (FILM.pieces) {
   const { makePieces } = await import(new URL(FILM.pieces, document.baseURI));
   Object.assign(PIECE, makePieces(P2, C));
@@ -430,7 +434,8 @@ for (const p of FILM.props) {
     H.glowing(h.group);
   } else if (NODE_BUILDERS[p.type]) {
     const built = NODE_BUILDERS[p.type](p, seed);
-    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, sway: p.sway ?? 0.12 });
+    const performer = acting && ['girl', 'boy'].includes(p.type);
+    h = H.popup(null, null, { node: built.node, height: built.height, x, z, yaw: p.yaw ?? 0, scale: p.scale || 1, level: performer, sway: p.sway ?? (performer ? 0 : 0.12) });
     if (built.glow) H.glowing(h.group);
     if (built.node.userData.tick) dynamicNodes.push(built.node);
     if (built.node.userData.puppet) puppets.push({ id: p.id, prop: p, node: built.node, handle: h });
@@ -635,7 +640,9 @@ const placeAt = (id, t) => {
     const e = m.style === 'hop' ? u : u * u * (3 - 2 * u);
     const pos = [a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e];
     if (u < 1) {
-      if (m.style === 'walk') {
+      if (['walk','run','tiptoe'].includes(m.style) && players && ['girl', 'boy'].includes(propDefs[id].type)) {
+        return { at: pos, y: 0, roll: 0, walk: { x: b[0] - a[0], z: b[1] - a[1], u: e, steps: m.steps, style:m.style } };
+      } else if (m.style === 'walk') {
         const st = m.steps || Math.max(2, Math.round((m.dur || 1) * 3.4)), ph = u * st * Math.PI;
         y = Math.abs(Math.sin(ph)) * (m.height ?? 0.24);
         roll = Math.sin(ph) * 0.075;
@@ -652,10 +659,12 @@ const placeAt = (id, t) => {
 
 const moving = new Set([...MOVES.map((m) => m.id), ...Object.keys(IDLE)]);
 const applyMoves = (t, dt = 1 / 60) => {
+  const walks = new Map();
   for (const id of moving) {
     const h = handles[id];
     if (!h) continue;
     const p = placeAt(id, t), I = IDLE[id], hz = I?.hz ?? 0.65, ph = I?.phase ?? id.length;
+    if (p.walk) walks.set(id, p.walk);
     const bob = I?.bob ? (0.5 + 0.5 * Math.sin(t * hz * 6.283 + ph)) * I.bob : 0;
     const [dx, dz] = offset(ST[propDefs[id].at], ...p.at);
     h.group.position.set(home[id].x + dx, home[id].y + p.y + bob, home[id].z + dz);
@@ -663,7 +672,8 @@ const applyMoves = (t, dt = 1 / 60) => {
     h.group.rotation.y = baseYaw[id] + (I?.sway ? Math.sin(t * hz * 6.283 * 0.7 + ph) * I.sway : 0);
   }
   for (const node of dynamicNodes) node.userData.tick(t);
-  updatePuppets(t);
+  if (players) players.update(t, walks);
+  else updatePuppets(t);
   life.update(dt, H.target);
 };
 applyMoves(0, 0);

@@ -4,6 +4,10 @@ Mỗi phim chọn một bản đồ. Các địa điểm trên đó dùng chung 
 
 ## Máy quay giai đoạn 2
 
+[Dàn nhân vật và tương tác 3.5](CAST.md) có thư viện 10 nhân vật, 10 động tác, cách quay cận tay và cảnh trao đồ.
+
+[Diễn xuất nhân vật](ACTING.md) hướng dẫn dàn cảnh theo lời, giữ chân trụ, chuyển ánh mắt và trao đồ giữa hai người.
+
 [Hướng dẫn đường máy và bốn bản thử](CAMERA.md) trình bày cách dùng các mốc `camera` trong `openingShot` mới. Các dự án đã lưu giữ nguyên góc quay cũ. Khi đổi thời lượng, căn lại mốc trong cảnh.
 
 ## Lập kế hoạch theo lời thoại
