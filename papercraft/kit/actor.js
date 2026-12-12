@@ -165,7 +165,11 @@ export function actor(shop, options) {
     ],
     0.526
   );
-  body.box(p.pants || ink, 0, 1.054, 0, 0.998, 0.205, 0.537);
+  // The belt rotates around the hip line independently of the ribs.
+  const belt = p.articulated ? shop.batch(root, 'pelvis', 0, 0, 0) : null;
+  (belt ?? body).box(p.pants || ink, 0, belt ? 0 : 1.054, 0, 0.998, 0.205, 0.537);
+  const pelvis = belt?.finish();
+  if (pelvis) pelvis.scale.x = p.width;
   body.box(skin, 0, 2, 0, 0.37, 0.38, 0.375);
   if (p.outfit === 'gymer') {
     body.box(red, 0, 1.61, 0.27, 0.981, 0.173, 0.034);
@@ -224,6 +228,7 @@ export function actor(shop, options) {
       backdrop = [0, 0, 0, 0],
       walk = null,
       pivot = null,
+      spine = null,
       voice = 0,
       blink = 0,
       dip = 0,
@@ -261,6 +266,20 @@ export function actor(shop, options) {
       -lean - back
     );
     torso.rotation.set(lean, turn - 0.055 * counter, -shift * 0.28 - (weighted ? 0.026 * stance : 0));
+    if (pelvis) {
+      const hinge = V(0, 1.054, 0);
+      const origin = hinge.clone().applyQuaternion(torso.quaternion).add(torso.position);
+      pelvis.position.copy(origin);
+      pelvis.rotation.set(lean * 0.56, spine?.hips ?? 0, shift * 0.16);
+      pelvis.updateMatrix();
+      if (spine) {
+        torso.rotation.x += spine.bend;
+        torso.rotation.y += spine.yaw;
+        torso.rotation.z += spine.roll;
+        torso.position.copy(origin).sub(hinge.applyQuaternion(torso.quaternion));
+        torso.position.y += spine.lift;
+      }
+    }
     head.rotation.set(
       chin + nod - look[1] * 0.179 + voice * 0.032,
       pan,
@@ -295,7 +314,9 @@ export function actor(shop, options) {
       palms[1] = 0;
     }
     limbs.forEach(({ s, thigh, shin, foot, sleeve, fore, hand, weight, glove, padding, callus, flex }, i) => {
-      const hip = V(s * 0.241, 1.059, 0).applyMatrix4(torso.matrix);
+      const hip = pelvis
+        ? V(s * 0.241, 0.005, 0).applyMatrix4(pelvis.matrix)
+        : V(s * 0.241, 1.059, 0).applyMatrix4(torso.matrix);
       const ankle = V(s * 0.241, 0.18, 0);
       const leading = walk?.leading ?? (walk?.dx > 0 ? 1 : 0);
       const moving = walk && cycle < walk.steps && (index + leading) % 2 === i;
@@ -357,6 +378,6 @@ export function actor(shop, options) {
       callus.visible = gear[i] === 'callus';
     });
   }
-  root.userData.actor = { play, limbs, head, profile: p.profile, torso };
+  root.userData.actor = { play, limbs, head, profile: p.profile, torso, pelvis };
   return root;
 }

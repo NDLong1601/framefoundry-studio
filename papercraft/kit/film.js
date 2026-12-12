@@ -411,9 +411,17 @@ const models = new Map();
 const handles = {}, propDefs = {}, dynamicNodes = [], puppets = [];
 const put = (pts, paint, o) => H.popup(pts, paint, { yaw: (rnd() - 0.5) * 0.1, ...o });
 const placed = [];
+// Aliases in different sets must share the phase of breathing and blinks.
+// Otherwise identical joint targets can still jump at a face match.
+const phaseIds = new Map();
+for (const { match } of FILM.shots) {
+  if (!match?.carryPose || !match.from.startsWith('face:')) continue;
+  const from = match.from.slice(5), to = match.to.slice(5);
+  phaseIds.set(to, phaseIds.get(from) ?? from);
+}
 
 for (const p of FILM.props) {
-  const seed = p.id.split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const seed = (phaseIds.get(p.id) ?? p.id).split('').reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   rnd = P2.rng(seed);
   const s = ST[p.at], [dx, dz] = offset(s, p.dx || 0, p.dz || 0), x = s.x + dx, z = s.z + dz;
   let h;
@@ -672,6 +680,8 @@ const moving = new Set([...MOVES.map((m) => m.id), ...Object.keys(IDLE)]);
 const setPieces = FILM.shots.some(s => s.items) ? FILM.props.filter(
   p => p.standing && !['girl', 'boy'].includes(p.type)
 ) : [];
+const background = FILM.shots.some(s => s.background?.length)
+  ? (await import('./background.js')).background(H, FILM, handles) : null;
 const applyMoves = (t, dt = 1 / 60) => {
   if (setPieces.length) {
     const items = FILM.shots.findLast(s => s.start <= t)?.items;
@@ -690,10 +700,12 @@ const applyMoves = (t, dt = 1 / 60) => {
     h.group.rotation.y = baseYaw[id] + (I?.sway ? Math.sin(t * hz * 6.283 * 0.7 + ph) * I.sway : 0);
   }
   for (const node of dynamicNodes) node.userData.tick(t);
-  if (players) players.update(t, walks, models, handles);
-  else updatePuppets(t);
+  const states = players ? players.update(t, walks, models, handles) : updatePuppets(t);
+  background?.(t);
   life.update(dt, H.target);
+  return states;
 };
+players?.prime(t => applyMoves(t, 0));
 applyMoves(0, 0);
 H.onStep((t, dt) => applyMoves(t, dt));
 H.onRestart(() => applyMoves(0, 0));
@@ -806,6 +818,7 @@ H.setCameraController((t, dt, ctx) => {
   if (c.focus || FILM.world) ctx.setFocus(...(c.focus || c.tgt));
   ctx.camera.position.set(...c.pos);
   ctx.camera.lookAt(ctx.target);
+  if (c.roll) ctx.camera.rotateZ(c.roll);
   ctx.camera.updateMatrixWorld();
   ctx.fitShadow(ctx.lights, ctx.target);
   const s = shotAt(t);

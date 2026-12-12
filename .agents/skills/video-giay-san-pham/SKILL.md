@@ -1,12 +1,12 @@
 ---
 name: video-giay-san-pham
-description: Tự dựng video TikTok 9:16 (30 giây–2 phút) giới thiệu sản phẩm theo phong cách sân khấu mô hình giấy pop-up 3D (Three.js + papercraft Diorama V2), có tường kiến trúc 3 mặt, nhân vật giấy khớp động nhép miệng theo voice, cơ chế pop-up cơ khí 3D, ánh sáng kịch tính + hạt bokeh, phụ đề pill 1 dòng cố định chuẩn vùng an toàn TikTok (không chữ lẻ) và tiếng lật giấy thật, từ thư mục có voice + ảnh sản phẩm.
+description: Tự dựng video TikTok 9:16 (30 giây–2 phút) giới thiệu sản phẩm theo phong cách sân khấu mô hình giấy pop-up 3D (Three.js + papercraft Diorama V2), có tường kiến trúc 3 mặt, nhân vật giấy khớp động nhép miệng theo voice, cơ chế pop-up cơ khí 3D, ánh sáng kịch tính + hạt bokeh, phụ đề pill 1 dòng cố định chuẩn vùng an toàn TikTok (không chữ lẻ) và tiếng động theo hành động, từ thư mục có voice + ảnh sản phẩm.
 ---
 
 # Video giấy pop-up sản phẩm khớp voice (Diorama V2)
 
 Đầu vào: một thư mục có **file voice** (wav/mp3/m4a) và **ảnh sản phẩm** (png/jpg/webp).
-Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng lật giấy `PaperSound`, hiệu ứng âm thanh và nhạc nền energetic ducking, chép về thư mục đầu vào (không ghi đè file có sẵn), kèm ảnh bìa TikTok 3:4 và 2–3 ảnh xem trước.
+Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng động theo hành động và nhạc nền energetic ducking, chép về thư mục đầu vào (không ghi đè file có sẵn), kèm ảnh bìa TikTok 3:4 và 2–3 ảnh xem trước.
 
 Code ở repo `ndlong1601/tiktok-animation-ndl161` (`C:/Users/PC/Videos/tiktok-animation-ndl161`), thư mục `papercraft/` (đọc `papercraft/README.md`).
 Nền tảng là [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT) nâng cấp lên **Diorama V2** (`kit/stages.js`, `kit/puppet.js`, `kit/mechanisms.js`, `kit/film.js`): sân khấu 3D có tường bao & sàn họa tiết, nhân vật giấy nhiều tấm có khớp vai/cổ đinh tán đồng nhép miệng theo `env`, bục trưng bày xoay đa tầng, ánh sáng kịch tính (`MOODS` + `H.lamp` + `P.glow`) và hạt không khí `paper-life.js`. Xem các mẫu prompt tại `references/PROMPT-MAU.md` và `references/FAST-PATH.md`.
@@ -22,6 +22,7 @@ Nền tảng là [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT)
    - Kiểm tra `route` với lời thoại trước khi dựng, nhất là nơi bị phủ định, hồi tưởng và các câu có nhiều địa điểm. Nếu `routeSource` là `activity` hoặc `open`, tự chọn bối cảnh sát câu chuyện sau khi đọc voice. Ưu tiên đúng bối cảnh khi `reusedWithinFive` bật. Với bố cục `districts`, giữ cả độ cao và hướng từng điểm. Để nối phòng khách, bếp và phòng ngủ, xem mẫu `world-review-house`. Chỉ dùng động tác mang sách `crossRooms` khi đúng nội dung. Soi khung đầu, giữa, cuối và thời điểm trao đồ, qua cửa hay mở mái để phát hiện nhân vật bị che.
    - Chép `world` và `stations` từ kết quả vào `film.json`, dùng `openingShot` làm gợi ý cho cảnh đầu. Chỉnh thời lượng và các cảnh tiếp theo theo voice. Bỏ `sceneryOnly` khi có sản phẩm. Các điểm trên bản đồ chung không cần cách nhau 26 đơn vị. Dùng `quiet: true` trong cảnh sản phẩm nếu nhân vật phụ gây phân tâm. Với phim dùng sân khấu V2, giữ cách khai báo `stations` cũ và bỏ `world`.
    - Với phim mới, đọc [đạo diễn câu chuyện theo lời](../../../papercraft/examples/pho-nang/STORY.md). Chọn một hành động gợi vấn đề, cho nhân vật phản ứng, thử sản phẩm và quay lại hành động ấy khi hoàn cảnh đã thay đổi. Chọn bối cảnh theo lời. Viết `story.json` với `scenes`, giữ cùng `character` và `profile` cho từng vai. Neo điểm cắt vào cụm từ, dùng `beat`, `after`, `delay` cho phản ứng. Chạy `python -B papercraft/scripts/story.py papercraft/films/<ten>/story.json projects/<ten>/timeline.json papercraft/films/<ten>/film.json` trước khi kiểm tra. Công cụ này đã chuyển mốc lời và bật diễn xuất. Khi sửa phim có sẵn, có thể tiếp tục dùng `shots` như cũ.
+   - Với phim mới, xem [đạo diễn và dựng cảnh](../../../papercraft/examples/pho-nang/CINEMA.md). Bật `cinematic` và `inertia` để tách hông, vai và cổ, lấy đà và hãm lực khi nâng, hạ và đặt đồ. Thử `story.py --path connection`, `discovery` và `contrast` trên cùng bản nháp, lưu riêng từng phương án. Đọc `storyBeats` và chọn cách kể hợp lời nhất. Khi lời thiếu mốc hoặc sai sắc thái, dùng `arc` thủ công. Đặt `reaction` theo tính cách. Để vai phụ làm một việc có kết quả. Chọn hoạt động `background` theo bối cảnh. Khi cắt theo mặt hoặc tay bằng `match`, đo `matches` và xem lại tư thế hai bên điểm cắt. Kiểm tra hậu cảnh, vật che và phụ đề ở bản cuối.
    - Với phim mới, đọc [diễn xuất nâng cao 5.1–5.5](../../../papercraft/examples/pho-nang/ADVANCED.md). Bật `advancedMotion` khi có bước chân. Chọn `intent: "context"` khi lời có nguyên nhân và phản ứng. Giao cho vai phụ một việc tác động tới vai chính. Dùng `grasp` với điểm tì đo theo kích thước vật, `feet` cho máy theo chân và `shoulder` cho góc qua vai khi phù hợp. Soi tay lúc nhấc và đặt, hướng nhìn và vùng chữ sau khi ghép phụ đề.
    - Với phim mới ở giai đoạn 5, đọc [dàn động tác](../../../papercraft/examples/pho-nang/ACTION.md). Chạy `python -B papercraft/scripts/action_plan.py projects/<ten>/timeline.json` để lấy gợi ý hành động và góc máy. Đối chiếu câu phủ định và ý đùa trước khi dùng `intent: "auto"`. Đặt đường đi có mục đích, tách nhịp bước và xoay chân, chọn tay còn trống, nối tư thế cầm qua điểm cắt. Khi dùng mô hình lịch có bản lề, xem sai số `contacts` và kiểm tra cả cẳng tay. Với nhóm từ ba người, tự đặt máy và để các vai phản ứng lần lượt.
    - Với bản 4.5, giữ cùng `temperament` cho mỗi vai. Chọn một điểm thay đổi cảm xúc theo lời, dùng `direction` để căn phản ứng và đặt `camera` riêng cho cận tay. Dựng hành động thử cụ thể ngay sau ảnh sản phẩm, rồi cho thấy phản ứng của người dùng. Kiểm tra lúc chạm, giữ, nhả và soi cả vật che ở mép khung sau khi ghép phụ đề. Xem [mẫu X-Sport](../../../papercraft/scripts/directed_demos.py) và [mẫu Noel](../../../papercraft/scripts/noel_demo.py).
@@ -31,20 +32,22 @@ Nền tảng là [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT)
    - Chép `papercraft/films/awsooyor/index.html` sang `papercraft/films/<ten>/` và chạy kiểm tra tự động trên `film.json` đã tạo.
    `python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json`
    - Chạy `python -B papercraft/scripts/camera_audit.py papercraft/films/<ten>/film.json` cho phim dùng đường máy mới. Xem lại cả hai phía của điểm cắt và mọi khung bị báo có vật chắn.
+   - Với cảnh có nhiều người, áp dụng [mục 6.7–6.9](../../../papercraft/examples/pho-nang/CINEMA.md). Đặt việc riêng cho vai phụ bằng `tasks` hoặc dàn `acts` và `moves` thủ công. Soi cả quãng đường, tránh đi xuyên đồ đạc hoặc che nhân vật chính. Dùng `partner` để máy theo cặp, `shoulder` cho cảnh đối thoại, góc thấp khi cần thấy sức nặng và `roll` nhẹ khi mất thăng bằng. Chọn góc máy theo nội dung. Thêm `match.carryPose` để nối cử chỉ và nét mặt, `match.keep` khi đặt hộp quà đã nhận lên ghế. Xem lại trước và sau điểm cắt, kiểm tra `contacts` cùng `matches`. Mẫu tích hợp ở `papercraft/scripts/ensemble_demo.py`.
 6. **Xem thử** một ảnh mỗi cảnh, khổ nhỏ cho nhanh:
    `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/review --size 540x960 s01:time=1.5 s02:time=4.8 ...`
    Xem thêm các khung trước, trong và sau mỗi lần chạm tay, cắt cảnh và đưa sản phẩm vào hình. Duyệt lại sau khi ghép phụ đề để tránh che hành động. Ghép contact sheet kiểm tra: sân khấu kín nền, ánh sáng có chiều sâu, biển chữ không tràn mép, sản phẩm rõ nét, không có vật che mặt nhân vật.
-7. **Render 1080x1920 + tiếng lật giấy + voice**:
-   - **Khuyến nghị (Song song đa luồng, tự nhận diện GPU RTX để xuất thẳng `1080x1920` sắc nét kèm tiếng giấy `PaperSound`)**:
-     `python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30`
-   - Hoặc render đơn luồng qua `capture.py`:
+7. **Render 1080x1920 cùng voice gốc**
+   - Phim mới dùng `soundDesign: "natural"`. Giữ một lớp tiếng động ở bước 9 bằng cách tắt `PaperSound` khi dựng hình. Với dự án cũ cần giữ tiếng giấy tự động, bỏ cờ `--no-paper-audio` và chọn `--design legacy` ở bước 9.
+     `python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio`
+   - Nếu cần dựng đơn luồng với tiếng giấy tự động cho dự án cũ, dùng `capture.py`
      `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames --size reel film:timeline=<độ dài>,30 --audio --music-wav projects/<ten>/voice.wav`
 8. **Phụ đề 1 dòng cố định chuẩn Safe Zone (`pill`, không chữ lẻ)**:
    `python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/sub.ass --style pill`
    rồi burn-in bằng đường dẫn tương đối (tránh lỗi dấu `:` ổ đĩa trên Windows):
    `ffmpeg -y -i papercraft/films/<ten>/frames/film.mp4 -vf "ass=papercraft/films/<ten>/frames/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/co-phu-de.mp4`
-9. **Hiệu ứng âm thanh**:
-   `python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4`
+9. **Hiệu ứng âm thanh cho phim kể chuyện**. Bắt đầu từ giọng gốc, tránh chồng hiệu ứng mới lên âm thanh phim cũ đã ghép. Chạy
+   `python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4 --design natural`
+   Đối chiếu từng mốc in ra với hình. Bỏ tiếng khi không thấy nguồn phát, ưu tiên hành động chính và khoảng lặng. Không gắn tiếng vút vào mỗi điểm cắt, tiếng tiền vào giỏ hàng hoặc tiếng cảm thán vào nét mặt. Nghe lại sau bước 10, nhất là đoạn lời nhẹ, âm đầu và đuôi câu. Dùng `muteFoley: true` ở cảnh thừa tiếng.
 10. **Nhạc nền** (mặc định `energetic.mp3` ở `-11 dB` có sidechain ducking dưới giọng đọc):
     `python papercraft/scripts/music.py papercraft/films/<ten>/frames/sfx.mp4 papercraft/films/<ten>/frames/video-giay-nhac.mp4`
 11. **Giao hàng** (ảnh bìa + thư mục chuẩn):
@@ -52,7 +55,7 @@ Nền tảng là [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT)
 
 ```
 <thư mục đầu vào>/video-giay/
-  video-giay.mp4        1080x1920, 30 fps, H.264 + AAC (voice, tiếng lật giấy, phụ đề pill 1 dòng, SFX, nhạc nền)
+  video-giay.mp4        1080x1920, 30 fps, H.264 + AAC (voice, phụ đề pill 1 dòng, SFX, nhạc nền)
   anh-bia.jpg           ảnh bìa 1080x1920 chuẩn vùng lưới 3:4 TikTok
   xem-truoc/01..03.jpg  khung mở đầu, khung sản phẩm, khung kêu gọi mua
   kich-ban/film.json    kịch bản cảnh để dựng lại hoặc sửa

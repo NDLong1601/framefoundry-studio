@@ -33,7 +33,7 @@ function compileTake(keys) {
       d = keys[i].yaw - prev;
     keys[i].yaw = prev + Math.atan2(Math.sin(d), Math.cos(d));
   }
-  const columns = ['yaw', 'pitch', 'logDist', 'fx', 'fy', 'blur', 'band'].map((field) =>
+  const columns = ['yaw', 'pitch', 'logDist', 'fx', 'fy', 'blur', 'band', 'roll'].map((field) =>
     keys.map((k) => k[field])
   );
   return {
@@ -45,7 +45,7 @@ function compileTake(keys) {
       );
       const u = i + 1 === times.length ? 0 : Math.max(0, (t - times[i]) / (times[i + 1] - times[i]));
       const sample = (values) => curve(times, values, i, u);
-      const [baseYaw, pitchDeg, logDist, fx, fy, blur, band] = columns.map(sample);
+      const [baseYaw, pitchDeg, logDist, fx, fy, blur, band, roll] = columns.map(sample);
       const dist = Math.exp(logDist),
         pitch = (pitchDeg * Math.PI) / 180;
       // Resolve moving nodes after the world and prop hooks have posed them.
@@ -73,15 +73,19 @@ function compileTake(keys) {
       }
       // Offset camera and optical axis together in the image plane. A point
       // requested at (fx,fy), measured from top left, projects there exactly.
-      const right = (0.5 - fx) * 2 * dist * tan * aspect,
-        up = (fy - 0.5) * 2 * dist * tan;
+      // Rotate the framing offset with the image plane so banking the lens
+      // doesn't pull an off-centre face out of its mark.
+      const dx = (0.5 - fx) * 2 * dist * tan * aspect,
+        dy = (fy - 0.5) * 2 * dist * tan,
+        right = dx * Math.cos(roll) - dy * Math.sin(roll),
+        up = dx * Math.sin(roll) + dy * Math.cos(roll);
       const tgt = [
         subject[0] + right * Math.cos(yaw) - up * Math.sin(yaw) * Math.sin(pitch),
         subject[1] + up * Math.cos(pitch),
         subject[2] - right * Math.sin(yaw) - up * Math.cos(yaw) * Math.sin(pitch),
       ];
       const pos = polarCameraPos({ target: tgt, azim: yaw, pitchDeg, dist, drift: 0 });
-      return { tgt, dist, yaw, pitchDeg, pos, focus, blur, band };
+      return { tgt, dist, yaw, pitchDeg, pos, focus, blur, band, roll };
     },
   };
 }
@@ -115,6 +119,7 @@ export function compileCamera(film, scene, handles, lens) {
         dist,
         pitch,
         azim,
+        roll = 0,
         frame = [0.5, 0.5],
         target = [0, 0, 0],
         blur = shot.blur ?? 7,
@@ -132,7 +137,9 @@ export function compileCamera(film, scene, handles, lens) {
       if (
         ![dist, pitch, azim, blur, band].every(Number.isFinite) ||
         dist <= lens.near ||
-        pitch < 0 ||
+        !Number.isFinite(roll) ||
+        Math.abs(roll) > 8 ||
+        pitch < -8 ||
         pitch > 85 ||
         blur < 0 ||
         blur > 32 ||
@@ -160,7 +167,18 @@ export function compileCamera(film, scene, handles, lens) {
           return [v.x + delta[0], v.y + y, v.z + delta[2]];
         };
       }
-      const aim = resolve(mark.follow, target);
+      const primary = resolve(mark.follow, target);
+      let aim = primary;
+      if ('partner' in mark) {
+        const weight = mark.weight ?? 0.5;
+        if (!mark.follow || !mark.partner || mark.follow === mark.partner || mark.shoulder ||
+            !Number.isFinite(weight) || weight <= 0 || weight >= 1) fail('invalid paired tracking');
+        const partner = resolve(mark.partner, target);
+        aim = () => {
+          const b = partner();
+          return primary().map((a, i) => mix(a, b[i], weight));
+        };
+      }
       let focus;
       if ('focus' in mark) {
         if (typeof mark.focus === 'string') focus = resolve(mark.focus, [0, 0, 0]);
@@ -176,6 +194,7 @@ export function compileCamera(film, scene, handles, lens) {
         focus,
         logDist: Math.log(dist),
         yaw: azim + a,
+        roll: (roll * Math.PI) / 180,
         pitch,
         fx: frame[0],
         fy: frame[1],

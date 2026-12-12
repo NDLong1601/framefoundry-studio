@@ -459,12 +459,14 @@ def validate_camera(sh, idx, start, end):
             errors.append(f'{tag} invalid frame')
         if 'follow' in key and not subject(key['follow']):
             errors.append(f'{tag} unknown or hidden subject {key["follow"]}')
+        if 'partner' in key and not subject(key['partner']):
+            errors.append(f'{tag} unknown or hidden partner')
         if 'focus' in key and not vector(key['focus'], 3) and not subject(key['focus']):
             errors.append(f'{tag} invalid focus')
         dist, pitch = key.get('dist'), key.get('pitch')
         blur, band = key.get('blur', sh.get('blur', 7)), key.get('band', sh.get('band', .36))
         if (not all(number(x) for x in (dist, pitch, key.get('azim'), blur, band))
-                or dist <= 5 or not 0 <= pitch <= 85 or not 0 <= blur <= 32 or not 0 < band <= 2):
+                or dist <= 5 or not -8 <= pitch <= 85 or not 0 <= blur <= 32 or not 0 < band <= 2):
             errors.append(f'{tag} invalid lens values')
 
 
