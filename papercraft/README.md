@@ -6,6 +6,12 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 ## Không gian mở
 
+[Bản tích hợp giai đoạn 6](examples/pho-nang/CINEMA.md) có hoạt động phụ, máy theo cặp, góc thấp, góc nghiêng và nối tư thế khi cắt cảnh. Chạy `python -B papercraft/scripts/ensemble_demo.py` để dựng X-Sport, thêm `--noel` nếu có bộ nguồn Noel cục bộ. Kết quả ở `papercraft/films/world-review-cinema611-*`.
+
+[Quán tính, kể chuyện theo lời và tiếng động](examples/pho-nang/CINEMA.md) bổ sung mục 6.6 và 6.10. Chạy `python -B papercraft/scripts/cinema_demo.py --edition` để tạo bản X-Sport có hai nhân vật đáp lại nhau. Thêm `--noel` để tạo bản Noel với tình huống tìm quà khi có bộ nguồn cục bộ.
+
+[Đạo diễn và dựng cảnh 6.0](examples/pho-nang/CINEMA.md) hướng dẫn chuyển động hông, vai và cổ, phản ứng khuôn mặt, hoạt động nền, nối cảnh theo khớp và nhắc lại tình huống ở đoạn kết. Chạy `python -B papercraft/scripts/cinema_demo.py` để dựng mẫu X-Sport. Dùng thêm `--noel` với bộ nguồn Noel cục bộ.
+
 [Diễn xuất nâng cao 5.1–5.5](examples/pho-nang/ADVANCED.md) hướng dẫn bước có trọng lượng, cầm và đặt sản phẩm, theo chân, đảo góc qua vai và nối phản ứng với lời kể. Chạy `python -B papercraft/scripts/advanced_demo.py` để dựng mẫu X-Sport. Thêm `--noel` khi có bộ nguồn Noel cục bộ.
 
 [Dàn động tác 5.0](examples/pho-nang/ACTION.md) hướng dẫn xoay người, kéo mở, đẩy đóng, phối hợp nhóm và mang đồ qua điểm cắt. Chạy `python -B papercraft/scripts/action_study.py` để xem bài thử độc lập hoặc `python -B papercraft/scripts/action_plan.py projects/xsport-bao-tay-gym/timeline.json` để lấy gợi ý theo lời.
@@ -37,7 +43,7 @@ papercraft/
   scripts/fast.py        render song song đa đoạn: tự chọn 1080x1920 trên GPU (720p trên CPU) và giữ tiếng lật giấy PaperSound
   scripts/validate_film.py kiểm tra tự động film.json (liên tục cảnh, tham chiếu đạo cụ, vùng an toàn 9:16) trước khi render
   scripts/subtitles.py   timeline.json -> phụ đề ASS karaoke 1 dòng cố định chuẩn safe-zone (y=0.665, chống chữ lẻ)
-  scripts/sfx.py         film.json -> hiệu ứng âm thanh (public/sfx) khớp chuyển cảnh, rèm quét, pháo giấy và hành động
+  scripts/sfx.py         film.json -> tiếng động theo hành động cho phim cinematic, thư viện public/sfx cho phim cũ
   scripts/music.py       nhạc nền kit/music/*.mp3: lặp crossfade, sidechain ducking khi voice nói
   scripts/cover.py       ảnh bìa TikTok 1080x1920 chuẩn vùng lưới 3:4 (giữ mẫu Chibi + bia-mua mặc định) theo chủ đề mùa/lễ/sale
   scripts/batch.py       chạy theo lô: 1 ảnh sản phẩm + nhiều voice -> mỗi voice 1 video
@@ -46,14 +52,16 @@ papercraft/
 
 ## Chạy nhanh một dự án
 
+Ví dụ dưới đây dùng tiếng động theo hành động. Khi dựng lại dự án cũ với tiếng giấy tự động và thư viện hiệu ứng cũ, bỏ `--no-paper-audio` và chọn `--design legacy`.
+
 ```powershell
 $env:PYTHONUTF8 = '1'
 python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json
 python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/review --size 540x960 s01:time=1.5 s02:time=4.8
-python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30
+python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio
 python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/sub.ass --style pill
 ffmpeg -y -i papercraft/films/<ten>/frames/film.mp4 -vf "ass=papercraft/films/<ten>/frames/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/co-phu-de.mp4
-python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4
+python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4 --design natural
 python papercraft/scripts/music.py papercraft/films/<ten>/frames/sfx.mp4 papercraft/films/<ten>/frames/nhac.mp4
 python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/nhac.mp4 projects/<ten>/timeline.json <thu-muc-giao>/video-giay
 ```

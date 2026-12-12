@@ -2,7 +2,8 @@
 
     python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json film.mp4 out.mp4 [--sfx public/sfx] [--gain 0.5]
 
-Upgrades (Diorama V2):
+For cinematic films, natural foley follows physical contact and visible events.
+Use --design legacy for the original library mappings (Diorama V2):
 - Maps all new 3D mechanical constructions (pedestal, gateBox, barbell, pullupBar, callusHand, scourPad, scrubBrush,
   cushionStack, stretchRig, crossOut, banner), curtain wipes, star bursts, and puppet acts (recoil/shock/shy/cheer)
   using the full sound library in public/sfx/*.wav.
@@ -60,9 +61,18 @@ ap.add_argument('video')
 ap.add_argument('out')
 ap.add_argument('--sfx', default='public/sfx')
 ap.add_argument('--gain', type=float, default=0.5)
+ap.add_argument('--design', choices=['natural', 'legacy'], help='cinematic films default to natural')
 a = ap.parse_args()
 
 F = json.load(open(a.film, encoding='utf-8'))
+design = a.design or F.get('soundDesign', 'natural' if F.get('cinematic') else 'legacy')
+if design == 'natural':
+    from foley import mix
+
+    mix(F, a.video, a.out, a.gain)
+    raise SystemExit(0)
+if design != 'legacy':
+    ap.error('unknown soundDesign')
 kind = {p['id']: p for p in F['props']}
 wipe_times = [float(w['t']) for w in F.get('wipes', [])]
 

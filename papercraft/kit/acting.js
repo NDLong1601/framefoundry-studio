@@ -1,3 +1,6 @@
+import { performance as perform } from './performance.js';
+import { gestureTime, inertia } from './inertia.js';
+import { continuity } from './continuity.js';
 import { weightTransfer } from './stride.js';
 import { grasping } from './grasp.js';
 import { handling } from './handling.js';
@@ -75,10 +78,11 @@ export function director(H, film, env) {
   const cast = [];
   const byId = new Map();
   const transfer = exchanges(H, shop, film);
+  const cuts = continuity(film);
   const acts = expandActs(film.acts || []);
   function build(p, seed) {
     const node = new Group();
-    const rig = actor(shop, { ...p, seed });
+    const rig = actor(shop, { ...p, seed, articulated: film.cinematic === true });
     node.add(rig);
     // Track the actual moving joint, even through a cut or a change of posture.
     const { head, limbs } = rig.userData.actor;
@@ -93,7 +97,8 @@ export function director(H, film, env) {
     const strides = (film.moves || []).filter(
       (m) => m.id === p.id && ['walk', 'run', 'tiptoe'].includes(m.style)
     );
-    cast.push({ rig, p, cues, strides });
+    const releases = film.props.filter((item) => item.grasp?.by === p.id).map((item) => item.grasp);
+    cast.push({ rig, p, cues, strides, releases });
     return { node, height: (4.8 * size) / SIZE };
   }
   let interactions, grasp;
@@ -102,7 +107,8 @@ export function director(H, film, env) {
     interactions ??= handling(film, pieces);
     const pivots = new Map();
     const states = new Map();
-    const featured = film.shots.findLast((s) => s.start <= t)?.cast;
+    const shot = film.shots.findLast((s) => s.start <= t);
+    const featured = shot?.cast;
     for (const { p, rig, cues } of cast) {
       // A suspended actor can lift their body while both hands stay on the bar.
       let rise = 0;
@@ -134,7 +140,7 @@ export function director(H, film, env) {
     const level = (i) => 0.2 * volume(i - 1) + 0.6 * volume(i) + 0.2 * volume(i + 1);
     const i = Math.floor(frame),
       voice = mix(level(i), level(i + 1), frame - i);
-    for (const { rig, p, cues, strides } of cast) {
+    for (const { rig, p, cues, strides, releases } of cast) {
       let pose = poses[p.pose || 'idle'],
         look = p.lookAt ? direction(rig, byId.get(p.lookAt)) : p.look || [0, 0],
         facing = look,
@@ -180,7 +186,7 @@ export function director(H, film, env) {
           const target = [...(a.pose ? poses[a.pose] : pose)];
           if (a.handL) target.splice(0, 3, ...a.handL);
           if (a.handR) target.splice(3, 3, ...a.handR);
-          pose = blend(pose, target, u);
+          pose = blend(pose, target, film.inertia ? gestureTime(a, dt, u) : u);
         }
         if (a.talk !== undefined) speaking = a.talk;
         if (u >= 0.5) {
@@ -241,14 +247,18 @@ export function director(H, film, env) {
       };
       nuance(t, p, cues, motion);
       if (film.advancedMotion) weightTransfer(t, strides, motion);
+      if (film.cinematic) perform(t, p, cues, motion, (id) => direction(rig, byId.get(id)));
+      if (film.inertia) inertia(t, cues, releases, motion);
       states.set(p.id, { rig, motion });
     }
-    transfer(t, states);
+    cuts.apply(t, shot, states);
+    transfer(t, states, handles);
     interactions.reach(t, states);
     grasp.reach(t, states);
     for (const { rig, motion } of states.values()) rig.userData.actor.play(t, motion);
     interactions.attach(t, states);
     grasp.attach(t, states);
+    return states;
   }
-  return { build, update };
+  return { build, update, prime: cuts.prime };
 }

@@ -2,6 +2,8 @@
 
 import math
 
+from cinema import check_cinema
+
 
 def finite(n):
     return type(n) in (float, int) and math.isfinite(n)
@@ -11,6 +13,10 @@ def check_blocking(film):
     errors = []
     props = {p['id']: p for p in film.get('props', []) if p.get('id')}
     shots = film.get('shots', [])
+    try:
+        check_cinema(film, props, shots)
+    except (TypeError, ValueError) as e:
+        errors.append(str(e))
     used = set()
     spans = {}
 
@@ -65,6 +71,16 @@ def check_blocking(film):
     for ex in film.get('exchanges', []):
         if not isinstance(ex, dict) or not finite(ex.get('t')):
             continue
+        for scene in shots:
+            match = scene.get('match')
+            if not errors and match and 'keep' in match and match['keep']['exchange'] == ex.get('id'):
+                reserve(
+                    match['to'].split(':')[1],
+                    'R' if ex.get('reverse') else 'L',
+                    scene['start'],
+                    scene['start'] + match['keep']['put'] + 0.32,
+                    'continued parcel',
+                )
         for key, hand, a, b in [
             ('from', 'L' if ex.get('reverse') else 'R', ex.get('start', 0), ex['t'] + 0.51),
             ('to', 'R' if ex.get('reverse') else 'L', ex['t'] - 0.51, ex.get('end', film.get('duration'))),
@@ -202,9 +218,7 @@ def check_blocking(film):
             used.add(item)
             shown(pid, box, take - 0.33, cut)
             shown(to, item, cut, place + 0.43)
-            if any(
-                s['start'] < cut and s['end'] > take and item not in s.get('items', props) for s in shots
-            ):
+            if any(s['start'] < cut and s['end'] > take and item not in s.get('items', props) for s in shots):
                 errors.append(f'{item} missing before cut')
             reserve(pid, hand, take - 0.33, cut, 'pickup')
             reserve(to, hand, cut, place + 0.43, 'hang')

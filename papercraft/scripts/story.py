@@ -9,7 +9,10 @@ from pathlib import Path
 from action_plan import infer
 from blocking import check_blocking
 from camera_cues import cue_resolver, resolve_cues
+from cinema import arc, connect
 from direction import direct
+from ensemble import stage_tasks
+from story_paths import PATHS, direct_path
 
 
 def number(n):
@@ -42,6 +45,9 @@ def compile_story(draft, timeline):
                     for key in ('take', 'cut', 'place'):
                         if isinstance(door['carry'][key], dict):
                             door['carry'][key] = resolve(door['carry'][key], 0, duration, prop['id'])
+    if 'storyPath' in film and 'arc' in film:
+        raise ValueError('choose either storyPath or manual arc')
+    arc(film, scenes, cast)
     identities, names, starts = {}, set(), []
     for pid, prop in cast.items():
         # A role may have different costumes and placements across a film.
@@ -89,8 +95,14 @@ def compile_story(draft, timeline):
         if 'direction' in scene:
             infer(scene, timeline)
             direct(scene, length, local, cast)
+        stage_tasks(scene, local, cast)
         for key in scene.get('camera', []):
             key['t'] = local(key.get('t'))
+        if isinstance(scene.get('background'), list):
+            for event in scene['background']:
+                if isinstance(event, dict):
+                    event['t'] = local(event.get('t'))
+        connect(scene, film['shots'][-1] if film['shots'] else None)
         for field in fields:
             for action in scene.pop(field, []):
                 pid = action.get('id')
@@ -128,6 +140,8 @@ def compile_story(draft, timeline):
                 film.setdefault(field, []).append(action)
         film['shots'].append(scene)
     film = resolve_cues(film, timeline)
+    if 'storyPath' in film:
+        direct_path(film, timeline, cast, film['storyPath'], film.get('storyProfile'))
     for field in fields:
         if field in film:
             film[field].sort(key=lambda a: a['t'])
@@ -141,13 +155,18 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ['story', 'timeline', 'output']:
         parser.add_argument(key, type=Path)
+    parser.add_argument('--path', choices=PATHS, help='replace the draft arc for this export only')
     args = parser.parse_args()
     if args.output.resolve() in (args.story.resolve(), args.timeline.resolve()):
         parser.error('output must differ from inputs')
     try:
-        film = compile_story(
-            *(json.loads(p.read_text(encoding='utf-8-sig')) for p in (args.story, args.timeline))
+        source, timeline = (
+            json.loads(p.read_text(encoding='utf-8-sig')) for p in (args.story, args.timeline)
         )
+        if args.path:
+            source.pop('arc', None)
+            source['storyPath'] = args.path
+        film = compile_story(source, timeline)
     except (TypeError, ValueError, KeyError) as exc:
         parser.error(str(exc))
     args.output.write_text(json.dumps(film, ensure_ascii=False, indent=2), encoding='utf-8')

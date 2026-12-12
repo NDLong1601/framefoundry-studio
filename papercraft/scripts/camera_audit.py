@@ -12,12 +12,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # p.step accepts elapsed seconds. Sampling a compiled, static path would miss
 # jumps caused by a subject moving or a camera switching its tracking target.
-SAMPLE = """async ({duration, fps, cuts, reveals}) => {
+SAMPLE = """async ({duration, fps, cuts, reveals, matches}) => {
     const {Raycaster,Vector3} = await import('three');
     const ray=new Raycaster();
     const p = window.__papercraft, c=p.camera;
-    const joints=new Map(), cells=[], held=[], contacts={}, bounds={};
+    const joints=new Map(), cells=[], held=[], contacts={}, bounds={}, props=new Map();
     p.scene.traverse(n=>{
+        if(n.userData.filmPropId)props.set(n.userData.filmPropId,n);
         if(n.userData.grasp)held.push(n);
         if(n.userData.cameraId)joints.set(n.userData.cameraId,n);
         if(n.userData.cells)for(const cell of n.userData.cells.values()){
@@ -95,7 +96,7 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
     const read = () => {
         const focus=p.post.focus.clone().project(c);
         const v=p.target.clone().sub(c.position);
-        return {pos:c.position.clone(), dir:v.clone().normalize(), dist:v.length(),
+        return {pos:c.position.clone(), dir:v.clone().normalize(), rotation:c.quaternion.clone(), dist:v.length(),
                 focus:[(focus.x+1)/2,(1-focus.y)/2,focus.z], point:p.post.focus.clone()};
     };
     p.restart(); p.step(0);
@@ -105,6 +106,33 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
         const t=i/fps;
         if(i)p.step(t+1e-8-p.time,fps);
         if(cells.length || held.length)checkHands(t,i);
+        for(const m of matches){
+            if(m.keep && i>=m.frame && t<m.end){
+                const k=m.keep, box=joints.get('exchange:'+k.exchange);
+                if(!box?.visible){issues.push([i,'lost parcel',k.exchange]);continue;}
+                if(t<m.start+k.put){
+                    const hand=joints.get((k.reverse?'handR:':'handL:')+m.to.split(':')[1]);
+                    measure(i,k.exchange+':carry',hand.getWorldPosition(new Vector3()),
+                            box.localToWorld(new Vector3(k.reverse?-.51:.51,0,.321)));
+                }else{
+                    const seat=props.get(k.surface).getObjectByName('stool');
+                    measure(i,k.exchange+':rest',box.localToWorld(new Vector3(0,-.392,0)),
+                            seat.localToWorld(new Vector3(0,1.031,0)));
+                }
+            }
+            if(i!==m.frame-1 && i!==m.frame)continue;
+            const ref=i<m.frame?m.from:m.to;
+            const node=joints.get(ref);
+            if(!node){issues.push([i,'missing match subject',ref]);continue;}
+            const pt=node.getWorldPosition(new Vector3()).project(c);
+            const xy=[(pt.x+1)/2,(1-pt.y)/2];
+            if(i<m.frame)m.outgoing=xy;
+            else if(m.outgoing){
+                m.incoming=xy;
+                m.error=Math.hypot(xy[0]-m.outgoing[0],xy[1]-m.outgoing[1]);
+                if(!Number.isFinite(m.error)||m.error>.025)issues.push([i,'match drift',ref,m.error]);
+            }
+        }
         const a=read();
         trace.push(a);
         // An object well in front of the focal point can mask a face even
@@ -126,7 +154,7 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
         if(a.focus[2]<-1||a.focus[2]>1)issues.push([i,"focus outside clipping planes"]);
         if(Math.abs(a.focus[0]-.5)>.5 || Math.abs(a.focus[1]-.5)>.5)issues.push([i,"focus outside image"]);
         if(prior && !cuts.includes(i)){
-            const travel=a.pos.distanceTo(prior.pos)/prior.dist, turn=a.dir.angleTo(prior.dir)*180/Math.PI;
+            const travel=a.pos.distanceTo(prior.pos)/prior.dist, turn=a.rotation.angleTo(prior.rotation)*180/Math.PI;
             const zoom=Math.abs(Math.log(a.dist/prior.dist));
             maxTravel=Math.max(maxTravel,travel); maxAngle=Math.max(maxAngle,turn); maxZoom=Math.max(maxZoom,zoom);
             if(travel>.1 || turn>4 || zoom>.09)issues.push([i,"abrupt motion",travel,turn,zoom]);
@@ -137,10 +165,10 @@ SAMPLE = """async ({duration, fps, cuts, reveals}) => {
         const frame=Math.floor(n*fraction), a=trace[frame];
         p.restart(); p.step(0); p.step(frame/fps+1e-8,60);
         const other=read();
-        if(a.pos.distanceTo(other.pos)>1e-4 || a.dir.distanceTo(other.dir)>1e-4 ||
+        if(a.pos.distanceTo(other.pos)>1e-4 || a.rotation.angleTo(other.rotation)>1e-4 ||
            a.point.distanceTo(other.point)>1e-4)issues.push([frame,"restart drift"]);
     }
-    return {frames:n, cuts, contacts, bounds, maxTravel, maxAngle, maxZoom, issueCount:issues.length, issues:issues.slice(0,12)};
+    return {frames:n, cuts, matches, contacts, bounds, maxTravel, maxAngle, maxZoom, issueCount:issues.length, issues:issues.slice(0,12)};
 }"""
 
 
@@ -151,9 +179,20 @@ def audit(page, film):
             cuts.append(shot['start'])
         cuts.extend(shot['start'] + key['t'] for key in shot.get('camera', []) if key.get('cut'))
     reveals = [(s['start'], s['start']+s['reveal']) for s in film['shots'] if s.get('reveal')]
+    matches = []
+    for shot in film['shots']:
+        if 'match' not in shot:
+            continue
+        match = shot['match']
+        data = {'from':match['from'], 'to':match['to'], 'frame':math.ceil(round(shot['start']*30,6))}
+        if 'keep' in match:
+            event = next(e for e in film['exchanges'] if e['id'] == match['keep']['exchange'])
+            data.update(start=shot['start'],end=shot['end'],keep=dict(match['keep'],reverse=event.get('reverse', False)))
+        matches.append(data)
     return page.evaluate(SAMPLE, {
         'duration': film['duration'],
         'fps': 30,
+        'matches': matches,
         'reveals': reveals,
         'cuts': [math.ceil(round(t * 30, 6)) for t in cuts],
     })
