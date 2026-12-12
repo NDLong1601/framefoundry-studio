@@ -261,6 +261,7 @@ export function boats(shop, parent, bank, animate, bridge = false) {
     ]);
     const node = b.finish(),
       cloth = sail.finish();
+    node.userData.cameraId = 'boat:' + (index + 1);
     if (animate)
       animate((t) => {
         cloth.rotation.y = 0.26 * Math.sin(2.6 * t + index);

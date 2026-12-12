@@ -214,6 +214,7 @@ function handoff(shop, extras, add, animate, kind) {
     b.box(red, 0, 0, 0, 0.17, 0.66, 0.73);
   }
   const item = b.finish();
+  item.userData.cameraId = kind + ':item';
   animate((t, shot) => {
     const u = beat(t, shot, kind),
       arrive = ease(u, 0, 0.32),
@@ -263,6 +264,7 @@ function carry(shop, parent, add, animate, kind) {
   b.box('#995133', 0, 0, 0, 6.48, 0.44, 0.49);
   for (const x of [-2.94, 2.94]) b.box(gold, x, 0, 0, 0.19, 0.47, 0.52);
   const beam = b.finish();
+  beam.userData.cameraId = kind + ':beam';
   animate((t, shot) => {
     const u = beat(t, shot, kind),
       move = ease(u, 0.16, 0.91),
@@ -297,6 +299,7 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
       const alley = road && theme === 'alley' && !road.connected;
       const travel = (t) => speed * (t + 0.47 * Math.sin(t * 0.81 + s + (seed % 7)));
       const car = vehicle(shop, traffic, animate, fleet[(i + (s < 0 ? 1 : 0)) % fleet.length], (k + seed) % 7, travel);
+      car.userData.cameraId = 'vehicle:' + (k + 1);
       car.rotation.y = s < 0 ? Math.PI : 0;
       car.position.z = 6 + s * 1.49;
       if (road?.circle) car.scale.setScalar(0.84);
@@ -323,6 +326,7 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
     const side = i % 2 ? 1 : -1;
     const kind = rural ? 'farmer' : i % 3 ? 'walk' : 'shopper';
     const p = person(shop, cast, animate, 0, side > 0 ? 1.26 : 10.16, i, kind);
+    p.userData.cameraId = 'pedestrian:' + (i + 1);
     p.rotation.y = side * 1.07;
     const spacing = quiet ? 47 : 24;
     animate((t) => {
@@ -347,9 +351,13 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
   for (const [kind, x, z, a = 0, h = 0] of plots) {
     const extras = shop.group(root, 'extras-' + kind, x, h, z);
     extras.rotation.y = a;
+    const counters = new Map();
     const add = (dx, dz, i, role, angle = 0.25, y = 0.21) => {
       const p = person(shop, extras, animate, dx, dz, i, role, y);
       p.rotation.y = angle;
+      const ordinal = (counters.get(role) ?? 0) + 1;
+      counters.set(role, ordinal);
+      p.userData.cameraId = kind + ':' + role + (ordinal > 1 ? ':' + ordinal : '');
       return p;
     };
     if (kind === 'cafe') {
@@ -454,6 +462,7 @@ export function activity(shop, root, animate, theme, plots, quiet, seed, road) {
         bar.box(cream, side * 2.17, 0, 0, 0.13, 0.79, 0.8);
       }
       const weights = bar.finish();
+      weights.userData.cameraId = 'gym:weights';
       athlete.rotation.y = 0;
       animate((t) => {
         const f = 0.5 + 0.5 * Math.sin(3.3 * t);
@@ -529,6 +538,8 @@ export function crossRooms(shop, root, animate, plots, shot) {
   b.box(cream, 0, 0, 0.13, 0.82, 0.91, 0.06);
   b.oval(gold, 0, 0, 0.18, 0.29, 0.29, 0.07, 0, 0, 0, 6);
   const book = b.finish();
+  book.userData.cameraId = 'book';
+  reader.userData.cameraId = 'reader';
   const flap = shop.batch(book, 'book-cover', -0.5, 0, 0);
   flap.box(red, 0.49, 0, -0.17, 0.98, 1.16, 0.09);
   flap.box(cream, 0.49, 0, -0.22, 0.86, 1.01, 0.03);

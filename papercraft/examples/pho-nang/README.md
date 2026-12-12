@@ -1,6 +1,10 @@
 # Thư viện không gian giấy 1.8
 
-Mỗi phim chọn một bản đồ. Các địa điểm trên đó dùng chung hệ tọa độ. Máy quay chính, cách đặt sản phẩm, nhân vật chính và đồng bộ voice vẫn theo V2. Hãy chạy các lệnh từ thư mục gốc của repo với môi trường Python dùng để dựng papercraft.
+Mỗi phim chọn một bản đồ. Các địa điểm trên đó dùng chung hệ tọa độ. Cách đặt sản phẩm, nhân vật chính và đồng bộ voice vẫn theo V2. Hãy chạy các lệnh từ thư mục gốc của repo với môi trường Python dùng để dựng papercraft.
+
+## Máy quay giai đoạn 2
+
+[Hướng dẫn đường máy và bốn bản thử](CAMERA.md) trình bày cách dùng các mốc `camera` trong `openingShot` mới. Các dự án đã lưu giữ nguyên góc quay cũ. Khi đổi thời lượng, căn lại mốc trong cảnh.
 
 ## Lập kế hoạch theo lời thoại
 

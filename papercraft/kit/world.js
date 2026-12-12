@@ -116,6 +116,7 @@ export function buildWorld(H, config, duration, shots) {
     const options = {
       ...config,
       detailed,
+      cutaway: config.linkRooms && shots.some((s) => s.camera && s.crossRooms),
       index: sites.indexOf(id),
       theme: map.theme,
       style: config.style ?? catalog.styles[seed % 5],

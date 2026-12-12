@@ -173,6 +173,8 @@ for p in F.get('props', []):
         continue
     if pid in props:
         errors.append(f'duplicate prop id "{pid}"')
+    if 'standing' in p and type(p['standing']) is not bool:
+        errors.append(f'prop "{pid}" standing must be boolean')
     props[pid] = p
     if p.get('at') not in stations:
         errors.append(f'prop "{pid}" references unknown station "{p.get("at")}"')
@@ -201,6 +203,96 @@ for b in F.get('bursts', []):
     if b.get('at') and b['at'] not in stations:
         errors.append(f'burst at t={b.get("t")} references unknown station "{b.get("at")}"')
 
+def validate_camera(sh, idx, start, end):
+    label = f'shot #{idx + 1} camera'
+    if 'continuous' in sh and (type(sh['continuous']) is not bool or (
+            sh['continuous'] and (not idx or 'camera' not in sh))):
+        errors.append(f'{label} continuous needs a preceding shot and camera marks')
+    if 'camera' not in sh:
+        return
+    if not isinstance(sh['camera'], list) or not sh['camera']:
+        errors.append(f'{label} must be a non-empty list')
+        return
+    if 'punch' in sh or 'shake' in sh:
+        errors.append(f'{label} replaces punch and shake')
+
+    def number(v):
+        return type(v) in (float, int) and math.isfinite(v)
+
+    def vector(v, n):
+        return isinstance(v, list) and len(v) == n and all(number(x) for x in v)
+
+    def subject(ref):
+        if not isinstance(ref, str) or not ref:
+            return False
+        if ref.startswith('prop:'):
+            return ref[5:] in props
+        if not isinstance(world, dict):
+            return False
+        name = world.get('kind')
+        if not isinstance(name, str) or name not in catalog['maps']:
+            return False
+        entry = catalog['maps'][name]
+        if ref.startswith('boat:'):
+            return ref[5:] in [str(i+1) for i in range({'canal': 4, 'sea': 8}.get(entry['theme'], 0))]
+        if ref == 'train':
+            return entry['theme'] == 'factory' and world.get('layout') == 'districts'
+        if world.get('life') == 'off' or sh.get('quiet'):
+            return False
+        if ref in ('book', 'reader'):
+            return any(s.get('crossRooms') for s in shots)
+        prefix, _, role = ref.partition(':')
+        available = world.get('sites', entry['defaults'])
+        if prefix in ('vehicle', 'pedestrian'):
+            return role.isdecimal() and int(role) > 0
+        if not isinstance(available, list) or not (prefix in available or (
+                name == 'pho-nang' and prefix in ('park', 'cafe'))):
+            return False
+        return role in {
+            'market': ['buyer', 'seller', 'item'], 'pharmacy': ['buyer', 'medic', 'item'],
+            'store': ['buyer', 'seller', 'item'], 'supermarket': ['seller', 'buyer'],
+            'gym': ['exercise', 'weights'], 'cafe': ['coffee', 'coffee:2'],
+            'park': ['exercise', 'exercise:2'], 'office': ['chat'], 'school': ['chat'],
+            'clinic': ['medic'], 'hospital': ['medic'], 'kitchen': ['cook'],
+            'field': ['harvest'], 'pond': ['fishing'], 'track': ['jog'], 'pitch': ['jog'],
+            'intersection': ['walk'],
+            **{k: ['chat', 'chat:2'] for k in ('bus','promenade','beach','playground')},
+            **{k: ['worker', 'worker:2'] for k in ('factory','workshop')},
+            **{k: ['worker', 'worker:2', 'beam'] for k in ('construction','warehouse')},
+        }.get(prefix, [])
+
+    last = -1
+    for n, key in enumerate(sh['camera']):
+        tag = f'{label} mark {n + 1}'
+        if not isinstance(key, dict):
+            errors.append(f'{tag} must be an object')
+            continue
+        t = key.get('t')
+        if not number(t) or t <= last or (not n and t != 0) or t > end-start+1e-7:
+            errors.append(f'{tag} invalid time, start at 0 and increase within the shot (resolve cues first)')
+        else:
+            last = t
+        if not isinstance(key.get('cut', False), bool) or (not n and key.get('cut')):
+            errors.append(f'{tag} invalid cut')
+        at = key.get('at', sh.get('at'))
+        if not isinstance(at, str) or at not in stations:
+            errors.append(f'{tag} unknown station')
+        if not vector(key.get('target', [0, 0, 0]), 3):
+            errors.append(f'{tag} invalid target')
+        frame = key.get('frame', [.5, .5])
+        if not vector(frame, 2) or not all(0 <= v <= 1 for v in frame):
+            errors.append(f'{tag} invalid frame')
+        if 'follow' in key and not subject(key['follow']):
+            errors.append(f'{tag} unknown or hidden subject {key["follow"]}')
+        if 'focus' in key and not vector(key['focus'], 3) and not subject(key['focus']):
+            errors.append(f'{tag} invalid focus')
+        dist, pitch = key.get('dist'), key.get('pitch')
+        blur, band = key.get('blur', sh.get('blur', 7)), key.get('band', sh.get('band', .36))
+        if (not all(number(x) for x in (dist, pitch, key.get('azim'), blur, band))
+                or dist <= 5 or not 0 <= pitch <= 85 or not 0 <= blur <= 32 or not 0 < band <= 2):
+            errors.append(f'{tag} invalid lens values')
+
+
 # 4. Shots continuity & 9:16 framing checks
 shots = F.get('shots', [])
 if not shots:
@@ -218,6 +310,9 @@ else:
             prev_e = float(shots[idx - 1]['end'])
             if abs(s0 - prev_e) > 0.03:
                 errors.append(f'gap/overlap between shot #{idx} (end={prev_e}) and shot #{idx + 1} (start={s0})')
+        validate_camera(sh, idx, s0, e0)
+        if 'camera' in sh:
+            continue
         d_val = sh.get('dist', 25)
         min_d = min(d_val) if isinstance(d_val, list) else float(d_val)
         if min_d < 13:

@@ -6,6 +6,8 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 ## Không gian mở
 
+[Máy quay theo hành động](examples/pho-nang/CAMERA.md) hỗ trợ bám nhân vật, chuyển nét, đổi góc khi trao đồ và căn mốc máy theo cụm từ trong timeline. Chạy `python -B papercraft/scripts/camera_demos.py` để tạo bốn đoạn thử.
+
 [Thư viện không gian giấy](examples/pho-nang/README.md) có 8 bản đồ, 35 địa điểm, nhân vật phụ và xe cộ. Chạy `python papercraft/scripts/world_plan.py <ten> --timeline projects/<ten>/timeline.json` trước khi viết phim để gợi ý bản đồ theo lời thoại và lịch sử cục bộ. Các phim bỏ qua `world` vẫn dùng sân khấu V2.
 
 ## Cấu trúc

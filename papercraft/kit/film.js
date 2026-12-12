@@ -532,11 +532,16 @@ for (const [k, t0] of Object.entries(firstShot)) {
   );
 }
 
-const props = Object.values(handles);
-const hideAll = () => props.forEach((h) => { h.group.visible = false; });
-hideAll();
+// A subject already on stage can be framed at the very first video frame.
+const initialProps = () => {
+  for (const [id, h] of Object.entries(handles)) {
+    h.group.visible = propDefs[id].standing === true;
+    if (h.group.visible) h.reset(1);
+  }
+};
+initialProps();
 H.onRestart(() => {
-  hideAll();
+  initialProps();
   life.reset(H.target);
 });
 
@@ -702,8 +707,12 @@ const shotAt = (t) => {
   return s;
 };
 
+const cameraTracks = FILM.shots.some(s => 'camera' in s)
+  ? (await import('./camera.js')).compileCamera(FILM, H.scene, handles, H.camera) : new Map();
+
 const cam = (t, withImpulses = true) => {
   const s = shotAt(t), st = ST[s.at];
+  if (cameraTracks.has(s)) return cameraTracks.get(s)(t);
   const localT = Math.max(0, t - s.start);
   const dur = Math.max(0.1, s.end - s.start);
   const u = ease(Math.min(1, localT / dur));
@@ -746,8 +755,10 @@ const cam = (t, withImpulses = true) => {
   };
 };
 
+// Only static paths can be previewed before the world clock starts. Live
+// trajectories are checked with the actual animation in camera_audit.py.
 const cuts = FILM.shots.slice(1).map((s) => s.start);
-const check = checkContinuity((t) => cam(t, false), { duration: FILM.duration, fps: 30, cuts, maxPosStep: 1.6, maxDistStep: 1.6 });
+const check = checkContinuity((t) => cameraTracks.has(shotAt(t)) ? {} : cam(t, false), { duration: FILM.duration, fps: 30, cuts, maxPosStep: 1.6, maxDistStep: 1.6 });
 if (!check.ok) console.warn('camera path jumps inside a shot', JSON.stringify(check.issues.slice(0, 5)));
 
 const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.Vector3();
@@ -755,14 +766,14 @@ const _fwd = new THREE.Vector3(), _right = new THREE.Vector3(), _up = new THREE.
 H.setCameraController((t, dt, ctx) => {
   const c = cam(t, true);
   ctx.target.set(...c.tgt);
-  if (FILM.world) ctx.setFocus(...c.tgt);
+  if (c.focus || FILM.world) ctx.setFocus(...(c.focus || c.tgt));
   ctx.camera.position.set(...c.pos);
   ctx.camera.lookAt(ctx.target);
   ctx.camera.updateMatrixWorld();
   ctx.fitShadow(ctx.lights, ctx.target);
   const s = shotAt(t);
-  ctx.post.o.focusBand = s.band ?? 0.44;
-  ctx.post.o.maxBlur = s.blur ?? 10;
+  ctx.post.o.focusBand = c.band ?? s.band ?? 0.44;
+  ctx.post.o.maxBlur = c.blur ?? s.blur ?? 10;
   ctx.post.apply?.();
 
   // Position full-frame scalloped paper curtain wipe across camera lens during wipe windows

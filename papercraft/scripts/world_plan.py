@@ -142,6 +142,58 @@ def spoken_places(text):
     return reading(text)[1]
 
 
+def direct_opening(shot, opening):
+    """Plan a camera move in the local plot. Keep one action on a single clock."""
+    site = shot['at']
+    duration = shot['end'] - shot['start']
+    start, end = shot['dist']
+    a, b = shot['azim']
+    high, low = shot['pitch']
+
+    def mark(fraction, dist, pitch, yaw, point, follow=None, frame=(.5, .48)):
+        key = dict(t=round(fraction*duration, 6), dist=round(dist, 4), pitch=pitch,
+                   azim=round(yaw, 5), target=point, frame=list(frame))
+        if follow:
+            key['follow'] = site + ':' + follow
+        return key
+
+    # Match the motion to the action, including a moment on the item at
+    # handover. The original actors keep their own start and end times.
+    if site in ('market', 'pharmacy', 'store'):
+        market = site == 'market'
+        marks = [
+            mark(0, 27, 18, a*.48, [1.35 if market else .35, 2.63, 1.5 if market else 0]),
+            mark(.32, 18.6, 12, -.11 if market else -.3, [0 if market else -1, 2.5, 1.5 if market else 0]),
+            mark(.52, 14.4, 16, -.13 if market else -.36, [0, .41, 0], 'item'),
+            mark(.67, 14.7, 16, -.14 if market else -.35, [0, .42, 0], 'item'),
+            mark(1, 16, 11, b, [0, 2.12, 0], 'buyer', (.46, .43)),
+        ]
+    elif site in ('construction', 'warehouse'):
+        marks = [
+            mark(0, 39, 24, a, [-1.5, 3.55, 1.3]),
+            mark(.35, 30, 15, (a+b)/2, [0, .67, 0], 'beam'),
+            mark(1, 25, 11, b, [0, .99, 0], 'beam'),
+        ]
+    elif site in ('office', 'kitchen', 'track'):
+        actor = {'office': 'chat', 'kitchen': 'cook', 'track': 'jog'}[site]
+        marks = [
+            mark(0, 33, 22, a, [0, 2.5, 0], actor),
+            mark(.63, 22, 15, (a+b)/2, [0, 2.21, 0], actor, (.46, .45)),
+            mark(1, 17, 11, b, [0, 2.3, 0], actor, (.46, .43)),
+        ]
+    else:
+        # The timing of the middle mark sets the rate of approach.
+        beat = .36 if opening in ('crane', 'street', 'low') else .65 if opening in ('pullback', 'rise') else .5
+        point = shot['target']
+        x = .46 if a < b else .54
+        marks = [
+            mark(0, start, high, a, point),
+            mark(beat, math.sqrt(start*end), (high+low)/2, a*.44+b*.56, point, frame=(x, .46)),
+            mark(1, end, low, b, point),
+        ]
+    return dict(at=site, start=shot['start'], end=shot['end'], camera=marks)
+
+
 def choose(project, text, places, history, forced=None):
     text, mentioned = reading(text)
     requested = list(dict.fromkeys(places or mentioned or suggested_place(text)))
@@ -224,7 +276,7 @@ def choose(project, text, places, history, forced=None):
     if 'gym' in requested and name == 'pho-nang':
         world['gym'] = dict(roof=[[0, 1]], walls=[[0, 1]])
     return dict(world=world, stations=anchors(name, sites, 'districts', linked), route=requested, routeSource=source, opening=opening,
-                openingShot=shot, reusedWithinFive=name in used)
+                openingShot=direct_opening(shot, opening), reusedWithinFive=name in used)
 
 
 def reserve(project, text='', places=(), forced=None, db=DEFAULT_DB, dry_run=False):
