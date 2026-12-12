@@ -3,6 +3,12 @@
 import math
 
 REACTIONS = ('notice', 'doubleTake', 'holdSmile', 'wince', 'relax', 'laugh')
+VISTAS = {
+    'rail': ('pho-nang', ('gym',)),
+    'crossing': ('pho-nang', ('park',)),
+    'cable': ('doi-thong', ('office', 'cabin')),
+    'market': ('doi-thong', ('square',)),
+}
 
 
 def finite(n):
@@ -217,10 +223,30 @@ def check_cinema(film, props, shots):
         events = s.get('background', [])
         if not isinstance(events, list):
             raise TypeError('background must be a list')
+        vista = None
         for e in events:
             if not isinstance(e, dict) or not finite(e.get('t')) or not 0 <= e['t'] < s['end'] - s['start']:
                 raise ValueError('background cue outside shot')
-            if e.get('kind') == 'birds':
+            kind = e.get('kind')
+            if isinstance(kind, str) and kind in VISTAS:
+                world = film.get('world') or {}
+                location, stations = VISTAS[kind]
+                if vista:
+                    raise ValueError(f'shot {s.get("id")} already has a {vista} vista')
+                if set(e) != {'kind', 't'}:
+                    raise ValueError(f'{kind} takes only kind and t')
+                if (
+                    not isinstance(world, dict)
+                    or world.get('layout') != 'districts'
+                    or world.get('life') == 'off'
+                ):
+                    raise ValueError(f'{kind} needs districts with life enabled')
+                if world.get('kind') != location or s.get('at') not in stations:
+                    raise ValueError(f'{kind} requires {location} at {" or ".join(stations)}')
+                if kind == 'market' and e['t'] + 0.5 > s['end'] - s['start'] + 1e-6:
+                    raise ValueError('leave at least 0.5 seconds for market lights')
+                vista = kind
+            elif kind == 'birds':
                 if (
                     not vector(e.get('position'), 3)
                     or not finite(e.get('side', 1))

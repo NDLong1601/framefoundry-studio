@@ -1,5 +1,6 @@
 import { paperShop, cream, gold, ink, tau } from './world/stock.js';
 import { ease } from './expression.js';
+import { vista } from './world/vistas.js';
 
 // Folded wings hinge at the back. The head pecks around the base of the neck.
 function finch(shop, parent, index) {
@@ -130,15 +131,32 @@ function lightUp(shop, handle, shot, event, end) {
 }
 export function background(H, film, handles) {
   const shop = paperShop(H);
+  const sets = new Map();
   const actions = film.shots.flatMap((shot) =>
     (shot.background ?? []).map((e) => {
       if (e.kind === 'birds') return flight(shop, H, film, shot, e);
+      if (e.kind === 'crossing') return null; // Existing boats run in world/scenery.js.
+      if (e.kind !== 'lights') {
+        if (!sets.has(e.kind + shot.at)) sets.set(e.kind + shot.at, vista(shop, H, film, shot, e));
+        const { cues } = sets.get(e.kind + shot.at);
+        // One cableway clock through cuts and later visits to the room.
+        const visits = e.kind === 'cable' ? film.shots.filter(s => s.at === shot.at && s.start >= shot.start) : [shot];
+        for (const visit of visits) cues.set(visit, shot.start + e.t);
+        return null;
+      }
       const next = film.shots.find((s) => s.start > shot.start &&
         s.background?.some((b) => b.kind === 'lights' && b.item === e.item));
       return lightUp(shop, handles[e.item], shot, e, e.persist ? (next?.start ?? film.duration) : shot.end);
     })
-  );
+  ).filter(Boolean);
   return (t) => {
+    if (sets.size) {
+      const active = film.shots.find(s => s.start <= t && t < s.end);
+      for (const { root, cues, move } of sets.values()) {
+        root.visible = cues.has(active);
+        if (root.visible) move(t - cues.get(active), t);
+      }
+    }
     for (const play of actions) play(t);
   };
 }

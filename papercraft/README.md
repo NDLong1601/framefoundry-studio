@@ -6,6 +6,8 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 ## Không gian mở
 
+[Giai đoạn 7 · Hoạt động nền theo lời kể](examples/pho-nang/VISTAS.md) cho phép dàn tàu qua cửa kính phòng tập, thuyền trên kênh, cáp treo ngoài cửa sổ và chợ Noel sáng đèn. Dựng mẫu bằng `python -B papercraft/scripts/vista_demo.py`, thêm `--noel` khi có bộ nguồn Noel cục bộ. Kết quả ở `papercraft/films/world-review-cinema7-*`.
+
 [Bản tích hợp giai đoạn 6](examples/pho-nang/CINEMA.md) có hoạt động phụ, máy theo cặp, góc thấp, góc nghiêng và nối tư thế khi cắt cảnh. Chạy `python -B papercraft/scripts/ensemble_demo.py` để dựng X-Sport, thêm `--noel` nếu có bộ nguồn Noel cục bộ. Kết quả ở `papercraft/films/world-review-cinema611-*`.
 
 [Quán tính, kể chuyện theo lời và tiếng động](examples/pho-nang/CINEMA.md) bổ sung mục 6.6 và 6.10. Chạy `python -B papercraft/scripts/cinema_demo.py --edition` để tạo bản X-Sport có hai nhân vật đáp lại nhau. Thêm `--noel` để tạo bản Noel với tình huống tìm quà khi có bộ nguồn cục bộ.

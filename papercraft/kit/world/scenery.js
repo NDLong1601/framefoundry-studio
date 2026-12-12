@@ -263,7 +263,11 @@ export function boats(shop, parent, bank, animate, bridge = false) {
       cloth = sail.finish();
     node.userData.cameraId = 'boat:' + (index + 1);
     if (animate)
-      animate((t) => {
+      animate((t, shot) => {
+        // Re-time the existing west-bank pair together. Keep both boats
+        // in their lanes, moving apart as the camera reaches the couple.
+        const pass = bridge && index % 2 === 0 && shot?.background?.find(e => e.kind === 'crossing');
+        if (pass) t = 3.62 + t - shot.start - pass.t;
         cloth.rotation.y = 0.26 * Math.sin(2.6 * t + index);
         const u = (t * 1.48 + offset) % 60;
         node.position.x = bridge ? side * (22 - 14.5 * Math.cos(t * 0.24 + offset * 0.77 + 0.45)) : side * (2 * u - 60);
