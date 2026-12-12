@@ -18,11 +18,15 @@ export function fingers(shop, hand, s, p) {
     b.box(shade, 0, 0.002, w * 0.82, w * 0.96, 0.007, 0.007);
     joints.push([a.finish(), b.finish()]);
   }
-  function flex(grip, roll) {
+  function flex(grip, roll, lifting = false) {
     const angles = typeof grip === 'string' ? library.grips[grip] : grip;
     hand.rotation.z = roll;
     joints.forEach(([base, tip], i) => {
       const amount = angles[i];
+      // With a padded grip the knuckles sit around the rim and curl in
+      // front of the shaft. Restore the bare-hand pivots after release.
+      base.position.y = lifting ? (i ? 0.127 : -0.089) : (i ? 0.087 : -0.041);
+      base.position.z = lifting ? (i ? 0.143 : 0.156) : (i ? 0 : 0.024);
       if (i === 0) {
         base.rotation.set(0.18 + amount * 0.748, -s * 0.31, s * (0.99 - 1.517 * amount), 'ZXY');
         tip.rotation.set(0.32 * amount, 0, -s * 0.851 * amount);

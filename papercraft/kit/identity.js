@@ -69,15 +69,16 @@ export function hairLayers(h, p, hair) {
   if (p.outfit === 'gymer') {
     h.box(red, 0, 0.494, 0.469, 1.569, 0.161, 0.076);
     h.box(cream, 0, 0.531, 0.512, 1.567, 0.027, 0.022);
-  } else if (p.mark === 'flower') {
+  }
+  if (p.mark === 'flower') {
     for (let i = 0; i < 5; i++) {
       const a = (Math.PI * 2 * i) / 5;
-      h.oval(cream, 0.626 + 0.097 * Math.cos(a), 0.462 + 0.097 * Math.sin(a), 0.487, 0.076, 0.072, 0.048);
+      h.oval(cream, 0.626 + 0.097 * Math.cos(a), 0.462 + 0.097 * Math.sin(a), 0.544, 0.076, 0.072, 0.048);
     }
-    h.oval(gold, 0.626, 0.462, 0.522, 0.067, 0.064, 0.056);
-  } else if (!p.cut && girl) {
+    h.oval(gold, 0.626, 0.462, 0.579, 0.067, 0.064, 0.056);
+  } else if (!p.cut && girl && p.outfit !== 'gymer') {
     for (const s of [-1, 1]) h.oval(gold, 0.616, 0.476, 0.475, 0.122, 0.036, 0.043, 0, 0, s * 0.79);
-  } else if (!p.cut) h.oval(hair, -0.117, 0.869, 0, 0.214, 0.07, 0.28, 0, 0, -0.66);
+  } else if (!p.cut && p.outfit !== 'gymer') h.oval(hair, -0.117, 0.869, 0, 0.214, 0.07, 0.28, 0, 0, -0.66);
   if (p.mark === 'glasses') {
     // Cut annuli from narrow paper strips so the eyes can move behind the frames.
     for (const s of [-1, 1]) {

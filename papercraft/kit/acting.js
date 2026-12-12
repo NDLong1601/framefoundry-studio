@@ -1,3 +1,4 @@
+import { nuance } from './nuance.js';
 import { exchanges } from './exchange.js';
 import { library } from './identity.js';
 import { Group, Vector3 } from 'three';
@@ -20,6 +21,8 @@ const postures = {
   crouch: [0.439, 0.187, 0.284, 0.064],
 };
 const poses = {
+  padCheck: [...pair([0.18, 1.69, 0.65], [0.42, 1.87, 0.73]), 0.018, 0.054, 0.073, 0, 0],
+  hang: [...pair([1.03, 2.97, -0.26]), 0, 0, 0, 0, 0],
   wave: [...pair([0.995, 2.49, 0.46], low), 0, 0.055, 0, -0.019, 0],
   idle: [...pair(low), 0, 0, 0, 0, 0],
   talk: [...pair([0.77, 1.78, 0.69], low), 0.025, 0.042, 0, 0.036, 0],
@@ -74,6 +77,11 @@ export function director(H, film, env) {
     const node = new Group();
     const rig = actor(shop, { ...p, seed });
     node.add(rig);
+    // Track the actual moving joint, even through a cut or a change of posture.
+    const { head, limbs } = rig.userData.actor;
+    head.userData.cameraId = 'face:' + p.id;
+    limbs[0].hand.userData.cameraId = 'handL:' + p.id;
+    limbs[1].hand.userData.cameraId = 'handR:' + p.id;
     const size = SIZE * (library.profiles[p.profile]?.size ?? 1);
     rig.scale.setScalar(size);
     const cues = acts.filter((a) => a.id === p.id);
@@ -84,7 +92,14 @@ export function director(H, film, env) {
   function update(t, walks) {
     const states = new Map();
     const featured = film.shots.findLast((s) => s.start <= t)?.cast;
-    for (const { p, rig } of cast) {
+    for (const { p, rig, cues } of cast) {
+      // A suspended actor can lift their body while both hands stay on the bar.
+      let rise = 0;
+      for (const a of cues) {
+        if (a.t > t) break;
+        if (a.rise !== undefined) rise = mix(rise, a.rise, ease(t - a.t, 0, a.dur ?? 0.28));
+      }
+      rig.position.y = rise * rig.scale.y;
       const m = walks.get(p.id);
       rig.visible = !featured || featured.includes(p.id);
       rig.rotation.y = 0;
@@ -109,7 +124,9 @@ export function director(H, film, env) {
       const grips = ['L', 'R'].map((k) =>
         gripShape(p['grip' + k] || (p['hold' + k] === 'dumbbell' ? 'wrap' : 'relax'))
       );
+      const palms = [p.palmL ?? 0, p.palmR ?? 0];
       const wrists = [p.wristL ?? 2.84, p.wristR ?? -2.84];
+      let press = 0;
       let glove = p.gloves,
         left = p.holdL,
         right = p.holdR,
@@ -122,10 +139,13 @@ export function director(H, film, env) {
           u = ease(dt, 0, d);
         // Lead the turn with the eyes. A change to gaze or mood alone must
         // never unwind an earlier gesture or release a held object.
+        if (a.press !== undefined) press = mix(press, a.press, u);
         if (a.posture) posture = blend(posture, postures[a.posture], u);
         for (const [j, side] of ['L', 'R'].entries()) {
           const grip = a['grip' + side],
             roll = a['wrist' + side];
+          const yaw = a['palm' + side];
+          if (yaw !== undefined) palms[j] = mix(palms[j], yaw, u);
           if (grip) grips[j] = blend(grips[j], gripShape(grip), u);
           if (roll !== undefined) wrists[j] = mix(wrists[j], roll, u);
         }
@@ -152,6 +172,9 @@ export function director(H, film, env) {
       const [lean, tilt, nod, shift, dip] = pose.slice(6);
       const volume = speaking ? voice : 0;
       const hands = [pose.slice(0, 3), pose.slice(3, 6)];
+      if (rig.position.y) {
+        for (const hand of hands) hand[1] -= rig.position.y / rig.scale.y;
+      }
       const gear = [left, right].map((k) => k || (glove ? 'glove' : 'none'));
       const move = walks.get(p.id);
       let walk = null;
@@ -176,8 +199,10 @@ export function director(H, film, env) {
       }
       const motion = {
         hands,
+        press,
         grips,
         wrists,
+        palms,
         backdrop: posture,
         mood,
         look,
@@ -188,10 +213,12 @@ export function director(H, film, env) {
         shift,
         dip,
         gear,
+        gloves: glove,
         voice: volume,
         blink,
         walk,
       };
+      nuance(t, p, cues, motion);
       states.set(p.id, { rig, motion });
     }
     transfer(t, states);

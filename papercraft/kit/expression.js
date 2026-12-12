@@ -1,7 +1,14 @@
 import * as T from 'three';
 
 // Brow height / inner lift, lid opening, lip curvature, jaw, blush, surprise.
+// The last channel shifts the mouth corners and raises one eyebrow.
 export const moods = {
+  unsure: [0.019, 0.043, 0.86, -0.18, 0.025, 0.39, 0, 0.87],
+  forcedSmile: [-0.035, 0.063, 0.78, 0.45, 0, 0.86, 0, -0.91],
+  sheepish: [-0.02, 0.073, 0.65, -0.12, 0.02, 0.98, 0, 0.59],
+  resolve: [-0.038, -0.053, 0.91, 0.21, 0, 0.32, 0, -0.27],
+  relieved: [0.008, 0.025, 0.48, 0.88, 0.34, 0.78, 0, 0.15],
+  delight: [0.048, 0.012, 1.13, 0.93, 0.84, 0.8, 0.12, 0.08],
   happy: [0, 0, 1, 1, 0, 0.45, 0],
   worried: [0.018, 0.071, 1.06, -0.56, 0.146, 0.36, 0.13],
   calm: [0, 0, 0.95, 0.38, 0, 0.28, 0],
@@ -13,6 +20,8 @@ export const moods = {
   shy: [-0.02, 0.044, 0.68, 0.48, 0.05, 1, 0],
   glow: [0.018, 0, 0, 1, 0.6, 0.8, 0],
 };
+
+for (const state of Object.values(moods)) if (state.length === 7) state.push(0);
 
 export const mix = (a, b, f) => a + (b - a) * f;
 export function ease(t, a, b) {
@@ -57,7 +66,8 @@ export function expression(head, seed, profile = {}) {
     pen.stroke();
   }
   return (t, mood, [dx, dy], voice = 0, blink = 0) => {
-    const [brow, tilt, lid, smile, jaw, flush, startle] = typeof mood === 'string' ? moods[mood] : mood;
+    const [brow, tilt, lid, smile, jaw, flush, startle, skew = 0] =
+      typeof mood === 'string' ? moods[mood] : mood;
     const beat = (t + (seed % 73) * 0.037) % (3.69 + (seed % 11) * 0.13);
     const shut = Math.max(blink, (ease(beat, 0.73, 0.79) - ease(beat, 0.81, 0.91)) * (1 - startle));
     const open = lid * (1 - shut);
@@ -84,31 +94,50 @@ export function expression(head, seed, profile = {}) {
       if (profile.mark === 'brow' && s > 0) oval(0.51, 0.166, 0.018, 0.018, ink);
       const x = 0.286 * s,
         y = 0.077,
-        b = 0.289 + brow + s * dx * 0.023;
+        b = 0.289 + brow + s * dx * 0.023 + skew * s * 0.048;
       arc(x - s * 0.107, b + tilt, x, b + 0.06, x + s * 0.117, b - tilt, 0.039);
       if (open < 0.145) {
         arc(x - 0.105, y - 0.02, x, y - 0.02 + 0.114 * smile, x + 0.105, y - 0.02, 0.041);
       } else {
-        const r = 0.132 * open;
+        const r = 0.132 * open * (1 + 0.16 * s * skew);
         oval(x, y, 0.124, r, '#fff5df');
+        pen.save();
+        pen.clip();
         const cx = x + dx * 0.046,
           cy = y + dy * r * 0.3;
         oval(cx, cy, 0.094 - startle * 0.02, r * 0.86, ink);
         oval(cx, cy - r * 0.46, 0.058, r * 0.26, profile.iris || '#864838');
         oval(cx - 0.031, cy + r * 0.36, 0.03, r * 0.23, '#fffceb');
         oval(cx + 0.039, cy - r * 0.28, 0.014, r * 0.096, '#fffceb');
+        pen.restore();
         arc(x - 0.116, y + r * 0.39, x, y + r * 1.65, x + 0.116, y + r * 0.39, 0.023);
       }
     }
     const gap = Math.max(jaw, voice * 0.82);
     const w = 0.128 + 0.042 * Math.abs(smile) - 0.045 * startle,
       y = -0.225;
-    if (gap < 0.064) arc(-w, y + 0.045 * smile, 0, y - 0.112 * smile, w, y + 0.045 * smile, 0.04);
+    if (gap < 0.064)
+      arc(
+        -w,
+        y + 0.045 * smile - skew * 0.037,
+        skew * 0.046,
+        y - 0.112 * smile,
+        w,
+        y + 0.045 * smile + skew * 0.037,
+        0.04
+      );
     else {
       pen.beginPath();
       pen.moveTo(-w, y + 0.04 * smile);
       pen.quadraticCurveTo(0, y + 0.148 * gap - 0.072 * smile, w, y + 0.04 * smile);
-      pen.bezierCurveTo(w, y - 0.2 * gap - 0.08 * smile, -w, y - 0.2 * gap - 0.08 * smile, -w, y + 0.04 * smile);
+      pen.bezierCurveTo(
+        w,
+        y - 0.2 * gap - 0.08 * smile,
+        -w,
+        y - 0.2 * gap - 0.08 * smile,
+        -w,
+        y + 0.04 * smile
+      );
       pen.closePath();
       pen.fillStyle = '#702938';
       pen.fill();
