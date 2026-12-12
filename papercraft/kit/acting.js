@@ -1,0 +1,201 @@
+import { exchanges } from './exchange.js';
+import { library } from './identity.js';
+import { Group, Vector3 } from 'three';
+import { actor } from './actor.js';
+import { moods, ease, mix, blend } from './expression.js';
+import { paperShop } from './world/stock.js';
+
+// Hand anchors in body units, followed by upper-body inclination,
+// head roll, chin, weight transfer and knee compression.
+const low = [0.67, 0.97, 0.21];
+const pair = (right, left = right) => [-left[0], left[1], left[2], ...right];
+const reach = [1.23, 1.61, 0.52],
+  show = [1.39, 1.98, 0.35];
+const postures = {
+  stand: [0, 0, 0, 0],
+  sit: [0.32, 0.46, 0.062, 0.032],
+  bow: [0.065, 0.053, 0.327, 0.22],
+  stoop: [0.173, 0.097, 0.437, 0.146],
+  nod: [0.023, 0, 0.06, 0.168],
+  crouch: [0.439, 0.187, 0.284, 0.064],
+};
+const poses = {
+  wave: [...pair([0.995, 2.49, 0.46], low), 0, 0.055, 0, -0.019, 0],
+  idle: [...pair(low), 0, 0, 0, 0, 0],
+  talk: [...pair([0.77, 1.78, 0.69], low), 0.025, 0.042, 0, 0.036, 0],
+  lift: [...pair([1.28, 2.697, 0.317]), -0.036, 0, -0.055, 0, 0.052],
+  lower: [...pair([1.045, 1.574, 0.635]), 0.05, 0, 0.059, 0, 0.123],
+  inspectHand: [...pair([0.43, 2.05, 0.84], [0.23, 1.515, 0.694]), 0.08, -0.111, 0.104, 0.07, 0.034],
+  reachR: [...pair(reach, low), 0.028, -0.045, 0, 0.067, 0],
+  reachL: [...pair(low, reach), 0.028, 0.045, 0, -0.067, 0],
+  presentR: [...pair(show, low), 0.04, -0.051, 0, 0.04, 0],
+  presentL: [...pair(low, show), 0.04, 0.051, 0, -0.04, 0],
+  recoil: [...pair([0.802, 2.197, 0.614], [0.384, 1.988, 0.636]), -0.133, 0.101, -0.075, 0.134, 0.111],
+  shy: [...pair([0.64, 2.34, 0.635], [0.102, 1.417, 0.597]), 0.05, -0.102, 0.093, -0.118, 0.066],
+  cheer: [...pair([1.103, 2.766, 0.23]), -0.046, 0, -0.063, 0, 0],
+  flex: [...pair([1.024, 2.328, 0.328]), -0.028, 0, -0.038, 0, 0],
+  pointDown: [...pair(low, [0.971, 1.022, 0.51]), 0.046, 0.051, 0.054, -0.04, 0],
+  clasp: [...pair([0.114, 1.822, 0.592]), 0.012, 0.066, 0.04, 0, 0.015],
+};
+
+const SIZE = 1.36;
+export function expandActs(acts) {
+  return acts
+    .flatMap((a) => {
+      if (!a.gesture) return [a];
+      const length = a.dur ?? 1;
+      return library.gestures[a.gesture].map(({ at, span, ...beat }) => ({
+        ...beat,
+        id: a.id,
+        t: a.t + length * at,
+        dur: length * span,
+      }));
+    })
+    .sort((a, b) => a.t - b.t);
+}
+
+// Reference the root and calibrated eye height, never the previous frame's
+// head transform. Mutual gaze therefore does not depend on iteration order.
+function direction(from, to) {
+  const point = from.worldToLocal(to.localToWorld(new Vector3(0, 2.74, 0)));
+  const x = Math.atan2(point.x, Math.max(0.01, point.z));
+  return [
+    Math.max(-1, Math.min(1, x * 0.783)),
+    Math.max(-1, Math.min(1, ((point.y - 2.74) * 1.62) / Math.max(1, Math.hypot(point.x, point.z)))),
+  ];
+}
+export function director(H, film, env) {
+  const shop = paperShop(H);
+  const cast = [];
+  const byId = new Map();
+  const transfer = exchanges(H, shop, film);
+  const acts = expandActs(film.acts || []);
+  function build(p, seed) {
+    const node = new Group();
+    const rig = actor(shop, { ...p, seed });
+    node.add(rig);
+    const size = SIZE * (library.profiles[p.profile]?.size ?? 1);
+    rig.scale.setScalar(size);
+    const cues = acts.filter((a) => a.id === p.id);
+    byId.set(p.id, rig);
+    cast.push({ rig, p, cues });
+    return { node, height: (4.8 * size) / SIZE };
+  }
+  function update(t, walks) {
+    const states = new Map();
+    const featured = film.shots.findLast((s) => s.start <= t)?.cast;
+    for (const { p, rig } of cast) {
+      const m = walks.get(p.id);
+      rig.visible = !featured || featured.includes(p.id);
+      rig.rotation.y = 0;
+      if (m?.style === 'run') {
+        const facing = Math.atan2(m.x, m.z) - (p.yaw || 0);
+        const heading = Math.atan2(Math.sin(facing), Math.cos(facing));
+        rig.rotation.y = heading * ease(m.u, 0, 0.16) * (1 - ease(m.u, 0.73, 1));
+      }
+    }
+    const frame = t * 30;
+    const volume = (i) => env?.[i] ?? 0;
+    const level = (i) => 0.2 * volume(i - 1) + 0.6 * volume(i) + 0.2 * volume(i + 1);
+    const i = Math.floor(frame),
+      voice = mix(level(i), level(i + 1), frame - i);
+    for (const { rig, p, cues } of cast) {
+      let pose = poses[p.pose || 'idle'],
+        look = p.lookAt ? direction(rig, byId.get(p.lookAt)) : p.look || [0, 0],
+        facing = look,
+        mood = moods[p.mood || 'happy'];
+      let posture = postures[p.posture || 'stand'];
+      const gripShape = (value) => (Array.isArray(value) ? value : library.grips[value]);
+      const grips = ['L', 'R'].map((k) =>
+        gripShape(p['grip' + k] || (p['hold' + k] === 'dumbbell' ? 'wrap' : 'relax'))
+      );
+      const wrists = [p.wristL ?? 2.84, p.wristR ?? -2.84];
+      let glove = p.gloves,
+        left = p.holdL,
+        right = p.holdR,
+        speaking = p.talk !== false,
+        blink = 0;
+      for (const a of cues) {
+        const dt = t - a.t;
+        if (dt < 0) break;
+        const d = a.dur ?? 0.28,
+          u = ease(dt, 0, d);
+        // Lead the turn with the eyes. A change to gaze or mood alone must
+        // never unwind an earlier gesture or release a held object.
+        if (a.posture) posture = blend(posture, postures[a.posture], u);
+        for (const [j, side] of ['L', 'R'].entries()) {
+          const grip = a['grip' + side],
+            roll = a['wrist' + side];
+          if (grip) grips[j] = blend(grips[j], gripShape(grip), u);
+          if (roll !== undefined) wrists[j] = mix(wrists[j], roll, u);
+        }
+        if (a.look || a.lookAt) {
+          const target = a.lookAt ? direction(rig, byId.get(a.lookAt)) : a.look;
+          look = blend(look, target, ease(dt, 0, Math.min(0.118, d)));
+          facing = blend(facing, target, ease(dt, 0.059, d + 0.076));
+        }
+        if (a.mood) mood = blend(mood, moods[a.mood], ease(dt, 0, d * 0.78));
+        if (a.blink) blink = Math.max(blink, ease(dt, 0, 0.054) - ease(dt, 0.067, 0.159));
+        if (a.pose || a.handL || a.handR) {
+          const target = [...(a.pose ? poses[a.pose] : pose)];
+          if (a.handL) target.splice(0, 3, ...a.handL);
+          if (a.handR) target.splice(3, 3, ...a.handR);
+          pose = blend(pose, target, u);
+        }
+        if (a.talk !== undefined) speaking = a.talk;
+        if (u >= 0.5) {
+          glove = a.gloves ?? glove;
+          left = a.holdL ?? left;
+          right = a.holdR ?? right;
+        }
+      }
+      const [lean, tilt, nod, shift, dip] = pose.slice(6);
+      const volume = speaking ? voice : 0;
+      const hands = [pose.slice(0, 3), pose.slice(3, 6)];
+      const gear = [left, right].map((k) => k || (glove ? 'glove' : 'none'));
+      const move = walks.get(p.id);
+      let walk = null;
+      if (move) {
+        const yaw = (p.yaw || 0) + rig.rotation.y,
+          scale = rig.scale.x * (p.scale || 1);
+        const dx = (move.x * Math.cos(yaw) - move.z * Math.sin(yaw)) / scale;
+        const dz = (move.x * Math.sin(yaw) + move.z * Math.cos(yaw)) / scale;
+        walk = {
+          dx,
+          dz,
+          u: move.u,
+          style: move.style,
+          leading: move.x > 0 ? 1 : 0,
+          steps: Math.max(
+            2,
+            move.steps || 0,
+            Math.ceil(Math.hypot(dx, dz) / (move.style === 'tiptoe' ? 0.46 : 0.8))
+          ),
+          carry: gear.includes('dumbbell'),
+        };
+      }
+      const motion = {
+        hands,
+        grips,
+        wrists,
+        backdrop: posture,
+        mood,
+        look,
+        pan: facing[0] * 0.35,
+        lean,
+        tilt,
+        nod: nod + (look[1] - facing[1]) * 0.179,
+        shift,
+        dip,
+        gear,
+        voice: volume,
+        blink,
+        walk,
+      };
+      states.set(p.id, { rig, motion });
+    }
+    transfer(t, states);
+    for (const { rig, motion } of states.values()) rig.userData.actor.play(t, motion);
+  }
+  return { build, update };
+}

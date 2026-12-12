@@ -195,6 +195,135 @@ for act in F.get('acts', []):
     if act.get('id') not in props:
         errors.append(f'act at t={act.get("t")} references missing prop "{act.get("id")}"')
 
+transfers = {}
+if F.get('exchanges') and F.get('acting') is not True:
+    errors.append('exchanges need acting: true')
+if type(F.get('acting', False)) is not bool:
+    errors.append('acting must be boolean')
+elif F.get('acting'):
+    library = json.loads((Path(__file__).resolve().parents[1]/'kit/cast.json').read_text(encoding='utf-8'))
+    cast = {pid for pid, p in props.items() if p.get('type') in ('boy', 'girl')}
+
+    def finite(value):
+        return type(value) in (int, float) and math.isfinite(value)
+
+    def performance(data, label, is_act=False):
+        choices = {
+            'posture': ('stand', 'sit', 'bow', 'stoop', 'crouch', 'nod'),
+            'gripL': tuple(library['grips']),
+            'gripR': tuple(library['grips']),
+            'mood': ('happy', 'worried', 'calm', 'curious', 'sad', 'pain', 'oily', 'shock', 'shy', 'glow'),
+            'pose': ('idle', 'wave', 'talk', 'lift', 'lower', 'inspectHand', 'reachL', 'reachR', 'presentL',
+                     'presentR', 'recoil', 'shy', 'cheer', 'flex', 'pointDown', 'clasp'),
+            'holdL': ('none', 'dumbbell', 'glove', 'callus'),
+            'holdR': ('none', 'dumbbell', 'glove', 'callus'),
+        }
+        if is_act:
+            choices['gesture'] = tuple(library['gestures'])
+            if 'gesture' in data and set(data) - {'id','t','gesture','dur'}:
+                errors.append(f'{label} put overrides in a separate act')
+            if 'profile' in data or 'outfit' in data:
+                errors.append(f'{label} appearance belongs on the actor')
+        else:
+            choices['profile'] = tuple(library['profiles'])
+            choices['outfit'] = tuple(library['outfits'])
+            if 'gesture' in data:
+                errors.append(f'{label} gesture belongs in acts')
+        if 'lookAt' in data:
+            ref = data['lookAt']
+            if (not isinstance(ref, str) or ref not in cast or ref == data.get('id')
+                    or props[ref].get('at') != props.get(data.get('id'), {}).get('at')):
+                errors.append(f'{label} lookAt needs a different actor at this station')
+            if 'look' in data:
+                errors.append(f'{label} choose look or lookAt')
+        for key in ('wristL', 'wristR'):
+            if key in data and not finite(data[key]):
+                errors.append(f'{label} invalid {key}')
+        for key, valid in choices.items():
+            if key in ('gripL', 'gripR') and isinstance(data.get(key), list):
+                if len(data[key]) != 5 or not all(finite(v) and 0 <= v <= 1 for v in data[key]):
+                    errors.append(f'{label} invalid finger values {key}')
+                continue
+            if key in data and data[key] not in valid:
+                errors.append(f'{label} invalid {key} {data[key]}')
+        for key in ('talk', 'gloves', 'blink'):
+            if key in data and type(data[key]) is not bool:
+                errors.append(f'{label} invalid {key}')
+        for key, size in [('look', 2), ('handL', 3), ('handR', 3)]:
+            if key not in data:
+                continue
+            v = data[key]
+            if (not isinstance(v, list) or len(v) != size or not all(finite(n) for n in v)
+                    or (key == 'look' and max(map(abs, v)) > 1)):
+                errors.append(f'{label} invalid {key}')
+        if is_act:
+            if not finite(data.get('t')) or not 0 <= data['t'] < dur:
+                errors.append(f'{label} invalid t (resolve voice cues first)')
+            if not finite(data.get('dur', .28)) or data.get('dur', .28) <= 0:
+                errors.append(f'{label} invalid dur')
+        elif any(k in data for k in ('blink', 'handL', 'handR')):
+            errors.append(f'{label} blink and hand targets belong in acts')
+
+    for idx, sh in enumerate(F.get('shots', [])):
+        if 'cast' in sh and (not isinstance(sh['cast'],list) or
+                not all(isinstance(k,str) and k in cast for k in sh['cast'])):
+            errors.append(f'shot #{idx+1} cast needs valid actor ids')
+    for pid in cast:
+        performance(props[pid], f'actor {pid}')
+    for i, act in enumerate(F.get('acts', [])):
+        if act.get('id') not in cast:
+            errors.append(f'act #{i+1} needs a boy or girl')
+        performance(act, f'act #{i+1}', True)
+    exchanges = F.get('exchanges', [])
+    if not isinstance(exchanges, list):
+        errors.append('exchanges must be an array')
+        exchanges = []
+    occupied = {}
+    for i, event in enumerate(exchanges):
+        label = f'exchange #{i+1}'
+        if not isinstance(event, dict):
+            errors.append(f'{label} invalid object')
+            continue
+        key = event.get('id')
+        if not isinstance(key, str) or not key or key in transfers:
+            errors.append(f'{label} missing or duplicate id')
+            continue
+        transfers[key] = event
+        source, dest = event.get('from'), event.get('to')
+        if (not all(isinstance(x, str) and x in cast for x in (source, dest))
+                or source == dest or props[source].get('at') != props[dest].get('at')):
+            errors.append(f'{label} needs two actors at the same station')
+            continue
+        if event.get('item') not in ('wallet','parcel') or type(event.get('reverse',False)) is not bool:
+            errors.append(f'{label} invalid item or reverse')
+        start, meet, end = event.get('start',0), event.get('t'), event.get('end',dur)
+        if not all(finite(x) for x in (start,meet,end)) or not (0 <= start <= meet-.51 and meet+.51 <= end <= dur):
+            errors.append(f'{label} invalid time or insufficient handover interval')
+            continue
+        for actor, side, a0, a1 in ((source, 'L' if event.get('reverse') else 'R', start, meet+.51),
+                                    (dest, 'R' if event.get('reverse') else 'L', meet-.51, end)):
+            spans = occupied.setdefault((actor,side), [])
+            if any(a0 < stop and a1 > begin for begin,stop in spans):
+                errors.append(f'{label} hand already occupied')
+            spans.append((a0,a1))
+    for mv in F.get('moves', []):
+        if mv.get('id') not in cast:
+            continue
+        if not finite(mv.get('t')) or not 0 <= mv['t'] < dur:
+            errors.append('actor move needs a start time within the film')
+        if mv.get('style') not in (None, 'walk', 'run', 'tiptoe', 'hop', 'slide'):
+            errors.append(f"unknown actor movement {mv['style']}")
+        if mv.get('style') not in ('walk', 'run', 'tiptoe'):
+            continue
+        if type(mv.get('steps', 2)) is not int or mv.get('steps', 2) < 2:
+            errors.append('walk steps must be an integer >= 2')
+        if not finite(mv.get('dur', 1)) or mv.get('dur', 1) <= 0:
+            errors.append('walk duration must be positive')
+        for field in ('from', 'to'):
+            v = mv.get(field, [0, 0])
+            if not isinstance(v, list) or len(v) != 2 or not all(finite(n) for n in v):
+                errors.append(f'walk invalid {field}')
+
 for pid in F.get('idle', {}):
     if pid not in props:
         warns.append(f'idle references missing prop "{pid}"')
@@ -225,6 +354,8 @@ def validate_camera(sh, idx, start, end):
     def subject(ref):
         if not isinstance(ref, str) or not ref:
             return False
+        if ref.startswith('exchange:'):
+            return ref[9:] in transfers
         if ref.startswith('prop:'):
             return ref[5:] in props
         if not isinstance(world, dict):

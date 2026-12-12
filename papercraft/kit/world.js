@@ -26,7 +26,7 @@ export function hingeAmount(keys, time) {
   return from;
 }
 
-export function buildWorld(H, config, duration, shots) {
+export function buildWorld(H, config, duration, shots, acting = false) {
   if (!Object.hasOwn(catalog.maps, config.kind)) throw new Error('Unknown world.kind: ' + config.kind);
   if (!Number.isFinite(duration) || duration <= 1) throw new Error('Invalid duration');
   if ('gym' in config && (!config.gym || typeof config.gym !== 'object' || Array.isArray(config.gym))) {
@@ -115,6 +115,7 @@ export function buildWorld(H, config, duration, shots) {
     mount.rotation.y = angle;
     const options = {
       ...config,
+      acting,
       detailed,
       cutaway: config.linkRooms && shots.some((s) => s.camera && s.crossRooms),
       index: sites.indexOf(id),
@@ -138,10 +139,11 @@ export function buildWorld(H, config, duration, shots) {
       original ? [...plots, ['cafe', -11, -10], ['park', -12.9, 16.92]] : plots,
       config.life === 'quiet',
       seed,
-      road
+      road,
+      acting
     );
     const walk = shots.filter((s) => s.crossRooms);
-    if (walk.length) crossRooms(shop, root, animate, plots, walk[0]);
+    if (walk.length) crossRooms(shop, root, animate, plots, walk[0], acting);
     weather(shop, root, animate, map.theme, rnd, config.weather, night);
   }
   if (night || (detailed && config.time === 'sunset')) {
