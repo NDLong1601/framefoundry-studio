@@ -8,7 +8,7 @@ description: Dựng video sản phẩm TikTok 9:16 bằng mô hình giấy 3D ph
 Đầu vào gồm đường dẫn tệp hoặc thư mục **voice** (WAV, MP3, M4A), đường dẫn tệp hoặc thư mục **ảnh sản phẩm** (PNG, JPG/JPEG, WEBP) và **Case MUA** tùy chọn. Mỗi tệp voice thành một video riêng. Chỉ ghép các đoạn voice khi người dùng yêu cầu.
 Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng động theo hành động và nhạc nền energetic ducking, lưu tại `out/video-giay/<ten>/` trong repo, kèm ảnh bìa TikTok 3:4 và 2–3 ảnh xem trước.
 
-Dùng repo `NDLong1601/papercraft-shorts`. Chạy các lệnh từ gốc checkout. Trên máy này, checkout ở `C:/Users/PC/Videos/papercraft-shorts`. Đọc `papercraft/README.md`.
+Dùng repo `NDLong1601/papercraft-shorts`. Chạy các lệnh từ gốc checkout. Trên máy này, checkout ở `C:/Users/PC/Music/papercraft-shorts`. Đọc `papercraft/README.md`.
 ## Mặc định khi dựng phim mới
 
 - Dựng bản đồ theo voice với `world.layout: "districts"`, `acting: true`, `cinematic: true` và đường máy cho từng cảnh. Chọn địa điểm, hoạt động nhân vật và khoảng mở cảnh phù hợp lời kể. Dùng các hoạt động nền 7.0 ở những bản đồ và địa điểm hỗ trợ. Cảnh cần tập trung vào mặt, tay hoặc sản phẩm có thể giảm chuyển động nền.
