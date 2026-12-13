@@ -35,7 +35,7 @@ CHARS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit'
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BIA_MUA_DIR = os.path.join(REPO_ROOT, 'assets', 'bia-mua')
 PACKS_DIR = os.path.join(REPO_ROOT, 'public')
-PACKS_JSON = os.path.join(REPO_ROOT, 'src', 'characters', 'chibiPacksData.json')
+PACKS_JSON = os.path.join(PACKS_DIR, 'packs', 'chibiPacksData.json')
 FONT = next(
     (
         p for p in (

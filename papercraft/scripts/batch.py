@@ -6,7 +6,7 @@ Input folder (e.g. C:\\Users\\PC\\Downloads\\<ngay>\\<san-pham>\\): 1 product im
 
   # 1. prepare every item: voice -> projects/<ten>-NN/voice.wav + timeline.json, film folder with index.html
   python papercraft/scripts/batch.py prep <thu-muc-dau-vao> --name <ten>
-  # 2. render all items that have a film.json, one after another, and deliver each into <out>/<voice-name>/
+  # 2. render each item with a film.json into out/video-giay/<ten>-NN/
   python papercraft/scripts/batch.py render <thu-muc-dau-vao> --name <ten> [--fast] [--fps 30] [--theme auto] [--themes tet,he]
 """
 import argparse
@@ -16,6 +16,9 @@ import shutil
 import subprocess
 import sys
 import time
+from pathlib import Path
+
+from delivery_paths import DELIVERY_ROOT
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -70,7 +73,7 @@ def prep(a):
 
 
 def render(a):
-    out_root = a.out or os.path.join(a.src, 'video-giay')
+    out_root = Path(a.out).resolve() if a.out else DELIVERY_ROOT
     os.makedirs(out_root, exist_ok=True)
     log = open(os.path.join(out_root, 'batch-log.txt'), 'a', encoding='utf-8')
     its = items(a.src, a.name)
@@ -78,8 +81,8 @@ def render(a):
     done, t_all = [], time.time()
     for key, voice, stem in its:
         fd, pj = os.path.join(PC, 'films', key), os.path.join(REPO, 'projects', key)
-        dst = os.path.join(out_root, stem)
-        if os.path.exists(os.path.join(dst, 'video-giay.mp4')):
+        dst = out_root / stem if a.out else None
+        if dst and (dst / 'video-giay.mp4').is_file():
             print(f'{key}: đã có, bỏ qua')
             continue
         film_json = os.path.join(fd, 'film.json')
@@ -118,7 +121,9 @@ def render(a):
             ], log)
             run([sys.executable, os.path.join(HERE, 'sfx.py'), film_json, os.path.join(tmp, 'co-phu-de.mp4'), os.path.join(tmp, 'sfx.mp4')], log)
             run([sys.executable, os.path.join(HERE, 'music.py'), os.path.join(tmp, 'sfx.mp4'), os.path.join(tmp, 'nhac.mp4')], log)
-            cmd = [sys.executable, os.path.join(HERE, 'deliver.py'), film_json, os.path.join(tmp, 'nhac.mp4'), tl, dst]
+            cmd = [sys.executable, '-X', 'utf8', os.path.join(HERE, 'deliver.py'), film_json, os.path.join(tmp, 'nhac.mp4'), tl]
+            if dst:
+                cmd.append(str(dst))
             if a.theme:
                 cmd += ['--theme', a.theme]
             if a.themes:
@@ -130,7 +135,7 @@ def render(a):
             print(f'{key}: LỖI {e} (xem {out_root}/batch-log.txt)')
             continue
         done.append(key)
-        print(f'{key}: xong {time.time() - t0:.0f} s -> {dst}', flush=True)
+        print(f'{key}: xong {time.time() - t0:.0f} s -> {dst or out_root}', flush=True)
     print(f'batch: {len(done)} video trong {(time.time() - t_all) / 60:.1f} phút -> {out_root}')
 
 

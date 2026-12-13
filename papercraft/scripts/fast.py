@@ -26,6 +26,7 @@ ap.add_argument('--jobs', type=int, default=min(3 if has_gpu else 4, os.cpu_coun
 ap.add_argument('--size', default='auto', help='auto = 1080x1920 on GPU, 720x1280 on CPU')
 ap.add_argument('--fps', type=int, default=30)
 ap.add_argument('--no-paper-audio', action='store_true', help='disable procedural PaperSound flap foley')
+ap.add_argument('--require-world', action='store_true', help='validate the open-world configuration before rendering')
 a = ap.parse_args()
 
 render_size = ('1080x1920' if has_gpu else '720x1280') if a.size == 'auto' else a.size
@@ -34,7 +35,13 @@ here = os.path.dirname(os.path.abspath(__file__))
 root = os.path.dirname(here)  # papercraft/
 film_dir = os.path.abspath(a.film_dir)
 page = os.path.relpath(os.path.join(film_dir, 'index.html'), root).replace('\\', '/')
-F = json.load(open(os.path.join(film_dir, 'film.json'), encoding='utf-8'))
+film_path = os.path.join(film_dir, 'film.json')
+if a.require_world:
+    result = subprocess.run([sys.executable, os.path.join(here, 'validate_film.py'), film_path, '--require-world'])
+    if result.returncode:
+        sys.exit(result.returncode)
+with open(film_path, encoding='utf-8-sig') as source:
+    F = json.load(source)
 total = max(s['end'] for s in F['shots'])
 
 # Cut segments on shot boundaries near the even split so a cut hides any seam

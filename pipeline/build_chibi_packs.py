@@ -3,7 +3,7 @@
 Đầu ra:
   - public/packs/<packId>/{head_happy,head_talk,head_blink,head_react,torso,ua,fa,leg}.png
   - assets/chibi-packs/<packId>-preview.png (ghép thử toàn thân để kiểm tra mắt thường)
-  - src/characters/chibiPacksData.json (tọa độ neo, kích thước chuẩn hóa & bảng màu)
+  - public/packs/chibiPacksData.json (tọa độ neo, kích thước chuẩn hóa & bảng màu)
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = Path(r"C:\Users\PC\.gemini\antigravity\brain\4aa468e4-ea0b-4319-a91c-7b48be045e9e")
 PUBLIC_PACKS = ROOT / "public" / "packs"
 PREVIEW_DIR = ROOT / "assets" / "chibi-packs"
-META_OUT = ROOT / "src" / "characters" / "chibiPacksData.json"
+META_OUT = PUBLIC_PACKS / "chibiPacksData.json"
 
 INK_DEFAULT = "#352023"
 

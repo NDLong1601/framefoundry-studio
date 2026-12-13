@@ -1,66 +1,19 @@
-# Prompt mẫu: skill video-giay-san-pham
+# Prompt video giấy 7.0
 
-Chép một mẫu, thay phần trong ngoặc `< >`, rồi gửi. Gọi skill bằng `/video-giay-san-pham` ở đầu prompt, hoặc chỉ cần ghi "video giấy".
+Điền hai đường dẫn và gửi. Case MUA có thể để trống.
 
-## 1. Một video
+```text
+$video-giay-san-pham
 
-```
-/video-giay-san-pham
-Thư mục: C:\Users\PC\Downloads\<ngày>\<sản phẩm>\   (có Voice.wav + ảnh sản phẩm)
-Sản phẩm: <tên đầy đủ>, <2-3 lợi ích chính>
-Hook bìa: <dòng dẫn ngắn + cụm nhấn, ví dụ "Kin kít\nLà sạch?">
-Bìa: tự chọn theo ngày đăng <dd/mm/yyyy>   (hoặc: tet / valentine / sale-11.11 / he ...)
-Chế độ: nhanh
-Giao video + ảnh bìa vào thư mục đó.
-```
+Voice: <đường dẫn tệp voice hoặc thư mục voice>
+Ảnh sản phẩm: <đường dẫn tệp ảnh hoặc thư mục ảnh cùng sản phẩm>
+Case MUA: <mã chủ đề bìa, tùy chọn>
 
-## 2. Một video, nhiều bìa để chọn
+Dựng theo quy trình 7.0 trong SKILL.md. Mỗi tệp voice xuất một video 1080 × 1920, 30 fps và một bìa Chibi. Mỗi video có bản đồ và góc máy bám lời kể. Nếu Case MUA để trống, dùng auto theo ngày ở Việt Nam.
 
-```
-/video-giay-san-pham
-Thư mục: C:\Users\PC\Downloads\<ngày>\<sản phẩm>\
-Sản phẩm: <tên>, nhấn mạnh <lợi ích>
-Bìa chính: sale-12.12, huy hiệu "-30%"
-Bìa thêm: noel, dong, co-ban
-Chế độ: thường (chất lượng cao nhất)
+Kiểm tra film.json bằng validate_film.py --require-world trước khi dựng. Khi dùng fast.py, truyền --require-world. Gọi deliver.py với ba đường dẫn đầu vào để xuất từng cặp video-giay.mp4 và anh-bia.jpg vào out/video-giay/<ten>/ trong repo. Dùng đường dẫn kết quả do deliver.py in ra, gồm hậu tố khi trùng tên. Trả link video và bìa cho từng voice.
 ```
 
-## 3. Theo lô: 1 sản phẩm, nhiều voice
+Các chủ đề thường dùng gồm `co-ban`, `xuan`, `he`, `thu`, `dong`, `tet`, `noel`, `trung-thu`, `sale-12.12` và `auto`. Xem toàn bộ mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
 
-```
-/video-giay-san-pham
-Chạy theo lô.
-Thư mục: C:\Users\PC\Downloads\<ngày>\<sản phẩm>\   (1 ảnh sản phẩm + <N> file voice)
-Tên lô: <ten-khong-dau>
-Sản phẩm: <tên>, <lợi ích chính>
-Mỗi video một kịch bản cảnh khác nhau (khu, nhân vật, góc máy), tiêu đề bìa khác nhau theo ý từng voice.
-Bìa: tự chọn theo ngày đăng <dd/mm/yyyy>; thêm bìa <tet, sale-1.1>
-Chế độ: nhanh, 15 fps   (bỏ "15 fps" nếu muốn chuyển động mượt)
-Xem thử 1 ảnh mỗi cảnh của từng video rồi render cả lô, xong gửi tôi bảng: voice, độ dài, chủ đề bìa, ảnh bìa.
-```
-
-## 4. Chỉ làm lại bìa cho video có sẵn
-
-```
-/video-giay-san-pham
-Làm lại bìa cho video ở C:\Users\PC\Downloads\<ngày>\<sản phẩm>\video-giay\
-Chủ đề: tet, valentine, 8-3   (không render lại video)
-```
-
-## Danh sách chủ đề bìa
-
-- Mùa: `xuan`, `he`, `thu`, `dong`
-- Lễ: `tet`, `valentine`, `8-3`, `30-4`, `1-6`, `trung-thu`, `20-10`, `halloween`, `noel`
-- Sale: `sale-1.1` … `sale-12.12`, `black-friday`, `sale-luong-ve`, `flash-sale`
-- Trơn: `co-ban`
-- `auto`: tự chọn theo ngày đăng (ưu tiên ngày sale, rồi lễ, rồi mùa)
-
-## Thời gian (video 33 giây, chạy trên cloud)
-
-| Chế độ | Một video | Lô 5 video |
-|---|---|---|
-| Thường | khoảng 40 phút | khoảng 3 giờ 20 phút |
-| Nhanh | khoảng 7 phút | khoảng 35 phút |
-| Nhanh, 15 fps | khoảng 4 phút | khoảng 20 phút |
-
-Phần viết kịch bản cảnh của Claude cộng thêm khoảng 5–10 phút mỗi video.
+Nếu chỉ thay bìa, chỉ định video có sẵn và Case MUA. Tạo bìa Chibi từ MP4 bằng cover.py.
