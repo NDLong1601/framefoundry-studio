@@ -33,6 +33,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('film')
 ap.add_argument('--timeline', default=None)
 ap.add_argument('--strict', action='store_true')
+ap.add_argument('--require-world', action='store_true', help='require the open-world workflow for new films')
 a = ap.parse_args()
 
 film_path = os.path.abspath(a.film)
@@ -52,6 +53,15 @@ if dur <= 1.0 or not math.isfinite(dur):
 # Only a deliberately product-free scenery study may omit the delivery inputs.
 world = F.get('world')
 scenery_only = False
+if a.require_world:
+    if not isinstance(world, dict) or world.get('layout') != 'districts':
+        errors.append('new films need world.layout="districts" (start with world_plan.py)')
+    if F.get('acting') is not True or F.get('cinematic') is not True:
+        errors.append('new films need acting and cinematic set to true')
+    for shot in F.get('shots') or []:
+        if not isinstance(shot, dict) or not shot.get('camera'):
+            errors.append('new films need camera marks in every shot')
+            break
 if world is not None:
     for field in ('props', 'events'):
         if not isinstance(F.get(field), list) or not all(isinstance(item, dict) for item in F[field]):

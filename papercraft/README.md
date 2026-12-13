@@ -1,6 +1,6 @@
-# Video giấy pop-up 3D (papercraft Diorama V2, Three.js)
+# Video giấy pop-up 3D · Không gian mở 7.0
 
-Skill dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cách **sân khấu mô hình giấy pop-up 3D (Diorama V2)**: tường bao kiến trúc 3 mặt, sàn in hoa văn chi tiết, nhân vật giấy nhiều tấm có khớp tay/đầu gắn đinh tán đồng nhép miệng theo voice, cơ chế cơ khí pop-up 3D, ánh sáng kịch tính (`MOODS` + `H.lamp` + `P.glow`), hạt sống `paper-life.js`, bóng mềm PCSS và ống kính macro tilt-shift bokeh.
+Phim sản phẩm mới dùng bản đồ không gian mở, nhân vật giấy có khớp và máy quay theo lời kể. [Quy trình của skill](../.agents/skills/video-giay-san-pham/SKILL.md) áp dụng cả khi dựng một voice và khi dựng theo lô.
 
 Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (MIT, xem `LICENSE-papercraft`). Three.js r187 nằm sẵn ở `kit/three/` (không cần mạng).
 
@@ -54,16 +54,18 @@ papercraft/
 
 ## Chạy nhanh một dự án
 
-Ví dụ dưới đây dùng tiếng động theo hành động. Khi dựng lại dự án cũ với tiếng giấy tự động và thư viện hiệu ứng cũ, bỏ `--no-paper-audio` và chọn `--design legacy`.
+Ví dụ dưới đây dùng bản đồ không gian mở và tiếng động theo hành động. Khi cần dựng lại phim cũ bằng cấu hình V2, bỏ `--require-world`. Nếu dự án cần tiếng giấy tự động, bỏ `--no-paper-audio` và chọn `--design legacy`.
 
 ```powershell
 $env:PYTHONUTF8 = '1'
-python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json
+python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json --require-world
 python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/review --size 540x960 s01:time=1.5 s02:time=4.8
-python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio
+python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio --require-world
 python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/sub.ass --style pill
 ffmpeg -y -i papercraft/films/<ten>/frames/film.mp4 -vf "ass=papercraft/films/<ten>/frames/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/co-phu-de.mp4
 python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4 --design natural
 python papercraft/scripts/music.py papercraft/films/<ten>/frames/sfx.mp4 papercraft/films/<ten>/frames/nhac.mp4
-python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/nhac.mp4 projects/<ten>/timeline.json <thu-muc-giao>/video-giay
+python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/nhac.mp4 projects/<ten>/timeline.json
 ```
+
+Bản giao nằm trong `out/video-giay/<ten>/` ở gốc repo. `deliver.py` chọn tên theo thư mục phim và tự thêm hậu tố khi trùng. Khi chạy `batch.py render`, mỗi voice dùng mã dự án `<ten>-NN` trong cùng thư mục đầu ra.
