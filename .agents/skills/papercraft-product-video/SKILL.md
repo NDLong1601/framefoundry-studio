@@ -1,5 +1,5 @@
 ---
-name: video-giay-san-pham
+name: papercraft-product-video
 description: Dựng video sản phẩm TikTok 9:16 bằng mô hình giấy 3D phiên bản 7.0, có bản đồ không gian mở, diễn xuất và camera theo lời kể. Nhận tệp hoặc thư mục voice và ảnh sản phẩm. Mỗi voice xuất một video và một bìa Chibi theo Case MUA.
 ---
 
@@ -8,7 +8,7 @@ description: Dựng video sản phẩm TikTok 9:16 bằng mô hình giấy 3D ph
 Đầu vào gồm đường dẫn tệp hoặc thư mục **voice** (WAV, MP3, M4A), đường dẫn tệp hoặc thư mục **ảnh sản phẩm** (PNG, JPG/JPEG, WEBP) và **Case MUA** tùy chọn. Mỗi tệp voice thành một video riêng. Chỉ ghép các đoạn voice khi người dùng yêu cầu.
 Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng động theo hành động và nhạc nền energetic ducking, lưu tại `out/video-giay/<ten>/` trong repo, kèm ảnh bìa TikTok 3:4 và 2–3 ảnh xem trước.
 
-Code ở repo `ndlong1601/tiktok-animation-ndl161` (`C:/Users/PC/Videos/tiktok-animation-ndl161`), thư mục `papercraft/` (đọc `papercraft/README.md`).
+Dùng repo `NDLong1601/papercraft-shorts`. Chạy các lệnh từ gốc checkout. Trên máy này, checkout ở `C:/Users/PC/Videos/papercraft-shorts`. Đọc `papercraft/README.md`.
 ## Mặc định khi dựng phim mới
 
 - Dựng bản đồ theo voice với `world.layout: "districts"`, `acting: true`, `cinematic: true` và đường máy cho từng cảnh. Chọn địa điểm, hoạt động nhân vật và khoảng mở cảnh phù hợp lời kể. Dùng các hoạt động nền 7.0 ở những bản đồ và địa điểm hỗ trợ. Cảnh cần tập trung vào mặt, tay hoặc sản phẩm có thể giảm chuyển động nền.
@@ -19,7 +19,7 @@ Code ở repo `ndlong1601/tiktok-animation-ndl161` (`C:/Users/PC/Videos/tiktok-a
 ## Quy trình
 
 1. **Môi trường** (một lần): clone repo, `pip install sherpa-onnx numpy playwright pillow`, cần `ffmpeg` và Chrome/Chromium.
-   Ưu tiên môi trường ảo `C:/Users/PC/.codex/venvs/video-giay-san-pham/Scripts/python.exe` trên Windows (đặt `$env:PYTHONUTF8 = '1'`). Trong cloud không có GPU: đặt `PAPERCRAFT_SWIFTSHADER=1` và `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`.
+   Ưu tiên môi trường ảo `C:/Users/PC/.codex/venvs/papercraft-product-video/Scripts/python.exe` trên Windows (đặt `$env:PYTHONUTF8 = '1'`). Trong cloud không có GPU: đặt `PAPERCRAFT_SWIFTSHADER=1` và `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers`.
 2. **Dự án**: `projects/<ten-khong-dau>/` với `voice.wav` (chuẩn hóa bằng ffmpeg nếu cần) và `product.png`.
 3. **Bóc lời**: `python pipeline/transcribe.py projects/<ten>` -> `timeline.json` (có `words`, `lines`, và mảng biên độ giọng `env` 30 fps để nhân vật nhép miệng); sửa chính tả trường `w`.
 4. **Tách nền ảnh sản phẩm** thành PNG nền trong sạch, cắt sát (bỏ logo/watermark góc nếu có): có thể dùng `rembg` / `pipeline/prepare_product.py` hoặc tách mặt nạ alpha sạch. Có thể tách thêm ảnh chi tiết (mặt trước / mặt lòng bàn tay / kết cấu) thành các file PNG phụ trong `papercraft/films/<ten>/`. Lưu ảnh chính ở `papercraft/films/<ten>/product-cut.png`.

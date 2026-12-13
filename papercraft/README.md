@@ -1,6 +1,6 @@
 # Video giấy pop-up 3D · Không gian mở 7.0
 
-Phim sản phẩm mới dùng bản đồ không gian mở, nhân vật giấy có khớp và máy quay theo lời kể. [Quy trình của skill](../.agents/skills/video-giay-san-pham/SKILL.md) áp dụng cả khi dựng một voice và khi dựng theo lô.
+Phim sản phẩm mới dùng bản đồ không gian mở, nhân vật giấy có khớp và máy quay theo lời kể. [Quy trình của skill](../.agents/skills/papercraft-product-video/SKILL.md) áp dụng cả khi dựng một voice và khi dựng theo lô.
 
 Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (MIT, xem `LICENSE-papercraft`). Three.js r187 nằm sẵn ở `kit/three/` (không cần mạng).
 

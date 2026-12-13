@@ -1,20 +1,20 @@
-# Video giấy sản phẩm
+# Papercraft Shorts
 
 Dựng video TikTok 9:16 bằng mô hình giấy 3D. Mỗi tệp voice cho một MP4 1080 × 1920 ở 30 fps, có phụ đề pill một dòng, tiếng động theo hành động và nhạc nền tự hạ âm lượng khi có lời thoại. Bìa Chibi dùng bộ khung Case MUA và vùng an toàn 3:4 của lưới TikTok.
 
 ## Tạo video bằng prompt
 
-Dùng skill [video-giay-san-pham](.agents/skills/video-giay-san-pham/SKILL.md) trong repo. Voice nhận WAV, MP3 hoặc M4A. Ảnh sản phẩm nhận PNG, JPG/JPEG hoặc WEBP.
+Dùng skill [papercraft-product-video](.agents/skills/papercraft-product-video/SKILL.md) trong repo. Voice nhận WAV, MP3 hoặc M4A. Ảnh sản phẩm nhận PNG, JPG/JPEG hoặc WEBP.
 
 ```text
-$video-giay-san-pham
+$papercraft-product-video
 
 Voice: C:\DuLieu\SanPham\voice.wav
 Ảnh sản phẩm: C:\DuLieu\SanPham\san-pham.png
 Case MUA: auto
 ```
 
-Có thể đưa đường dẫn thư mục voice để dựng theo lô. Mỗi voice có bản giao riêng. Khi bỏ trống Case MUA, chủ đề được chọn theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Xem thêm [mẫu prompt](.agents/skills/video-giay-san-pham/references/PROMPT-MAU.md).
+Có thể đưa đường dẫn thư mục voice để dựng theo lô. Mỗi voice có bản giao riêng. Khi bỏ trống Case MUA, chủ đề được chọn theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Xem thêm [mẫu prompt](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
 
 ## Vị trí lưu video
 
@@ -31,9 +31,11 @@ out/video-giay/
 
 ## Cài đặt và chạy thủ công
 
-Cần Python, FFmpeg trong PATH và Chrome hoặc Chromium. Chạy các lệnh ở gốc repo.
+Cần Python, FFmpeg trong PATH và Chrome hoặc Chromium. Clone repo rồi chạy các lệnh ở gốc `papercraft-shorts`.
 
 ```powershell
+git clone https://github.com/NDLong1601/papercraft-shorts.git
+cd papercraft-shorts
 python -m pip install sherpa-onnx numpy playwright pillow
 python -m playwright install chromium
 ```
@@ -46,7 +48,7 @@ python -X utf8 papercraft/scripts/deliver.py "papercraft/films/TEN/film.json" "p
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `.agents/skills/video-giay-san-pham/` | Skill, prompt mẫu và quy trình dựng |
+| `.agents/skills/papercraft-product-video/` | Skill, prompt mẫu và quy trình dựng |
 | `pipeline/` | Nhận dạng lời thoại, xử lý ảnh và công cụ tài nguyên dùng chung |
 | `projects/` | Bản làm việc chứa voice, ảnh nguồn và timeline |
 | `papercraft/films/` | Kịch bản cảnh, ảnh sản phẩm đã xử lý và bản render trung gian |
