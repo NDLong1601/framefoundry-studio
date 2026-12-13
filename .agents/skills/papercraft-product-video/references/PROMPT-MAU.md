@@ -1,9 +1,9 @@
-# Prompt video giấy 7.0
+# Prompt Papercraft Product Video 7.0
 
 Điền hai đường dẫn và gửi. Case MUA có thể để trống.
 
 ```text
-$video-giay-san-pham
+$papercraft-product-video
 
 Voice: <đường dẫn tệp voice hoặc thư mục voice>
 Ảnh sản phẩm: <đường dẫn tệp ảnh hoặc thư mục ảnh cùng sản phẩm>
