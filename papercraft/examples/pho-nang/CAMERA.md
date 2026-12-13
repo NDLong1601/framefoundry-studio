@@ -28,7 +28,7 @@ Ví dụ dưới đây dùng lô `market` đang bật sinh hoạt. Khi nhận b�
 | `dist`, `pitch`, `azim` | Bắt buộc ở mỗi mốc. Khoảng cách lớn hơn 5, góc nhìn xuống từ 0 đến 85 độ, góc ngang theo radian. Giữ khoảng cách dự phòng cho vật thể nhô về phía máy. |
 | `at`, `target` | Mặc định theo điểm của cảnh. `target` là độ lệch [x, y, z] trong hệ trục của điểm đó. Có thể đổi `at` giữa đường máy mà giữ nguyên hoạt động của `shot.at`. |
 | `follow` | Dùng vị trí thật của chủ thể thay cho gốc tọa độ. Vẫn cộng `target` theo hướng của lô. Gốc nhân vật thường ở chân. |
-| `frame` | Vị trí của điểm ngắm trong ảnh, đo từ góc trên trái, mặc định [0.5, 0.5]. Chừa không gian phía trước hướng di chuyển và tránh dòng phụ đề ở y = 0.665. |
+| `frame` | Vị trí của điểm ngắm trong ảnh, đo từ góc trên trái, mặc định [0.5, 0.5]. Chừa không gian phía trước hướng di chuyển và kiểm tra vùng phụ đề có tâm mặc định ở y = 0.76. |
 | `focus`, `band`, `blur` | Mặc định nét vào điểm ngắm. Có thể chuyển nét sang mã chủ thể hoặc tọa độ [x, y, z] theo lô. Giới hạn vùng nét trong (0, 2] và độ nhòe từ 0 đến 32. |
 | `cut` | Đổi góc tức thời tại mốc. Giữa mốc cuối của góc trước và điểm cắt, máy giữ thiết lập cuối và tiếp tục bám đối tượng. Không đặt ở mốc đầu. |
 

@@ -1,12 +1,11 @@
 """timeline.json (pipeline/transcribe.py) -> fixed-position 1-line karaoke ASS subtitles for a 1080x1920 TikTok paper film.
 
-    python papercraft/scripts/subtitles.py projects/<ten>/timeline.json out.ass [--style pill|outline] [--y 0.665]
+    python papercraft/scripts/subtitles.py projects/<ten>/timeline.json out.ass [--style pill|outline] [--y 0.76]
 
-Upgrades (Diorama V2.2 — TikTok Safe-Zone & Zero-Orphan Edition):
-- Locked at ONE fixed vertical position (`--y 0.665` = 1277px) throughout the entire video (never jumps up/down).
-- Strictly inside TikTok 1080x1920 UI Safe Zone:
-  * Vertical: y = 1233..1321px (clear above TikTok bottom caption/@username/Shop anchor at y > 1360..1410px, below scene action).
-  * Horizontal: pill width clamped <= 680px centered at x=540 (x = 200..880px, clear of left crop <120px and right icon column >880px).
+- The pill stays at a fixed vertical center of 76% (1459px by default).
+- The 76px font uses a box up to 94px tall before the border. Preview the
+  pill against the Shop anchor and app caption on the target layout.
+- The pill box is centered at x=540 with a default width cap of 684px.
 - Balanced Dynamic-Programming chunker guarantees:
   * ZERO 1-word orphan chunks ("không có chữ lẻ") — every chunk has 2..5 words (merges short pause-split 1-word tails automatically).
   * STRICT single-line display ("chỉ hiển thị 1 dòng") via ASS `WrapStyle: 2` + explicit `\\q2` no-wrap override + FreeType auto-fit scaling.
@@ -15,13 +14,19 @@ import argparse
 import json
 import os
 
+DEFAULT_PILL_Y = 0.76
+DEFAULT_OUTLINE_Y = 0.665
+
 ap = argparse.ArgumentParser()
 ap.add_argument('timeline')
 ap.add_argument('out')
 ap.add_argument('--film', default=None, help='accepted for CLI compatibility; position stays fixed unless --avoid-cart is set')
 ap.add_argument('--avoid-cart', action='store_true', help='legacy option: lift caption when cart prop is active (disabled by default)')
 ap.add_argument('--style', choices=['pill', 'outline'], default='pill')
-ap.add_argument('--y', type=float, default=0.665, help='fixed vertical center (fraction of 1920px height, default 0.665 = TikTok safe zone)')
+ap.add_argument(
+    '--y', type=float,
+    help=f'fixed vertical center as a fraction of height (pill {DEFAULT_PILL_Y}, outline {DEFAULT_OUTLINE_Y})',
+)
 ap.add_argument('--cta-y', type=float, default=0.155, help='only used if --avoid-cart is explicitly enabled')
 ap.add_argument('--size', type=int, default=76)
 ap.add_argument('--chars', type=int, default=22, help='target max characters in one 1-line chunk')
@@ -29,6 +34,7 @@ ap.add_argument('--words', type=int, default=5, help='target max words in one 1-
 ap.add_argument('--max-pill-w', type=int, default=684, help='max pill width in px so right edge stays clear of TikTok right UI buttons')
 ap.add_argument('--upper', action='store_true', help='force ALL CAPS (default false in pill mode for clean Vietnamese accents)')
 a = ap.parse_args()
+caption_y = a.y if a.y is not None else (DEFAULT_PILL_Y if a.style == 'pill' else DEFAULT_OUTLINE_Y)
 
 t = json.load(open(a.timeline, encoding='utf-8'))
 W, H = 1080, 1920
@@ -269,7 +275,7 @@ for i, (ws, line_end, is_line_start) in enumerate(chunks):
     last_w_e = float(ws[-1].get('e', line_end))
     e0 = next_s if (i + 1 < len(chunks) and next_s - last_w_e < 0.45) else min(last_w_e + 0.16, next_s)
 
-    y_frac = a.cta_y if (a.avoid_cart and overlaps_cart(s0, e0)) else a.y
+    y_frac = a.cta_y if (a.avoid_cart and overlaps_cart(s0, e0)) else caption_y
     cy = round(H * y_frac)
     cx = W // 2
 
@@ -303,4 +309,4 @@ for i, (ws, line_end, is_line_start) in enumerate(chunks):
 
 open(a.out, 'w', encoding='utf-8').write(head + '\n'.join(rows) + '\n')
 single_cnt = sum(1 for c_ws, _, _ in chunks if len(c_ws) <= 1)
-print(f'{len(chunks)} caption chunks ({a.style}, fixed y={a.y}, single-word={single_cnt}) -> {a.out}')
+print(f'{len(chunks)} caption chunks ({a.style}, y={caption_y}, single-word={single_cnt}) -> {a.out}')

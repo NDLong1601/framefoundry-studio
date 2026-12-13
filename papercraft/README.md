@@ -44,7 +44,7 @@ papercraft/
   scripts/capture.py     chụp ảnh xem thử (time=) và xuất MP4 (timeline=) qua WebCodecs GPU, trộn tiếng giấy + voice
   scripts/fast.py        render song song đa đoạn: tự chọn 1080x1920 trên GPU (720p trên CPU) và giữ tiếng lật giấy PaperSound
   scripts/validate_film.py kiểm tra tự động film.json (liên tục cảnh, tham chiếu đạo cụ, vùng an toàn 9:16) trước khi render
-  scripts/subtitles.py   timeline.json -> phụ đề ASS karaoke 1 dòng cố định chuẩn safe-zone (y=0.665, chống chữ lẻ)
+  scripts/subtitles.py   timeline.json -> phụ đề ASS karaoke pill 1 dòng, tâm cố định ở 76% chiều cao mặc định
   scripts/sfx.py         film.json -> tiếng động theo hành động cho phim cinematic, thư viện public/sfx cho phim cũ
   scripts/music.py       nhạc nền kit/music/*.mp3: lặp crossfade, sidechain ducking khi voice nói
   scripts/cover.py       ảnh bìa TikTok 1080x1920 chuẩn vùng lưới 3:4 (giữ mẫu Chibi + bia-mua mặc định) theo chủ đề mùa/lễ/sale
