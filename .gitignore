@@ -1,3 +1,4 @@
+/.venv/
 node_modules/
 out/
 public/projects/
@@ -19,5 +20,5 @@ papercraft/films/*/package/
 
 projects/*
 !projects/.character-history.json
-!projects/awsooyor-sua-rua-mat/
-!projects/xsport-bao-tay-gym/
+projects/*/outputs/
+projects/*/outputs-*/

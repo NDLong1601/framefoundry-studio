@@ -149,7 +149,7 @@ Tạo sẵn `scenes`, diễn viên có `profile`, hành động và điểm cắ
 python -B papercraft/scripts/cinema_demo.py --edition
 $dir = 'papercraft/films/world-review-cinema610-gym'
 foreach ($path in 'connection','discovery','contrast') {
-    python -B papercraft/scripts/story.py "$dir/story.json" projects/xsport-bao-tay-gym/timeline.json "$dir/$path.json" --path $path
+    python -B papercraft/scripts/story.py "$dir/story.json" papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json "$dir/$path.json" --path $path
 }
 python -B -m unittest discover -s papercraft/scripts -p test_edition.py -v
 ```
@@ -168,7 +168,7 @@ Hai hiệu ứng cách nhau ít nhất 1,15 giây. Một âm chỉ lặp lại s
 
 ```powershell
 python -B papercraft/scripts/cinema_demo.py
-python -B papercraft/scripts/validate_film.py papercraft/films/world-review-cinema6-gym/film.json --timeline projects/xsport-bao-tay-gym/timeline.json --strict
+python -B papercraft/scripts/validate_film.py papercraft/films/world-review-cinema6-gym/film.json --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-cinema6-gym/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_cinema.py -v
 ```

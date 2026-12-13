@@ -83,7 +83,7 @@ Khi bỏ `camera`, máy bám một gương mặt hoặc lấy cả hai người.
 ```powershell
 python -B papercraft/scripts/directed_demos.py
 $film = "papercraft/films/world-review-directed-gym/film.json"
-python -B papercraft/scripts/validate_film.py $film --timeline projects/xsport-bao-tay-gym/timeline.json --strict
+python -B papercraft/scripts/validate_film.py $film --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py $film
 python -B -m unittest discover -s papercraft/scripts -p "test_*.py"
 ```
@@ -97,7 +97,7 @@ Từ thư mục gốc của repo, tạo mẫu trong thư mục thử riêng. Sao
 ```powershell
 python -B papercraft/scripts/story_demo.py
 $film = "papercraft/films/world-review-story-gym"
-$timeline = "projects/xsport-bao-tay-gym/timeline.json"
+$timeline = "papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json"
 python -B papercraft/scripts/story.py "$film/story.json" $timeline "$film/film.json"
 python -B papercraft/scripts/validate_film.py "$film/film.json" --timeline $timeline --strict
 python -B papercraft/scripts/camera_audit.py "$film/film.json"

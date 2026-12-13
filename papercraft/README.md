@@ -16,7 +16,7 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 [Diễn xuất nâng cao 5.1–5.5](examples/pho-nang/ADVANCED.md) hướng dẫn bước có trọng lượng, cầm và đặt sản phẩm, theo chân, đảo góc qua vai và nối phản ứng với lời kể. Chạy `python -B papercraft/scripts/advanced_demo.py` để dựng mẫu X-Sport. Thêm `--noel` khi có bộ nguồn Noel cục bộ.
 
-[Dàn động tác 5.0](examples/pho-nang/ACTION.md) hướng dẫn xoay người, kéo mở, đẩy đóng, phối hợp nhóm và mang đồ qua điểm cắt. Chạy `python -B papercraft/scripts/action_study.py` để xem bài thử độc lập hoặc `python -B papercraft/scripts/action_plan.py projects/xsport-bao-tay-gym/timeline.json` để lấy gợi ý theo lời.
+[Dàn động tác 5.0](examples/pho-nang/ACTION.md) hướng dẫn xoay người, kéo mở, đẩy đóng, phối hợp nhóm và mang đồ qua điểm cắt. Chạy `python -B papercraft/scripts/action_study.py` để xem bài thử độc lập hoặc `python -B papercraft/scripts/action_plan.py papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json` để lấy gợi ý theo lời.
 
 [Đạo diễn câu chuyện theo lời 4.0–4.5](examples/pho-nang/STORY.md) hướng dẫn viết `story.json`, chuyển mốc cảnh theo timeline và căn phản ứng giữa các nhân vật. Chạy `python -B papercraft/scripts/story_demo.py` để tạo mẫu X-Sport đủ 34,9 giây. Bản 4.5 dùng `python -B papercraft/scripts/directed_demos.py` để thử nét mặt, nhịp phản ứng và động tác ấn đệm.
 
@@ -49,23 +49,25 @@ papercraft/
   scripts/music.py       nhạc nền kit/music/*.mp3: lặp crossfade, sidechain ducking khi voice nói
   scripts/cover.py       ảnh bìa TikTok 1080x1920 chuẩn vùng lưới 3:4 (giữ mẫu Chibi + bia-mua mặc định) theo chủ đề mùa/lễ/sale
   scripts/batch.py       chạy theo lô: 1 ảnh sản phẩm + nhiều voice -> mỗi voice 1 video
-  scripts/deliver.py     đóng gói thư mục giao hàng chuẩn: video-giay.mp4, anh-bia.jpg, xem-truoc/, kich-ban/
+  scripts/deliver.py     đóng gói MP4 và một bìa hoặc SRT, hỗ trợ dọn thư mục tạm của lượt dựng
 ```
 
 ## Chạy nhanh một dự án
 
-Ví dụ dưới đây dùng bản đồ không gian mở và tiếng động theo hành động. Khi cần dựng lại phim cũ bằng cấu hình V2, bỏ `--require-world`. Nếu dự án cần tiếng giấy tự động, bỏ `--no-paper-audio` và chọn `--design legacy`.
+Ví dụ dưới đây dùng bản đồ không gian mở và tiếng động theo hành động. Chọn một mã `<luot>` dạng `render-<ma-rieng>` và dùng thư mục đó cho toàn bộ tệp tạm của lượt dựng. Khi cần dựng lại phim cũ bằng cấu hình V2, bỏ `--require-world`. Nếu dự án cần tiếng giấy tự động, bỏ `--no-paper-audio` và chọn `--design legacy`.
 
 ```powershell
 $env:PYTHONUTF8 = '1'
 python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json --require-world
-python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/review --size 540x960 s01:time=1.5 s02:time=4.8
-python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio --require-world
-python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/sub.ass --style pill
-ffmpeg -y -i papercraft/films/<ten>/frames/film.mp4 -vf "ass=papercraft/films/<ten>/frames/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/co-phu-de.mp4
-python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4 --design natural
-python papercraft/scripts/music.py papercraft/films/<ten>/frames/sfx.mp4 papercraft/films/<ten>/frames/nhac.mp4
-python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/nhac.mp4 projects/<ten>/timeline.json
+python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/<luot>/review --size 540x960 s01:time=1.5 s02:time=4.8
+python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --fps 30 --no-paper-audio --require-world
+python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/<luot>/sub.ass --style pill
+ffmpeg -y -i papercraft/films/<ten>/frames/<luot>/film.mp4 -vf "ass=papercraft/films/<ten>/frames/<luot>/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/<luot>/co-phu-de.mp4
+python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/co-phu-de.mp4 papercraft/films/<ten>/frames/<luot>/sfx.mp4 --design natural
+python papercraft/scripts/music.py papercraft/films/<ten>/frames/<luot>/sfx.mp4 papercraft/films/<ten>/frames/<luot>/nhac.mp4
+python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/nhac.mp4 projects/<ten>/timeline.json --clean-render
 ```
 
-Bản giao nằm trong `out/video-giay/<ten>/` ở gốc repo. `deliver.py` chọn tên theo thư mục phim và tự thêm hậu tố khi trùng. Khi chạy `batch.py render`, mỗi voice dùng mã dự án `<ten>-NN` trong cùng thư mục đầu ra.
+Bản giao nằm trong `projects/<ten>/outputs/`. `deliver.py` chọn dự án chứa timeline và dùng tên thư mục phim nếu timeline ở ngoài `projects/`. Mỗi lần xuất lại tạo `outputs-2/`, `outputs-3/`, … trong cùng dự án. Khi chạy `batch.py render`, mỗi voice có một dự án `<ten>-NN` với thư mục `outputs/` và log `batch.log`.
+
+Mặc định mỗi thư mục bản giao có `video-giay.mp4` và `anh-bia.jpg`. Thêm `--srt` vào `deliver.py` hoặc `batch.py render` để giao `phu-de.srt` thay bìa. Chế độ chạy theo lô tự dọn thư mục tạm của lượt dựng sau khi xác minh bản giao.

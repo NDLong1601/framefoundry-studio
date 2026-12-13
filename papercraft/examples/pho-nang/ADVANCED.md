@@ -51,9 +51,9 @@ Trong mẫu Noel, Hương mang bảng 150.000đ vào, nghe Khoa đề nghị nâ
 Chạy từ gốc kho mã, dùng Python của skill.
 
 ```powershell
-python -B papercraft/scripts/action_plan.py projects/xsport-bao-tay-gym/timeline.json
+python -B papercraft/scripts/action_plan.py papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json
 python -B papercraft/scripts/advanced_demo.py
-python -B papercraft/scripts/validate_film.py papercraft/films/world-review-acting55-gym/film.json --timeline projects/xsport-bao-tay-gym/timeline.json --strict
+python -B papercraft/scripts/validate_film.py papercraft/films/world-review-acting55-gym/film.json --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-acting55-gym/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_advanced.py -v
 ```

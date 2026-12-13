@@ -8,7 +8,7 @@ from story import compile_story
 from world_demos import ROOT, write
 
 SOURCE = ROOT / 'films/xsport-bao-tay-gym'
-TIMELINE = ROOT.parent / 'projects/xsport-bao-tay-gym/timeline.json'
+TIMELINE = ROOT / 'examples/inputs/xsport-bao-tay-gym/timeline.json'
 END = {'fraction': 1}
 
 

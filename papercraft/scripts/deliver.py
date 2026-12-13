@@ -1,17 +1,4 @@
-"""Package a finished paper film into the delivery folder, the same layout every time:
-
-    <out>/video-giay.mp4            the film (subtitles, sound effects, music)
-    <out>/anh-bia.jpg               1080x1920 cover: character + product sticker + theme overlays + title
-    <out>/xem-truoc/01.jpg ...      3 preview frames (hook, product, call to action)
-    <out>/kich-ban/film.json        the script the film was built from
-    <out>/kich-ban/product-cut.png  cutout product image for cover regeneration
-    <out>/kich-ban/loi-thoai.txt    the spoken lines with their times
-
-    python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json video-giay-nhac.mp4 projects/<ten>/timeline.json [out]
-    Default: <repo>/out/video-giay/<film-folder>/, with a numeric suffix on collision.
-film.json "cover": { "t": seconds, "bg_t": seconds, "title": "2-5 words", "sub": "optional line", "theme": "auto" | key,
- "themes": [keys], "badge": "-30%", "charKind": "girl" | "boy" }
-    <out>/anh-bia/anh-bia-<theme>.jpg   extra covers when cover.themes / --themes is given"""
+"""Package the MP4 with one cover, or a plain-text SRT when --srt is set."""
 import argparse
 import json
 import os
@@ -19,28 +6,13 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from delivery_paths import DELIVERY_ROOT, reserve_delivery_dir
-
-
-ap = argparse.ArgumentParser()
-ap.add_argument('film')
-ap.add_argument('video')
-ap.add_argument('timeline')
-ap.add_argument('out', nargs='?', help=f'explicit output directory (default: {DELIVERY_ROOT}/<film-folder>)')
-ap.add_argument('--theme', help='cover theme (cover.py --list), default film.json cover.theme or auto')
-ap.add_argument('--themes', help='extra covers, comma list, into anh-bia/')
-ap.add_argument('--date', help='posting date YYYY-MM-DD for theme auto')
-ap.add_argument('--cover-style', choices=['chibi', 'papercraft'], default=None, help='override cover visual style')
-
-def package(a, F, T):
-    os.makedirs(os.path.join(a.out, 'xem-truoc'), exist_ok=True)
-    os.makedirs(os.path.join(a.out, 'kich-ban'), exist_ok=True)
+from delivery_paths import PROJECTS_ROOT, project_dir, reserve_delivery_dir
 
 
-    def frame(t, path):
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.2f}', '-i', a.video, '-frames:v', '1', '-q:v', '2', path], check=True)
-
+def make_cover(a, F, destination):
+    import cover as C
 
     ups = {p: e['t'] for e in F['events'] for p in e.get('up', [])}
     downs = {p: e['t'] for e in F['events'] for p in e.get('down', [])}
@@ -89,83 +61,107 @@ def package(a, F, T):
     film_dir = os.path.dirname(os.path.abspath(a.film))
     prod_rel = F.get('product', {}).get('image', 'product-cut.png')
     prod_src = os.path.join(film_dir, prod_rel)
-    prod_dst = os.path.join(a.out, 'kich-ban', 'product-cut.png')
-    if os.path.isfile(prod_src):
-        shutil.copy(prod_src, prod_dst)
-    prod_arg = prod_dst if os.path.isfile(prod_dst) else (prod_src if os.path.isfile(prod_src) else None)
+    prod_arg = prod_src if os.path.isfile(prod_src) else None
 
     char_kind = cv.get('charKind') or next((p['type'] for p in F['props'] if p['type'] in ('girl', 'boy')), 'girl')
-
-    shutil.copy(a.video, os.path.join(a.out, 'video-giay.mp4'))
-
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    import cover as C
 
     title = cv.get('title') or next((p['text'] for p in F['props'] if p['type'] == 'label'), 'Review')
     sub = cv.get('sub', '')
     day = C.datetime.date.fromisoformat(a.date) if a.date else C.today()
     key = a.theme or cv.get('theme', 'auto')
     key = C.auto_theme(day) if key == 'auto' else key
-    is_v2 = bool(F.get('acts') or F.get('wipes') or any(v.get('kind') in ('gym', 'date', 'workbench', 'hero') for v in F.get('stations', {}).values()))
     # Hard-lock classic Chibi + bia-mua cover template by default regardless of cover.style in film.json;
     # papercraft cover requires explicit CLI --cover-style papercraft.
     cover_style = a.cover_style or 'chibi'
     char_gloves = bool(cv.get('charGloves') or any(p.get('gloves') for p in F.get('props', [])))
-    tmp = os.path.join(a.out, 'kich-ban', '_cover.jpg')
-    frame(bg_t, tmp)
-    C.make(
-        tmp,
-        title,
-        sub,
-        key,
-        os.path.join(a.out, 'anh-bia.jpg'),
-        cv.get('badge'),
-        cv.get('ribbon'),
-        product=prod_arg,
-        char_kind=char_kind,
-        style=cover_style,
-        char_gloves=char_gloves,
-    )
-    extra = [k for k in (a.themes.split(',') if a.themes else cv.get('themes', [])) if k]
-    for k in extra:
-        k = C.auto_theme(day) if k == 'auto' else k
+    with TemporaryDirectory(prefix='paper-cover-') as temp:
+        still = Path(temp) / 'frame.jpg'
+        subprocess.run([
+            'ffmpeg', '-v', 'error', '-y', '-ss', f'{bg_t:.2f}', '-i', a.video,
+            '-frames:v', '1', '-q:v', '2', still,
+        ], check=True)
         C.make(
-            tmp,
-            title,
-            sub,
-            k,
-            os.path.join(a.out, 'anh-bia', f'anh-bia-{k}.jpg'),
-            cv.get('badge'),
-            None,
-            product=prod_arg,
-            char_kind=char_kind,
-            style=cover_style,
-            char_gloves=char_gloves,
+            still, title, sub, key, str(destination),
+            cv.get('badge'), cv.get('ribbon'), product=prod_arg,
+            char_kind=char_kind, style=cover_style, char_gloves=char_gloves,
         )
-    os.remove(tmp)
 
-    hook = F['shots'][0]['end'] * 0.75
-    for i, t in enumerate([hook, ct, F['duration'] - 0.6], 1):
-        frame(t, os.path.join(a.out, 'xem-truoc', f'{i:02d}.jpg'))
-    shutil.copy(a.film, os.path.join(a.out, 'kich-ban', 'film.json'))
-    W = T['words']
-    with open(os.path.join(a.out, 'kich-ban', 'loi-thoai.txt'), 'w', encoding='utf-8') as f:
-        for ln in T['lines']:
-            f.write(f"[{ln['s']:6.2f} - {ln['e']:6.2f}] " + ' '.join(W[i]['w'] for i in ln['words']) + '\n')
-    print(f'delivered -> {a.out}: video-giay.mp4, anh-bia.jpg (bg_t={bg_t:.1f}s, "{title}", {key}{" + " + str(len(extra)) + " more" if extra else ""}), xem-truoc/01-03.jpg, kich-ban/')
+
+def cleanup_folder(a, output):
+    """Restrict cleanup to the selected film's dedicated render run."""
+    film_dir = Path(a.film).resolve(strict=True).parent
+    render = Path(a.video).resolve(strict=True).parent
+    timeline = Path(a.timeline).resolve(strict=True)
+    if (
+        render.parent != film_dir / 'frames'
+        or not render.name.startswith('render-')
+        or output.resolve().is_relative_to(render)
+        or timeline.is_relative_to(render)
+    ):
+        raise ValueError('--clean-render requires the video in a dedicated frames/render-* folder beside film.json')
+    return render
+
+
+def package(a, output):
+    companion = 'phu-de.srt' if a.srt else 'anh-bia.jpg'
+    output.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix='.delivery-', dir=output) as temp:
+        stage = Path(temp)
+        video = stage / 'video-giay.mp4'
+        shutil.copyfile(a.video, video)
+        probe = subprocess.run([
+            'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'json', video,
+        ], check=True, capture_output=True, text=True)
+        streams = {stream['codec_type'] for stream in json.loads(probe.stdout)['streams']}
+        if not {'video', 'audio'} <= streams:
+            raise ValueError('video-giay.mp4 needs both audio and video streams')
+
+        extra = stage / companion
+        if a.srt:
+            subtitles = Path(__file__).with_name('subtitles.py')
+            subprocess.run([sys.executable, '-X', 'utf8', subtitles, a.timeline, extra], check=True, stdout=subprocess.DEVNULL)
+        else:
+            from PIL import Image
+            film = json.loads(Path(a.film).read_text(encoding='utf-8-sig'))
+            make_cover(a, film, extra)
+            with Image.open(extra) as cover:
+                cover.verify()
+        if not extra.is_file() or extra.stat().st_size == 0:
+            raise ValueError(f'Empty delivery file: {companion}')
+
+        extra.replace(output / companion)
+        video.replace(output / video.name)
+    return companion
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('film')
+    ap.add_argument('video')
+    ap.add_argument('timeline')
+    ap.add_argument('out', nargs='?', help=f'explicit output directory (default: {PROJECTS_ROOT}/<project>/outputs)')
+    ap.add_argument('--srt', action='store_true', help='deliver plain-text subtitles instead of a cover')
+    ap.add_argument('--clean-render', action='store_true', help='remove the dedicated frames/render-* folder after successful delivery')
+    ap.add_argument('--theme', help='cover theme (cover.py --list), default film.json cover.theme or auto')
+    ap.add_argument('--date', help='posting date YYYY-MM-DD for theme auto')
+    ap.add_argument('--cover-style', choices=['chibi', 'papercraft'], help='override cover visual style')
+    a = ap.parse_args()
+    output = Path(a.out) if a.out else reserve_delivery_dir(project_dir(a.film, a.timeline))
+    try:
+        render = cleanup_folder(a, output) if a.clean_render else None
+        companion = package(a, output)
+    except BaseException:
+        if a.out is None:
+            shutil.rmtree(output)
+        raise
+
+    if render:
+        try:
+            shutil.rmtree(render)
+        except OSError as error:
+            print(f'cleanup pending: {render}: {error}', file=sys.stderr)
+    print(f'delivered -> {output}: video-giay.mp4, {companion}')
 
 
 if __name__ == '__main__':
-    a = ap.parse_args()
-    F = json.loads(Path(a.film).read_text(encoding='utf-8'))
-    T = json.loads(Path(a.timeline).read_text(encoding='utf-8'))
-    if a.out is not None:
-        package(a, F, T)
-    else:
-        output = reserve_delivery_dir(Path(a.film).resolve().parent.name or Path(a.film).stem)
-        a.out = str(output)
-        try:
-            package(a, F, T)
-        except BaseException:
-            shutil.rmtree(output)
-            raise
+    main()

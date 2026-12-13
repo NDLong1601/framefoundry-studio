@@ -92,7 +92,7 @@ def gym():
     # An excerpt from the repository's existing X-Sport script. Read only the
     # timing data. The product photos, soundtrack and original film stay intact.
     film = demo('pho-nang')
-    tl = json.loads((ROOT.parent / 'projects/xsport-bao-tay-gym/timeline.json').read_text(encoding='utf-8-sig'))
+    tl = json.loads((ROOT / 'examples/inputs/xsport-bao-tay-gym/timeline.json').read_text(encoding='utf-8-sig'))
     film['duration'] = 11.5
     film['env'] = tl['env'][:345]
     film['world']['gym'] = dict(roof=[[0, 1]], walls=[[0, 1]])

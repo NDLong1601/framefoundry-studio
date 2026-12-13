@@ -9,7 +9,7 @@ from world_demos import ROOT, write
 def gym():
     film = camera.gym()
     film['acting'] = True
-    tl = json.loads((ROOT.parent/'projects/xsport-bao-tay-gym/timeline.json').read_text(encoding='utf-8-sig'))
+    tl = json.loads((ROOT/'examples/inputs/xsport-bao-tay-gym/timeline.json').read_text(encoding='utf-8-sig'))
     props = {p['id']: p for p in film['props']}
     props['coach'].update(pose='lower', look=[0, .1])
     props['boy'].update(dx=-1.867, holdR='callus', dz=5.71, pose='idle', look=[.94, 0])

@@ -59,7 +59,7 @@ Mốc lấy cách thời điểm mở ít nhất 1,14 giây. Sau khi lấy, đ�
 ## 5.5 · Chọn nhịp từ lời thoại
 
 ```powershell
-python -B papercraft/scripts/action_plan.py projects/xsport-bao-tay-gym/timeline.json
+python -B papercraft/scripts/action_plan.py papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json
 ```
 
 Công cụ in ra mốc giây, cụm từ, ý định, hành động và góc máy gợi ý. Từ điển tiếng Việt nhận biết một số phủ định gần động từ. Đọc lại ngữ cảnh, nhất là câu đùa, câu giả định hoặc có nhiều vế.

@@ -1,6 +1,6 @@
 """timeline.json (pipeline/transcribe.py) -> fixed-position 1-line karaoke ASS subtitles for a 1080x1920 TikTok paper film.
 
-    python papercraft/scripts/subtitles.py projects/<ten>/timeline.json out.ass [--style pill|outline] [--y 0.76]
+    python papercraft/scripts/subtitles.py projects/<ten>/timeline.json out.ass|out.srt [--style pill|outline] [--y 0.76]
 
 - The pill stays at a fixed vertical center of 76% (1459px by default).
 - The 76px font uses a box up to 94px tall before the border. Preview the
@@ -36,7 +36,7 @@ ap.add_argument('--upper', action='store_true', help='force ALL CAPS (default fa
 a = ap.parse_args()
 caption_y = a.y if a.y is not None else (DEFAULT_PILL_Y if a.style == 'pill' else DEFAULT_OUTLINE_Y)
 
-t = json.load(open(a.timeline, encoding='utf-8'))
+t = json.load(open(a.timeline, encoding='utf-8-sig'))
 W, H = 1080, 1920
 
 # Optional legacy cart detection ONLY when --avoid-cart is explicitly requested
@@ -66,11 +66,13 @@ def overlaps_cart(s0: float, e0: float) -> bool:
     return any(min(e0, cw1) - max(s0, cw0) > 0.08 for cw0, cw1 in cart_windows)
 
 
-def ts(s: float) -> str:
+def ts(s: float, *, srt: bool = False) -> str:
     cs = max(0, round(s * 100))
     h, cs = divmod(cs, 360000)
     m, cs = divmod(cs, 6000)
     sec, cs = divmod(cs, 100)
+    if srt:
+        return f'{h:02d}:{m:02d}:{sec:02d},{cs:02d}0'
     return f'{h}:{m:02d}:{sec:02d}.{cs:02d}'
 
 
@@ -266,6 +268,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
 
 rows = []
+write_srt = a.out.lower().endswith('.srt')
 use_upper = a.upper or (a.style == 'outline')
 max_inner_text_px = max(360, a.max_pill_w - 54)
 
@@ -283,6 +286,11 @@ for i, (ws, line_end, is_line_start) in enumerate(chunks):
     if not use_upper and is_line_start and plain_words and plain_words[0]:
         plain_words[0] = plain_words[0][0].upper() + plain_words[0][1:]
     joined_plain = ' '.join(plain_words)
+    if write_srt:
+        start, end = ts(s0, srt=True), ts(e0, srt=True)
+        if end > start:
+            rows.append(f'{len(rows) + 1}\n{start} --> {end}\n{joined_plain}')
+        continue
 
     # Auto-scale so every 1-line pill stays strictly inside TikTok's horizontal safe zone (x = 198..882px)
     est_text_w = measure_text_px(joined_plain, use_upper)
@@ -307,6 +315,9 @@ for i, (ws, line_end, is_line_start) in enumerate(chunks):
     else:
         rows.append(f'Dialogue: 1,{ts(s0)},{ts(e0)},SubOutline,,0,0,0,,{{\\an5\\q2\\pos({cx},{cy})\\fad(35,25){scale_tag}}}' + ' '.join(parts))
 
-open(a.out, 'w', encoding='utf-8').write(head + '\n'.join(rows) + '\n')
+if write_srt and not rows:
+    raise SystemExit('No subtitle cues to export')
+with open(a.out, 'w', encoding='utf-8') as output:
+    output.write('\n\n'.join(rows) + '\n' if write_srt else head + '\n'.join(rows) + '\n')
 single_cnt = sum(1 for c_ws, _, _ in chunks if len(c_ws) <= 1)
 print(f'{len(chunks)} caption chunks ({a.style}, y={caption_y}, single-word={single_cnt}) -> {a.out}')

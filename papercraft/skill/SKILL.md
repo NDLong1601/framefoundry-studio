@@ -1,19 +1,19 @@
 ---
 name: papercraft-product-video
-description: Dựng video sản phẩm TikTok 9:16 bằng mô hình giấy 3D phiên bản 7.0, có bản đồ không gian mở, diễn xuất và camera theo lời kể. Nhận tệp hoặc thư mục voice và ảnh sản phẩm. Mỗi voice xuất một video và một bìa Chibi theo Case MUA.
+description: Dựng video sản phẩm TikTok 9:16 bằng mô hình giấy 3D phiên bản 7.0, có bản đồ không gian mở, diễn xuất và camera theo lời kể. Nhận tệp hoặc thư mục voice và ảnh sản phẩm. Mỗi voice xuất một video và một bìa Chibi theo Case MUA hoặc một tệp SRT.
 ---
 
 # Video giấy sản phẩm 7.0
 
 Đầu vào gồm đường dẫn tệp hoặc thư mục **voice** (WAV, MP3, M4A), đường dẫn tệp hoặc thư mục **ảnh sản phẩm** (PNG, JPG/JPEG, WEBP) và **Case MUA** tùy chọn. Mỗi tệp voice thành một video riêng. Chỉ ghép các đoạn voice khi người dùng yêu cầu.
-Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng động theo hành động và nhạc nền energetic ducking, lưu tại `out/video-giay/<ten>/` trong repo, kèm ảnh bìa TikTok 3:4 và 2–3 ảnh xem trước.
+Đầu ra: `video-giay.mp4` 1080x1920, 30 fps, có phụ đề pill chạy chữ 1 dòng, tiếng động theo hành động và nhạc nền energetic ducking, lưu tại `projects/<ten>/outputs/` trong repo, kèm một bìa Chibi TikTok 3:4. Khi người dùng chọn SRT, giao `phu-de.srt` cùng MP4.
 
 Dùng repo `NDLong1601/papercraft-shorts`. Chạy các lệnh từ gốc checkout. Trên máy này, checkout ở `C:/Users/PC/Music/papercraft-shorts`. Đọc `papercraft/README.md`.
 ## Mặc định khi dựng phim mới
 
 - Dựng bản đồ theo voice với `world.layout: "districts"`, `acting: true`, `cinematic: true` và đường máy cho từng cảnh. Chọn địa điểm, hoạt động nhân vật và khoảng mở cảnh phù hợp lời kể. Dùng các hoạt động nền 7.0 ở những bản đồ và địa điểm hỗ trợ. Cảnh cần tập trung vào mặt, tay hoặc sản phẩm có thể giảm chuyển động nền.
 - Chạy `validate_film.py --require-world` trước khi xem thử và dùng `fast.py --require-world` khi render. Nếu thiếu cấu hình, sửa `story.json`, biên dịch lại và kiểm tra. Dựng lại phim cũ dựa trên cấu hình có sẵn khi người dùng yêu cầu giữ nguyên cách dựng cũ.
-- Case MUA để trống dùng `auto` theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Mỗi voice có một bìa Chibi `bia-mua`. Đặt tên dự án theo sản phẩm và voice để dễ tìm bản giao trong `out/video-giay/`.
+- Case MUA để trống dùng `auto` theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Với chế độ bìa, mỗi voice có một bìa Chibi `bia-mua`. Đặt tên thư mục dự án theo sản phẩm và voice để dễ tìm bản giao trong `projects/<ten>/outputs/`.
 - Xem prompt nhập liệu ở `PROMPT-MAU.md` và quy trình render ở `FAST-PATH.md`. Nền tảng giấy 3D dựa trên [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT).
 
 ## Quy trình
@@ -39,35 +39,34 @@ Dùng repo `NDLong1601/papercraft-shorts`. Chạy các lệnh từ gốc checkou
    - Chạy `python -B papercraft/scripts/camera_audit.py papercraft/films/<ten>/film.json` cho phim dùng đường máy mới. Xem lại cả hai phía của điểm cắt và mọi khung bị báo có vật chắn.
    - Với cảnh có nhiều người, áp dụng [mục 6.7–6.9](../examples/pho-nang/CINEMA.md). Đặt việc riêng cho vai phụ bằng `tasks` hoặc dàn `acts` và `moves` thủ công. Soi cả quãng đường, tránh đi xuyên đồ đạc hoặc che nhân vật chính. Dùng `partner` để máy theo cặp, `shoulder` cho cảnh đối thoại, góc thấp khi cần thấy sức nặng và `roll` nhẹ khi mất thăng bằng. Chọn góc máy theo nội dung. Thêm `match.carryPose` để nối cử chỉ và nét mặt, `match.keep` khi đặt hộp quà đã nhận lên ghế. Xem lại trước và sau điểm cắt, kiểm tra `contacts` cùng `matches`. Mẫu tích hợp ở `papercraft/scripts/ensemble_demo.py`.
    - Khi cần mở không gian, chọn một hoạt động có lý do trong [hướng dẫn giai đoạn 7](../examples/pho-nang/VISTAS.md). Ví dụ, cho thuyền rời khung trước khi hai người chạm tay hoặc để đèn chợ sáng theo lời kể sau động tác treo quà. Giữ `quiet` ở cảnh cần tập trung. Kiểm tra cả lúc vật thể đi ngang, hai phía điểm cắt và bản có phụ đề. Nếu nền tranh sự chú ý với mắt, tay hay sản phẩm, đổi thời điểm hoặc bỏ hoạt động đó. Mẫu ở `papercraft/scripts/vista_demo.py`.
-6. **Xem thử** một ảnh mỗi cảnh, khổ nhỏ cho nhanh:
-   `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/review --size 540x960 s01:time=1.5 s02:time=4.8 ...`
+6. **Xem thử** một ảnh mỗi cảnh ở khổ nhỏ. Tạo một thư mục riêng `papercraft/films/<ten>/frames/<luot>/` cho lần dựng, với `<luot>` có dạng `render-<ma-rieng>`. Giữ cùng mã từ bước xem thử tới bước giao.
+   `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/<luot>/review --size 540x960 s01:time=1.5 s02:time=4.8 ...`
    Xem thêm các khung trước, trong và sau mỗi lần chạm tay, cắt cảnh và đưa sản phẩm vào hình. Duyệt lại sau khi ghép phụ đề để tránh che hành động. Ghép contact sheet kiểm tra: sân khấu kín nền, ánh sáng có chiều sâu, biển chữ không tràn mép, sản phẩm rõ nét, không có vật che mặt nhân vật.
 7. **Render 1080x1920 cùng voice gốc**
    - Phim mới dùng `soundDesign: "natural"`. Giữ một lớp tiếng động ở bước 9 bằng cách tắt `PaperSound` khi dựng hình. Với dự án cũ cần giữ tiếng giấy tự động, bỏ cờ `--no-paper-audio` và chọn `--design legacy` ở bước 9.
-     `python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/film.mp4 --fps 30 --no-paper-audio --require-world`
+     `python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --fps 30 --no-paper-audio --require-world`
    - Nếu cần dựng đơn luồng với tiếng giấy tự động cho dự án cũ, dùng `capture.py`
-     `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames --size reel film:timeline=<độ dài>,30 --audio --music-wav projects/<ten>/voice.wav`
+     `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/<luot> --size reel film:timeline=<độ dài>,30 --audio --music-wav projects/<ten>/voice.wav`
 8. **Phụ đề 1 dòng cố định chuẩn Safe Zone (`pill`, không chữ lẻ)**:
-   `python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/sub.ass --style pill`
+   `python papercraft/scripts/subtitles.py projects/<ten>/timeline.json papercraft/films/<ten>/frames/<luot>/sub.ass --style pill`
    rồi burn-in bằng đường dẫn tương đối (tránh lỗi dấu `:` ổ đĩa trên Windows):
-   `ffmpeg -y -i papercraft/films/<ten>/frames/film.mp4 -vf "ass=papercraft/films/<ten>/frames/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/co-phu-de.mp4`
+   `ffmpeg -y -i papercraft/films/<ten>/frames/<luot>/film.mp4 -vf "ass=papercraft/films/<ten>/frames/<luot>/sub.ass:fontsdir=papercraft/kit/fonts" -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a copy papercraft/films/<ten>/frames/<luot>/co-phu-de.mp4`
 9. **Hiệu ứng âm thanh cho phim kể chuyện**. Bắt đầu từ giọng gốc, tránh chồng hiệu ứng mới lên âm thanh phim cũ đã ghép. Chạy
-   `python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/co-phu-de.mp4 papercraft/films/<ten>/frames/sfx.mp4 --design natural`
+   `python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/co-phu-de.mp4 papercraft/films/<ten>/frames/<luot>/sfx.mp4 --design natural`
    Đối chiếu từng mốc in ra với hình. Bỏ tiếng khi không thấy nguồn phát, ưu tiên hành động chính và khoảng lặng. Không gắn tiếng vút vào mỗi điểm cắt, tiếng tiền vào giỏ hàng hoặc tiếng cảm thán vào nét mặt. Nghe lại sau bước 10, nhất là đoạn lời nhẹ, âm đầu và đuôi câu. Dùng `muteFoley: true` ở cảnh thừa tiếng.
 10. **Nhạc nền** (mặc định `energetic.mp3` ở `-11 dB` có sidechain ducking dưới giọng đọc):
-    `python papercraft/scripts/music.py papercraft/films/<ten>/frames/sfx.mp4 papercraft/films/<ten>/frames/video-giay-nhac.mp4`
-11. **Giao hàng**. Gọi `deliver.py` với ba đường dẫn bên dưới để lưu tại `out/video-giay/<ten>/` trong repo. `<ten>` lấy theo thư mục chứa `film.json`. Tên trùng tự thêm hậu tố `-2`, `-3`, …
+    `python papercraft/scripts/music.py papercraft/films/<ten>/frames/<luot>/sfx.mp4 papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4`
+11. **Giao hàng**. Gọi `deliver.py --clean-render` với ba đường dẫn bên dưới để lưu tại `projects/<ten>/outputs/` trong repo. `<ten>` lấy theo dự án chứa `timeline.json`. Nếu timeline nằm ngoài `projects/`, dùng tên thư mục phim. Khi xuất lại, script dùng `outputs-2/`, `outputs-3/`, … trong cùng dự án.
 
-    `python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/video-giay-nhac.mp4 projects/<ten>/timeline.json`
+    `python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4 projects/<ten>/timeline.json --clean-render`
 
+```text
+projects/<ten>/outputs/
+  video-giay.mp4
+  anh-bia.jpg          mặc định
 ```
-out/video-giay/<ten>/
-  video-giay.mp4        1080x1920, 30 fps, H.264 + AAC (voice, phụ đề pill 1 dòng, SFX, nhạc nền)
-  anh-bia.jpg           ảnh bìa 1080x1920 chuẩn vùng lưới 3:4 TikTok
-  xem-truoc/01..03.jpg  khung mở đầu, khung sản phẩm, khung kêu gọi mua
-  kich-ban/film.json    kịch bản cảnh để dựng lại hoặc sửa
-  kich-ban/loi-thoai.txt lời thoại kèm mốc giây
-```
+
+Thêm `--srt` khi người dùng chọn phụ đề rời. Khi đó `phu-de.srt` thay cho `anh-bia.jpg` và MP4 vẫn có phụ đề pill như đã dựng. Kiểm tra bản cuối trước khi giao và trả đúng hai liên kết mỗi voice. Sau khi kiểm tra MP4 và tệp đi kèm, `--clean-render` dọn thư mục riêng của lượt dựng, gồm ảnh xem thử, ASS và MP4 trung gian. Giữ voice, ảnh sản phẩm, timeline và kịch bản dựng trong thư mục làm việc. Lượt dựng lỗi giữ lại tệp tạm để sửa.
 
 ### Bìa theo mùa, ngày lễ, đợt sale & Hook hai dòng
 

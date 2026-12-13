@@ -1,10 +1,20 @@
 # Papercraft Shorts
 
-Dựng video TikTok 9:16 bằng mô hình giấy 3D. Mỗi tệp voice cho một MP4 1080 × 1920 ở 30 fps, có phụ đề pill một dòng, tiếng động theo hành động và nhạc nền tự hạ âm lượng khi có lời thoại. Bìa Chibi dùng bộ khung Case MUA và vùng an toàn 3:4 của lưới TikTok.
+Dựng video sản phẩm dạng mô hình giấy 3D từ voice tiếng Việt và ảnh sản phẩm. Một tệp voice cho một video dọc **1080 × 1920, 30 fps** có phụ đề pill một dòng, tiếng động theo hành động và nhạc nền tự hạ khi có lời thoại. Bộ dựng Papercraft 7.0 dàn nhân vật, bối cảnh và đường máy theo lời kể.
 
-## Tạo video bằng prompt
+<p>
+  <img src="docs/readme/canh-nhan-vat.jpg" width="222" alt="Nhân vật mô hình giấy và bàn tay minh họa vấn đề khi tập gym">
+  <img src="docs/readme/canh-san-pham.jpg" width="222" alt="Cảnh hai mẫu bao tay X-Sport xuất hiện trên sân khấu giấy">
+  <img src="docs/readme/bia-chibi.jpg" width="222" alt="Bìa dọc Chibi với tiêu đề Chọn bao tay nào và ảnh sản phẩm X-Sport">
+</p>
 
-Dùng skill [papercraft-product-video](.agents/skills/papercraft-product-video/SKILL.md) trong repo. Voice nhận WAV, MP3 hoặc M4A. Ảnh sản phẩm nhận PNG, JPG/JPEG hoặc WEBP.
+*Minh họa từ dự án mẫu X-Sport. Hai hình đầu là khung dựng giấy, hình cuối là bìa Chibi.*
+
+## Tạo video trong Codex
+
+1. Mở checkout `papercraft-shorts` và gọi skill `$papercraft-product-video`.
+2. Điền đường dẫn voice và ảnh sản phẩm theo mẫu dưới đây. Voice nhận WAV, MP3, M4A. Ảnh nhận PNG, JPG/JPEG, WEBP.
+3. Mở thư mục kết quả do `deliver.py` in ra. Mỗi voice có một bản giao riêng.
 
 ```text
 $papercraft-product-video
@@ -12,48 +22,82 @@ $papercraft-product-video
 Voice: C:\DuLieu\SanPham\voice.wav
 Ảnh sản phẩm: C:\DuLieu\SanPham\san-pham.png
 Case MUA: auto
+Bàn giao: bìa
 ```
 
-Có thể đưa đường dẫn thư mục voice để dựng theo lô. Mỗi voice có bản giao riêng. Khi bỏ trống Case MUA, chủ đề được chọn theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Xem thêm [mẫu prompt](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
+Để dựng theo lô, điền đường dẫn thư mục voice. Mỗi tệp giữ một dự án riêng, chẳng hạn `ten-san-pham-01` và `ten-san-pham-02`. Case MUA `auto` chọn chủ đề theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Đặt `Bàn giao: SRT` nếu cần phụ đề rời. Xem [skill](.agents/skills/papercraft-product-video/SKILL.md) và [prompt mẫu](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
 
-## Vị trí lưu video
+## Bản giao và cấu trúc thư mục
 
-Tất cả bản giao mới mặc định nằm trong **`out/video-giay/` ở gốc repo**, dù voice và ảnh sản phẩm nằm ở đâu. Script đặt tên thư mục theo dự án và thêm hậu tố `-2`, `-3`, … khi trùng tên. Sau khi xuất, dùng đường dẫn do `deliver.py` in ra để mở video và ảnh bìa. Thư mục `out/` được Git bỏ qua.
+| Chế độ | Hai tệp trong bản giao |
+| --- | --- |
+| Bìa, mặc định | `video-giay.mp4` và `anh-bia.jpg`. Bìa dọc có vùng chữ an toàn theo khung 3:4. |
+| SRT | `video-giay.mp4` và `phu-de.srt`. SRT có nội dung và mốc hiện chữ theo timeline, MP4 vẫn có phụ đề pill. |
 
 ```text
-out/video-giay/
-└── ten-san-pham-voice-01/
-    ├── video-giay.mp4
-    ├── anh-bia.jpg
-    ├── xem-truoc/
-    └── kich-ban/
+papercraft-shorts/
+├── .agents/skills/papercraft-product-video/
+│   ├── SKILL.md
+│   └── references/
+├── assets/bia-mua/                     # Khung bìa theo chủ đề
+├── pipeline/                           # Nhận dạng voice và xử lý ảnh đầu vào
+├── papercraft/
+│   ├── examples/inputs/                # Voice, ảnh và timeline của dự án mẫu
+│   ├── films/
+│   │   └── ten-san-pham-01/
+│   │       ├── story.json              # Kịch bản dựng
+│   │       ├── film.json               # Cảnh đã biên dịch
+│   │       ├── product-cut.png
+│   │       └── frames/render-LUOT/     # Thư mục tạm trong lúc dựng
+│   ├── kit/                            # Bộ dựng 3D, âm nhạc và font
+│   └── scripts/
+└── projects/
+    └── ten-san-pham-01/
+        ├── voice.wav
+        ├── product.png
+        ├── timeline.json
+        └── outputs/
+            ├── video-giay.mp4
+            └── anh-bia.jpg             # Hoặc phu-de.srt
 ```
 
-## Cài đặt và chạy thủ công
+Bản đầu nằm trong `projects/<ten>/outputs/`. Lần xuất tiếp theo tạo `outputs-2/`, `outputs-3/` trong cùng dự án. Git bỏ qua dự án cục bộ, tệp tạm và bản giao. Thư mục `projects/` xuất hiện khi tạo dự án đầu tiên.
 
-Cần Python, FFmpeg trong PATH và Chrome hoặc Chromium. Clone repo rồi chạy các lệnh ở gốc `papercraft-shorts`.
+Skill xem thử cảnh trước khi dựng, biên dịch phụ đề, trộn tiếng động và nhạc theo voice, rồi kiểm tra MP4 và tệp đi kèm. Sau khi giao thành công, script dọn thư mục tạm của lượt dựng, gồm ảnh xem thử, ASS và MP4 trung gian. Voice, ảnh, timeline và kịch bản được giữ để chỉnh sửa. Lượt lỗi giữ tệp tạm để chẩn đoán.
+
+## Cài đặt trên Windows
+
+Cần Python, Chrome hoặc Chromium, và FFmpeg. Kiểm tra cả `ffmpeg` lẫn `ffprobe` có trong PATH trước khi dựng.
 
 ```powershell
 git clone https://github.com/NDLong1601/papercraft-shorts.git
 cd papercraft-shorts
-python -m pip install sherpa-onnx numpy playwright pillow
-python -m playwright install chromium
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install sherpa-onnx numpy playwright pillow
+.\.venv\Scripts\python.exe -m playwright install chromium
+ffmpeg -version
+ffprobe -version
 ```
 
-Tham khảo [quy trình dựng thủ công](papercraft/README.md) để chuẩn bị voice, dựng cảnh, thêm phụ đề và trộn âm thanh. Lệnh đóng gói mặc định nhận ba đường dẫn.
+Trong các lệnh dựng, dùng Python của môi trường ảo. Có thể kích hoạt môi trường bằng `.\.venv\Scripts\Activate.ps1`. Lệnh nhận dạng voice tải mô hình tiếng Việt ở lần đầu nếu máy chưa có.
+
+## Dựng thủ công và đóng gói
+
+Quy trình dựng gồm chuẩn bị voice và ảnh, tạo `timeline.json`, viết `story.json`, biên dịch `film.json`, xem thử rồi render. Với phim mới, dùng `--require-world` khi kiểm tra và render. Các lệnh theo từng bước có trong [hướng dẫn bộ dựng](papercraft/README.md).
+
+Ví dụ đóng gói sau khi đã ghép phụ đề, tiếng động và nhạc. Thay `TEN` và `render-LUOT` bằng tên dự án và tên thư mục tạm thực tế.
 
 ```powershell
-python -X utf8 papercraft/scripts/deliver.py "papercraft/films/TEN/film.json" "papercraft/films/TEN/frames/video-giay-nhac.mp4" "projects/TEN/timeline.json"
+python -X utf8 papercraft/scripts/deliver.py `
+  "papercraft/films/TEN/film.json" `
+  "papercraft/films/TEN/frames/render-LUOT/video-giay-nhac.mp4" `
+  "projects/TEN/timeline.json" `
+  --clean-render
 ```
 
-| Thư mục | Nội dung |
-| --- | --- |
-| `.agents/skills/papercraft-product-video/` | Skill, prompt mẫu và quy trình dựng |
-| `pipeline/` | Nhận dạng lời thoại, xử lý ảnh và công cụ tài nguyên dùng chung |
-| `projects/` | Bản làm việc chứa voice, ảnh nguồn và timeline |
-| `papercraft/films/` | Kịch bản cảnh, ảnh sản phẩm đã xử lý và bản render trung gian |
-| `papercraft/kit/` và `papercraft/scripts/` | Bộ dựng và các lệnh render, phụ đề, âm thanh, bìa, đóng gói |
-| `assets/bia-mua/` và `public/` | Khung bìa, tài nguyên Chibi và hiệu ứng âm thanh |
-| `out/video-giay/` | Video, bìa, ảnh xem trước và kịch bản giao theo từng voice |
+- Thêm `--theme noel`, `--theme sale-12.12` hoặc mã Case MUA khác khi xuất bìa. Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
+- Thêm `--srt` vào `deliver.py` hoặc `batch.py render` để xuất phụ đề rời thay cho bìa.
+- `--clean-render` chỉ áp dụng cho thư mục `frames/render-*` nằm cạnh `film.json`. Dùng một thư mục tạm riêng cho mỗi lần dựng.
+- Để chạy theo lô từ CLI, dùng `batch.py prep`, hoàn thiện `film.json` cho từng voice rồi chạy `batch.py render` với cùng tham số `--name`. Batch tự dọn thư mục tạm khi giao thành công và ghi log trong dự án.
 
 Nền tảng 3D dựa trên [xikhar/papercraft](https://github.com/xikhar/papercraft) theo giấy phép MIT.
