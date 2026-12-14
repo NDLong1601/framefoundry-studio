@@ -3,8 +3,9 @@
 Signs are props of type label, banner, cart and badge. Each one is sampled 10 times a second while it is visible:
 
 - covered: rays from the camera across the sign hit something nearer than the sign (another sign's post, a product,
-  furniture). Transparent pixels of cut-out images do not count. Reported when >= 5 % of the board is covered for
-  0.4 s or longer (one hidden digit is enough to misread a price).
+  furniture). Transparent pixels of cut-out images do not count. Reported when >= 5 % of the board is covered, or a
+  thin strip crosses the text (most of one inner column of a 54 x 5 ray grid), for 0.4 s or longer: one hidden digit
+  is enough to misread a price.
 - too small: the sign never reaches --min-height px tall in a 1080x1920 frame while it is visible (cart: --min-cart).
 
     python -B papercraft/scripts/sign_audit.py papercraft/films/<ten>/film.json [more film.json ...]
@@ -54,8 +55,11 @@ SAMPLE = """async ({duration, fps, signs, limit}) => {
         for (let n = node; n; n = n.parent) if (!n.visible) return false;
         return true;
     }
+    const COLS = 54, ROWS = 5;
+    // Another surface within 1 cm of the board face fights it for the same pixels (z-fighting): count it as covering.
+    const COPLANAR = 0.01;
     const report = {};
-    for (const id of roots.keys()) report[id] = {type: signs[id].type, seen: 0, maxHeight: 0, covered: 0, worst: 0, run: 0, longest: 0, by: {}};
+    for (const id of roots.keys()) report[id] = {type: signs[id].type, seen: 0, maxHeight: 0, covered: 0, clear: 0, worst: 0, run: 0, gap: 0, longest: 0, by: {}};
     p.restart(); p.step(0);
     const n = Math.ceil(duration * fps), pt = new Vector3();
     for (let i = 0; i < n; i++) {
@@ -66,7 +70,7 @@ SAMPLE = """async ({duration, fps, signs, limit}) => {
         p.scene.traverseVisible(o => { if (o.isMesh) solids.push(o); });
         for (const [id, root] of roots) {
             const r = report[id];
-            if (!shown(root)) { r.run = 0; continue; }
+            if (!shown(root)) { r.run = 0; r.gap = 0; continue; }
             const own = [];
             root.traverseVisible(o => { if (o.isMesh) own.push(o); });
             let x0 = 1, x1 = -1, y0 = 1, y1 = -1, front = false;
@@ -84,38 +88,54 @@ SAMPLE = """async ({duration, fps, signs, limit}) => {
             // Keep the board, drop the stick under it: the stick may sit behind a product on purpose.
             y0 = y1 - (y1 - y0) * signs[id].board;
             x0 = Math.max(x0, -1); x1 = Math.min(x1, 1); y0 = Math.max(y0, -1); y1 = Math.min(y1, 1);
-            if (!front || x1 <= x0 || y1 <= y0) { r.run = 0; continue; }
+            if (!front || x1 <= x0 || y1 <= y0) { r.run = 0; r.gap = 0; continue; }
             const height = (y1 - y0) / 2 * 1920;
-            if (height < 8) { r.run = 0; continue; }
+            if (height < 8) { r.run = 0; r.gap = 0; continue; }
             r.seen++;
             r.maxHeight = Math.max(r.maxHeight, height);
-            let total = 0, hidden = 0;
+            let total = 0, hidden = 0, slit = false;
             const blockers = {};
-            for (let gx = 0; gx < 9; gx++) for (let gy = 0; gy < 7; gy++) {
-                const ndc = new Vector2(x0 + (x1 - x0) * (gx + .5) / 9, y0 + (y1 - y0) * (gy + .5) / 7);
+            // 54 columns: a post or a tree trunk only a letter wide still falls on a column.
+            for (let gx = 0; gx < COLS; gx++) {
+                let seenRows = 0, hiddenRows = 0;
+                for (let gy = 0; gy < ROWS; gy++) {
+                const ndc = new Vector2(x0 + (x1 - x0) * (gx + .5) / COLS, y0 + (y1 - y0) * (gy + .5) / ROWS);
                 ray.setFromCamera(ndc, cam);
                 const mine = ray.intersectObjects(own, false).find(solid);
                 if (!mine) continue;
                 total++;
+                seenRows++;
                 const other = ray.intersectObjects(solids, false)
-                    .find(h => h.distance < mine.distance - 1e-3 && !own.includes(h.object) && solid(h));
+                    .find(h => h.distance < mine.distance + COPLANAR && !own.includes(h.object) && solid(h));
                 if (other) {
                     hidden++;
+                    hiddenRows++;
                     let o = other.object;
                     while (o.parent && !o.userData.filmPropId) o = o.parent;
                     const name = o.userData.filmPropId || other.object.name || other.object.parent?.name || 'scene';
                     blockers[name] = (blockers[name] || 0) + 1;
                 }
+                }
+                // A thin occluder crossing the text: most of one inner column is hidden.
+                if (gx >= 3 && gx < COLS - 3 && seenRows >= 3 && hiddenRows >= 0.7 * seenRows) slit = true;
             }
             const part = total ? hidden / total : 0;
+            if (window.__signTrace) window.__signTrace.push([id, +t.toFixed(2), +part.toFixed(3), Math.round(height), Object.keys(blockers).join('+')]);
+            // Wholly behind something (rising from or sinking behind a product, seen from the next station):
+            // nobody can misread it there.
+            if (part >= 0.95) { r.run = 0; r.gap = 0; continue; }
             r.worst = Math.max(r.worst, part);
-            if (window.__signTrace) window.__signTrace.push([id, +t.toFixed(2), +part.toFixed(3), Math.round(height)]);
-            if (part >= limit) {
+            if (part < limit && !slit) r.clear++;
+            if (slit) r.slit = true;
+            if (part >= limit || slit) {
                 r.covered++;
-                r.run++;
+                // A clear sample between two covered ones is flicker, not a clear view: the run goes on.
+                r.run += r.gap + 1;
+                r.gap = 0;
                 if (r.run > r.longest) { r.longest = r.run; r.at = t - (r.run - 1) / fps; }
                 for (const [k, v] of Object.entries(blockers)) r.by[k] = (r.by[k] || 0) + v;
-            } else r.run = 0;
+            } else if (r.run && !r.gap) r.gap = 1;
+            else { r.run = 0; r.gap = 0; }
         }
     }
     return report;
@@ -143,11 +163,15 @@ def check(report, fps, min_height, min_cart):
         if not r['seen']:
             continue
         floor = min_cart if r['type'] == 'cart' else min_height
+        if not r['clear']:
+            problems.append(f'{sign} ({r["type"]}) is never clearly visible')
+            continue
         if r['maxHeight'] < floor:
             problems.append(f'{sign} ({r["type"]}) at most {r["maxHeight"]:.0f} px tall, needs {floor} px')
         if r['longest'] / fps >= 0.4:
             by = ', '.join(sorted(r['by'], key=r['by'].get, reverse=True)[:3])
-            problems.append(f'{sign} ({r["type"]}) {r["worst"]:.0%} covered for {r["longest"] / fps:.1f} s '
+            how = f'{r["worst"]:.0%} covered' + (', a strip through the text' if r.get('slit') else '')
+            problems.append(f'{sign} ({r["type"]}) {how} for {r["longest"] / fps:.1f} s '
                             f'from {r["at"]:.1f} s by {by}')
     return problems
 
