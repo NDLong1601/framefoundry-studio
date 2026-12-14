@@ -48,7 +48,7 @@ Dùng cùng `--name` và `--start` ở bước 1 và 9. `batch.py` dừng nếu 
 - **Hook 0–1,5 s**: cảnh đầu là cận cảnh (`dist` ≤ 18) có sản phẩm, hoặc một `banner` chữ lớn mang cụm nhấn của `cover.title` (xem biển `hook` trong phim mẫu). `validate_film` cảnh báo `hook` khi thiếu.
 - **Cỡ chủ thể**: mặt người nói, tay cầm hoặc sản phẩm cao 35–65% khung. Khung 9:16 chỉ rộng khoảng `0,34 × dist`.
 - **Nhịp**: mỗi cảnh 1,5–4 s. Không loại cảnh nào (toàn cảnh bản đồ, cận mặt, bục sản phẩm) chiếm quá 30% thời lượng. Cắt bớt quãng đi không có diễn biến.
-- **Biển chữ** (`label`, `banner`, `badge`, `cart`): tối đa 3–4 biển mỗi phim. Biển cao tối thiểu 90 px, thẻ giỏ 110 px trên khung 1080×1920. Không bị che từ 5% trở lên quá 0,4 s. Đặt biển giá trước sản phẩm (`dz` lớn hơn) hoặc cao hơn đỉnh sản phẩm. Đặt thẻ `cart` trước mép bục và trên dải phụ đề. `film.js` giữ thẻ tối thiểu `w` 5,4, `h` 1,7.
+- **Biển chữ** (`label`, `banner`, `badge`, `cart`): tối đa 3–4 biển mỗi phim. Biển cao tối thiểu 90 px, thẻ giỏ 110 px trên khung 1080×1920. Không bị che từ 5% trở lên quá 0,4 s. Hai biển chồng nhau trên cùng trục thì biển dưới đặt trước chân biển trên ít nhất 0,5 theo `dz`. Đặt thẻ `cart` trước mép bục và trên dải phụ đề. `film.js` giữ thẻ tối thiểu `w` 5,4, `h` 1,7.
 - **Phụ đề**: pill một dòng, tâm ở `y = 0,76` (1412–1506 px). Không đặt mặt, sản phẩm hay giỏ hàng trong dải này.
 - **Chính sách**: không dùng chữ thập đỏ hay biểu tượng y tế. Áo `coat` chỉ có chữ thập khi `role: "doctor"`. Không ghi giá cố định trên biển. Không hứa công dụng chữa bệnh, chỉ kể trải nghiệm thật.
 - **Âm thanh**: chỉ thêm tiếng động khi thấy nguồn phát. Không thêm tiếng vút ở mỗi điểm cắt hay tiếng tiền ở giỏ hàng. Dùng `muteFoley: true` ở cảnh thừa tiếng.
