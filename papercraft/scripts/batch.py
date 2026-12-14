@@ -1,15 +1,25 @@
 #!/usr/bin/env python3
 """A batch of paper videos for one product: one product image + several voice files -> one video per voice.
 
-Input folder (e.g. C:\\Users\\PC\\Downloads\\<ngay>\\<san-pham>\\): 1 product image (.png/.webp/.jpg) and N voices
-(.wav/.mp3/.m4a, any names). Each voice becomes item <ten>-01, <ten>-02 ... in the order of its file name.
+Input: one voice file or a folder of N voices (.wav/.mp3/.m4a, any names), and a product image (.png/.webp/.jpg) given
+with --image or found next to the voices. Voices are taken in file-name order and become projects <ten>-NN, numbered
+from --start (default 1). A single voice is a batch of one.
 
-  # 1. prepare every item: voice -> projects/<ten>-NN/voice.wav + timeline.json, film folder with index.html
-  python papercraft/scripts/batch.py prep <thu-muc-dau-vao> --name <ten>
-  # 2. render each item with a film.json into projects/<ten>-NN>/outputs/
-  python papercraft/scripts/batch.py render <thu-muc-dau-vao> --name <ten> [--fast] [--fps 30] [--theme auto] [--srt]
+  # 1. prepare: voice -> projects/<ten>-NN/voice.wav (original quality) + timeline.json + source.json + product.png,
+  #    papercraft/films/<ten>-NN/index.html + product-cut.png (background removed with rembg when needed)
+  python papercraft/scripts/batch.py prep <voice-hoac-thu-muc> --name <ten> [--image <anh>] [--start 1]
+  # 2. write papercraft/films/<ten>-NN/story.json, compile film.json with story.py (see SKILL.md), then render all:
+  python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <ten> [--start 1] [--full] [--theme auto] [--srt]
+
+Render follows the same 7.0 chain as a single film: validate_film.py --require-world --timeline, fast.py with
+--no-paper-audio and burned pill subtitles, sfx.py (natural foley), music.py (music bed + -14 LUFS), deliver.py.
+
+Each project remembers the voice it was made from (projects/<ten>-NN/source.json: file name, size, SHA-256).
+prep and render stop when the input folder no longer matches, for example after a voice was added in the middle,
+so a video can never be rendered with another voice's timeline or film.
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -19,33 +29,88 @@ import time
 from pathlib import Path
 from tempfile import mkdtemp
 
+from PIL import Image
+
 from delivery_paths import PROJECTS_ROOT
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-REPO = os.path.dirname(os.path.dirname(HERE))
-PC = os.path.join(REPO, 'papercraft')
+HERE = Path(__file__).resolve().parent
+PC = HERE.parent
+REPO = PC.parent
 AUDIO = ('.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac')
-if not shutil.which('nvidia-smi'):
-    os.environ.setdefault('PLAYWRIGHT_BROWSERS_PATH', '/opt/pw-browsers')
-    os.environ.setdefault('PAPERCRAFT_SWIFTSHADER', '1')
 IMAGE = ('.png', '.webp', '.jpg', '.jpeg')
 
 
-def items(src, name):
-    voices = sorted(f for f in os.listdir(src) if f.lower().endswith(AUDIO))
+def items(src, name, start):
+    src = Path(src)
+    if src.is_file():
+        voices = [src] if src.suffix.lower() in AUDIO else []
+    else:
+        voices = sorted(f for f in src.iterdir() if f.suffix.lower() in AUDIO)
     if not voices:
         sys.exit(f'batch: no voice file in {src}')
-    return [(f'{name}-{i:02d}', os.path.join(src, v), os.path.splitext(v)[0]) for i, v in enumerate(voices, 1)]
+    return [(f'{name}-{i:02d}', v) for i, v in enumerate(voices, start)]
 
 
-def product(src):
-    imgs = sorted(f for f in os.listdir(src) if f.lower().endswith(IMAGE))
+def product(src, image=None):
+    where = Path(image) if image else (Path(src).parent if Path(src).is_file() else Path(src))
+    if where.is_file():
+        return where
+    imgs = sorted(f for f in where.iterdir() if f.suffix.lower() in IMAGE) if where.is_dir() else []
     if not imgs:
-        sys.exit(f'batch: no product image in {src}')
-    return os.path.join(src, imgs[0])
+        sys.exit(f'batch: no product image in {where} (pass --image)')
+    return imgs[0]
+
+
+def cutout(pj, fd):
+    """projects/<key>/product.png -> papercraft/films/<key>/product-cut.png (rembg only when the image has no alpha)."""
+    if (fd / 'product-cut.png').exists():
+        return
+    sys.path.insert(0, str(REPO / 'pipeline'))
+    try:
+        from prepare_product import process_project
+        cut, _ = process_project(pj)
+    except ImportError as e:
+        print(f'{pj.name}: cannot remove the background ({e}); pip install rembg, or put a clean '
+              f'transparent PNG at {fd / "product-cut.png"}', file=sys.stderr)
+        return
+    shutil.copy(cut, fd / 'product-cut.png')
+
+
+def fingerprint(voice):
+    digest = hashlib.sha256()
+    with open(voice, 'rb') as f:
+        for block in iter(lambda: f.read(1 << 20), b''):
+            digest.update(block)
+    return {'voice': voice.name, 'bytes': voice.stat().st_size, 'sha256': digest.hexdigest()}
+
+
+def seconds(path):
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path],
+                           capture_output=True, text=True, check=True)
+    return float(probe.stdout)
+
+
+def check_source(project, voice):
+    """Return why this project does not belong to the voice, or None when it matches."""
+    record = project / 'source.json'
+    timeline = project / 'timeline.json'
+    if not record.is_file():
+        if not timeline.exists():
+            return None
+        # Made before source.json existed: accept it only when the voice length matches the timeline.
+        expected = float(json.loads(timeline.read_text(encoding='utf-8-sig')).get('duration', 0))
+        if abs(seconds(voice) - expected) > 0.3:
+            return f'timeline lasts {expected:.2f} s but {voice.name} lasts {seconds(voice):.2f} s'
+        return None
+    stored = json.loads(record.read_text(encoding='utf-8'))
+    current = fingerprint(voice)
+    if stored.get('sha256') != current['sha256']:
+        return f'was made from {stored.get("voice")}, the folder now gives {voice.name}'
+    return None
 
 
 def run(cmd, log, *, show_output=False):
+    cmd = [str(c) for c in cmd]
     log.write('$ ' + ' '.join(cmd) + '\n')
     log.flush()
     result = subprocess.run(
@@ -61,78 +126,70 @@ def run(cmd, log, *, show_output=False):
 
 
 def prep(a):
-    img = product(a.src)
-    for key, voice, stem in items(a.src, a.name):
+    img = product(a.src, a.image)
+    plan = items(a.src, a.name, a.start)
+    clashes = [(key, why) for key, voice in plan if (why := check_source(PROJECTS_ROOT / key, voice))]
+    if clashes:
+        for key, why in clashes:
+            print(f'{key}: {why}', file=sys.stderr)
+        sys.exit('batch: the voices no longer match these projects. Use another --name or --start, '
+                 'or move the old projects away first.')
+    for key, voice in plan:
         pj = PROJECTS_ROOT / key
-        os.makedirs(pj, exist_ok=True)
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', voice, '-ac', '1', '-ar', '16000', os.path.join(pj, 'voice.wav')], check=True)
-        shutil.copy(img, os.path.join(pj, 'product' + os.path.splitext(img)[1].lower()))
-        fd = os.path.join(PC, 'films', key)
-        os.makedirs(fd, exist_ok=True)
-        html = open(os.path.join(PC, 'films', 'awsooyor', 'index.html'), encoding='utf-8').read().replace('awsooyor', key)
-        open(os.path.join(fd, 'index.html'), 'w', encoding='utf-8').write(html)
-        if not os.path.exists(os.path.join(pj, 'timeline.json')):
-            subprocess.run([sys.executable, os.path.join(REPO, 'pipeline', 'transcribe.py'), pj], check=True, cwd=REPO)
-        T = json.load(open(os.path.join(pj, 'timeline.json'), encoding='utf-8'))
+        pj.mkdir(parents=True, exist_ok=True)
+        # Keep the original sample rate and channels; transcribe.py makes its own 16 kHz copy for recognition.
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', voice, '-map', '0:a:0', '-c:a', 'pcm_s16le',
+                        pj / 'voice.wav'], check=True)
+        with Image.open(img) as im:
+            im.convert('RGBA').save(pj / 'product.png')
+        (pj / 'source.json').write_text(json.dumps(fingerprint(voice), ensure_ascii=False, indent=1), encoding='utf-8')
+        fd = PC / 'films' / key
+        fd.mkdir(parents=True, exist_ok=True)
+        shutil.copy(PC / 'kit' / 'film-page.html', fd / 'index.html')
+        cutout(pj, fd)
+        if not (pj / 'timeline.json').exists():
+            subprocess.run([sys.executable, REPO / 'pipeline' / 'transcribe.py', pj], check=True, cwd=REPO)
+        T = json.loads((pj / 'timeline.json').read_text(encoding='utf-8-sig'))
         dur = T.get('duration') or (T['words'][-1]['e'] if T.get('words') else 0)
-        print(f'{key}: {stem} ({dur:.1f} s) -> projects/{key}/timeline.json, papercraft/films/{key}/ (film.json: {"có" if os.path.exists(os.path.join(fd, "film.json")) else "chưa có"})')
+        has_film = 'có' if (fd / 'film.json').exists() else 'chưa có'
+        print(f'{key}: {voice.name} ({dur:.1f} s) -> projects/{key}/timeline.json, papercraft/films/{key}/ (film.json: {has_film})')
 
 
 def render(a):
-    out_root = Path(a.out).resolve() if a.out else None
-    its = items(a.src, a.name)
-    cut = next((p for k, _, _ in its for p in [os.path.join(PC, 'films', k, 'product-cut.png')] if os.path.exists(p)), None)
-    done, t_all = 0, time.time()
-    for key, _, stem in its:
-        fd, pj = os.path.join(PC, 'films', key), PROJECTS_ROOT / key
-        dst = out_root / stem if out_root else None
-        if dst and (dst / 'video-giay.mp4').is_file():
-            print(f'{key}: đã có, bỏ qua')
+    plan = items(a.src, a.name, a.start)
+    cut = next((p for key, _ in plan if (p := PC / 'films' / key / 'product-cut.png').exists()), None)
+    done, failed, t_all = 0, [], time.time()
+    for key, voice in plan:
+        fd, pj = PC / 'films' / key, PROJECTS_ROOT / key
+        film_json, wav, tl = fd / 'film.json', pj / 'voice.wav', pj / 'timeline.json'
+        why = check_source(pj, voice) or (None if tl.exists() else 'no timeline.json, run prep first')
+        if why:
+            print(f'{key}: LỖI {why}')
+            failed.append(key)
             continue
-        film_json = os.path.join(fd, 'film.json')
-        if not os.path.exists(film_json):
+        if not film_json.exists():
             print(f'{key}: chưa có film.json, bỏ qua')
             continue
-        if cut and not os.path.exists(os.path.join(fd, 'product-cut.png')):
-            shutil.copy(cut, os.path.join(fd, 'product-cut.png'))
-        renders = Path(fd) / 'frames'
+        if cut and not (fd / 'product-cut.png').exists():
+            shutil.copy(cut, fd / 'product-cut.png')
+        renders = fd / 'frames'
         renders.mkdir(exist_ok=True)
-        tmp = mkdtemp(prefix='render-', dir=renders)
-        film, wav, tl = os.path.join(tmp, 'film.mp4'), os.path.join(pj, 'voice.wav'), os.path.join(pj, 'timeline.json')
+        tmp = Path(mkdtemp(prefix='render-', dir=renders))
+        log_path = pj / 'batch.log'
         t0 = time.time()
-        log_path = out_root / 'batch-log.txt' if out_root else pj / 'batch.log'
-        log_path.parent.mkdir(parents=True, exist_ok=True)
         print(f'{key}: render ...', flush=True)
         try:
             with log_path.open('a', encoding='utf-8') as log:
-                run([sys.executable, os.path.join(HERE, 'validate_film.py'), film_json], log)
-                if a.fast:
-                    run([sys.executable, os.path.join(HERE, 'fast.py'), fd, wav, film, '--fps', str(a.fps)], log)
-                else:
-                    dur = json.load(open(film_json, encoding='utf-8'))['duration']
-                    env_cmd = [
-                        sys.executable, '-I', os.path.join(HERE, 'capture.py'), PC,
-                        '--page', f'films/{key}/index.html', '--out', tmp,
-                        '--size', 'reel', f'film:timeline={dur},30', '--audio', '--music-wav', wav,
-                    ]
-                    run(env_cmd, log)
-                ass = os.path.join(tmp, 'sub.ass')
-                run([sys.executable, os.path.join(HERE, 'subtitles.py'), tl, ass, '--film', film_json], log)
-                # Use relative forward-slash paths inside FFmpeg ass filter so Windows drive colons (C:\) never break parsing
-                rel_ass = os.path.relpath(ass, REPO).replace('\\', '/')
-                rel_fonts = os.path.relpath(os.path.join(PC, 'kit', 'fonts'), REPO).replace('\\', '/')
-                run([
-                    'ffmpeg', '-v', 'error', '-y', '-i', film,
-                    '-vf', f'ass={rel_ass}:fontsdir={rel_fonts}',
-                    '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-c:a', 'copy',
-                    os.path.join(tmp, 'co-phu-de.mp4'),
-                ], log)
-                run([sys.executable, os.path.join(HERE, 'sfx.py'), film_json, os.path.join(tmp, 'co-phu-de.mp4'), os.path.join(tmp, 'sfx.mp4')], log)
-                run([sys.executable, os.path.join(HERE, 'music.py'), os.path.join(tmp, 'sfx.mp4'), os.path.join(tmp, 'nhac.mp4')], log)
-                cmd = [sys.executable, '-X', 'utf8', os.path.join(HERE, 'deliver.py'), film_json, os.path.join(tmp, 'nhac.mp4'), tl]
-                if dst:
-                    cmd.append(str(dst))
-                cmd.append('--clean-render')
+                run([sys.executable, HERE / 'validate_film.py', film_json, '--timeline', tl, '--require-world'], log)
+                fast = [sys.executable, HERE / 'fast.py', fd, wav, tmp / 'film.mp4', '--fps', a.fps,
+                        '--no-paper-audio', '--subtitles', tl]
+                if a.full:
+                    fast += ['--size', '1080x1920']
+                run(fast, log)
+                run([sys.executable, HERE / 'sfx.py', film_json, tmp / 'film.mp4', tmp / 'sfx.mp4'], log)
+                run([sys.executable, HERE / 'music.py', tmp / 'sfx.mp4', tmp / 'video-giay-nhac.mp4'], log)
+                cmd = [sys.executable, '-X', 'utf8', HERE / 'deliver.py', film_json, tmp / 'video-giay-nhac.mp4', tl,
+                       '--clean-render']
                 if a.theme:
                     cmd += ['--theme', a.theme]
                 if a.srt:
@@ -141,20 +198,25 @@ def render(a):
                     cmd += ['--date', a.date]
                 run(cmd, log, show_output=True)
         except RuntimeError as e:
-            print(f'{key}: LỖI {e} (xem {log_path})')
+            print(f'{key}: LỖI {e} (xem {log_path}, tệp tạm giữ ở {tmp})')
+            failed.append(key)
             continue
         done += 1
         print(f'{key}: xong {time.time() - t0:.0f} s', flush=True)
-    print(f'batch: {done} video trong {(time.time() - t_all) / 60:.1f} phút -> {out_root or PROJECTS_ROOT}')
+    print(f'batch: {done} video trong {(time.time() - t_all) / 60:.1f} phút -> {PROJECTS_ROOT}')
+    if failed:
+        sys.exit(f'batch: lỗi ở {", ".join(failed)}')
 
 
-ap = argparse.ArgumentParser()
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument('step', choices=['prep', 'render'])
-ap.add_argument('src')
+ap.add_argument('src', help='one voice file or a folder of voices')
+ap.add_argument('--image', help='product image file or folder (default: next to the voices)')
 ap.add_argument('--name', required=True)
-ap.add_argument('--out')
-ap.add_argument('--fast', action='store_true')
+ap.add_argument('--start', type=int, default=1, help='number of the first voice, e.g. 21 to continue after -20')
+ap.add_argument('--full', action='store_true', help='render natively at 1080x1920 even without a GPU (slow on CPU)')
 ap.add_argument('--fps', type=int, default=30)
+ap.add_argument('--fast', action='store_true', help=argparse.SUPPRESS)  # old flag: render is always fast.py now
 ap.add_argument('--theme')
 ap.add_argument('--srt', action='store_true', help='deliver plain-text subtitles instead of a cover')
 ap.add_argument('--date')

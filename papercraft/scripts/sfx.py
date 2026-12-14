@@ -1,12 +1,14 @@
 """film.json -> a cinematic sound-effect track for a 3D paper film, mixed under the film's own audio (voice + paper foley).
 
-    python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json film.mp4 out.mp4 [--sfx public/sfx] [--gain 0.5]
+    python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json film.mp4 out.mp4 [--sfx assets/sfx] [--gain 0.5]
+
+The audio stays lossless (ALAC); music.py encodes AAC once at the end.
 
 For cinematic films, natural foley follows physical contact and visible events.
 Use --design legacy for the original library mappings (Diorama V2):
 - Maps all new 3D mechanical constructions (pedestal, gateBox, barbell, pullupBar, callusHand, scourPad, scrubBrush,
   cushionStack, stretchRig, crossOut, banner), curtain wipes, star bursts, and puppet acts (recoil/shock/shy/cheer)
-  using the full sound library in public/sfx/*.wav.
+  using the full sound library in assets/sfx/*.wav.
 """
 import argparse
 import json
@@ -59,7 +61,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('film')
 ap.add_argument('video')
 ap.add_argument('out')
-ap.add_argument('--sfx', default='public/sfx')
+ap.add_argument('--sfx', default=os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), 'assets', 'sfx'))
 ap.add_argument('--gain', type=float, default=0.5)
 ap.add_argument('--design', choices=['natural', 'legacy'], help='cinematic films default to natural')
 a = ap.parse_args()
@@ -144,7 +146,7 @@ flt.append('[0:a][fx]amix=inputs=2:normalize=0:duration=first,alimiter=limit=0.9
 cmd = [
     'ffmpeg', '-v', 'error', '-y', '-i', a.video, *ins,
     '-filter_complex', ';'.join(flt), '-map', '0:v', '-map', '[aout]',
-    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', a.out,
+    '-c:v', 'copy', '-c:a', 'alac', '-movflags', '+faststart', a.out,
 ]
 subprocess.run(cmd, check=True)
 print(f'{len(clean_hits)} sound effects -> {a.out}')
