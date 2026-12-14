@@ -402,8 +402,9 @@ if (FILM.props.some(p => ['adventBox', 'treeCharm', 'stool'].includes(p.type))) 
 }
 
 if (FILM.pieces) {
-  const { makePieces } = await import(new URL(FILM.pieces, document.baseURI));
-  Object.assign(PIECE, makePieces(P2, C));
+  const { makePieces, makeNodes } = await import(new URL(FILM.pieces, document.baseURI));
+  if (makePieces) Object.assign(PIECE, makePieces(P2, C));
+  if (makeNodes) Object.assign(NODE_BUILDERS, makeNodes(H));
 }
 
 // ---- 5. place props & build 3D enclosed stage architecture ----------------------------------------------------------
