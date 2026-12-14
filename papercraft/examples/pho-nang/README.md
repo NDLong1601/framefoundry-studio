@@ -77,8 +77,8 @@ Các hoạt động như trao hàng ở chợ, nhận hộp ở hiệu thuốc v
 ## Dựng bản xem thử
 
 ```powershell
-python -B papercraft/scripts/test_world.py -v
-python papercraft/scripts/world_demos.py --all-places
+python -B papercraft/tests/test_world.py -v
+python papercraft/demos/world_demos.py --all-places
 $out = Join-Path $PWD 'out/world-18/full/bien-he'
 python -I papercraft/scripts/capture.py papercraft --page films/world-review-bien-he/index.html --out $out --size 1080x1920 demo:timeline=12,30 --verify-frames 4
 ```
@@ -96,7 +96,7 @@ Chạy trong thư mục gốc của repo bằng môi trường Python dùng đ�
 ```powershell
 $env:PYTHONUTF8 = '1'
 $out = Join-Path $PWD 'out/pho-nang/preview'
-python -B papercraft/scripts/test_world.py -v
+python -B papercraft/tests/test_world.py -v
 python -I papercraft/scripts/capture.py papercraft --page examples/pho-nang/index.html --out $out --size 1080x1920 pho-nang:timeline=18,30 --verify-frames 8
 ```
 

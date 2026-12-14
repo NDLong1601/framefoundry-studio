@@ -1,0 +1,1105 @@
+{
+  "title": "Cà phê sáng cùng ECOTECH",
+  "world": {
+    "kind": "pho-thi",
+    "sites": [
+      "kitchen",
+      "office",
+      "home"
+    ],
+    "seed": 1754124062,
+    "time": "day",
+    "weather": "clear",
+    "life": "quiet",
+    "layout": "districts",
+    "style": "heritage",
+    "linkRooms": false
+  },
+  "stations": {
+    "plaza": {
+      "x": 0,
+      "z": 6
+    },
+    "street": {
+      "x": 0,
+      "z": 18
+    },
+    "kitchen": {
+      "x": -24.0,
+      "z": -6.0,
+      "y": 0,
+      "yaw": 0.64
+    },
+    "office": {
+      "x": 0.0,
+      "z": -16.0,
+      "y": 0,
+      "yaw": 0
+    },
+    "home": {
+      "x": 24.0,
+      "z": -6.0,
+      "y": 0,
+      "yaw": -0.64
+    }
+  },
+  "pieces": "pieces.js",
+  "timeline": "timeline.json",
+  "cinematic": true,
+  "inertia": true,
+  "advancedMotion": true,
+  "soundDesign": "natural",
+  "product": {
+    "image": "product-cut.png"
+  },
+  "atmosphere": {
+    "moteCount": 18
+  },
+  "props": [
+    {
+      "id": "prep",
+      "type": "boy",
+      "at": "kitchen",
+      "dx": -1.34,
+      "dz": -0.38,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "profile": "khoa",
+      "temperament": "measured",
+      "color": "#d78359",
+      "talk": false,
+      "yaw": 0.36
+    },
+    {
+      "id": "stow",
+      "type": "boy",
+      "at": "kitchen",
+      "dx": 1.95,
+      "dz": 0.23,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "profile": "khoa",
+      "temperament": "measured",
+      "color": "#d78359",
+      "talk": false,
+      "yaw": -0.38
+    },
+    {
+      "id": "wake",
+      "type": "boy",
+      "at": "kitchen",
+      "dx": -1.48,
+      "dz": -0.47,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "profile": "khoa",
+      "temperament": "measured",
+      "color": "#d78359",
+      "talk": false,
+      "yaw": 0.34,
+      "mood": "curious"
+    },
+    {
+      "id": "recipe",
+      "type": "boy",
+      "at": "kitchen",
+      "dx": -1.47,
+      "dz": -0.42,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "profile": "khoa",
+      "temperament": "measured",
+      "color": "#d78359",
+      "talk": false,
+      "yaw": 0.3
+    },
+    {
+      "id": "commute",
+      "type": "boy",
+      "at": "office",
+      "dx": -0.36,
+      "dz": -0.58,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "profile": "khoa",
+      "temperament": "measured",
+      "color": "#d78359",
+      "talk": false,
+      "yaw": 0.22,
+      "mood": "happy"
+    },
+    {
+      "id": "kitchen-counter",
+      "type": "coffeeCounter",
+      "at": "kitchen",
+      "dx": 0,
+      "dz": 0.83,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "width": 4.65
+    },
+    {
+      "id": "fridge",
+      "type": "coffeeFridge",
+      "at": "kitchen",
+      "dx": -0.65,
+      "dz": 0.22,
+      "dy": 0,
+      "standing": true,
+      "sway": 0
+    },
+    {
+      "id": "first",
+      "type": "coffeeBrew",
+      "at": "kitchen",
+      "dx": 0.54,
+      "dz": 0.94,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0,
+      "mode": "first"
+    },
+    {
+      "id": "wake-cup",
+      "type": "coffeeBrew",
+      "at": "kitchen",
+      "dx": 0.54,
+      "dz": 0.94,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0,
+      "mode": "morning"
+    },
+    {
+      "id": "ice",
+      "type": "coffeeBrew",
+      "at": "kitchen",
+      "dx": 0.54,
+      "dz": 0.94,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0,
+      "mode": "ice"
+    },
+    {
+      "id": "hot",
+      "type": "coffeeBrew",
+      "at": "kitchen",
+      "dx": 0.54,
+      "dz": 0.94,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0,
+      "mode": "hot"
+    },
+    {
+      "id": "diagram",
+      "type": "coffeeInsulation",
+      "at": "kitchen",
+      "dx": 0,
+      "dz": 0.87,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0
+    },
+    {
+      "id": "office-desk",
+      "type": "coffeeCounter",
+      "at": "office",
+      "dx": 0,
+      "dz": 1.03,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "office": true
+    },
+    {
+      "id": "office-cup",
+      "type": "coffeeBrew",
+      "at": "office",
+      "dx": 0.72,
+      "dz": 1.02,
+      "dy": 2.24,
+      "standing": true,
+      "sway": 0,
+      "mode": "office"
+    },
+    {
+      "id": "podium",
+      "type": "pedestal",
+      "at": "home",
+      "dx": 0.08,
+      "dz": 1.12,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "baseColor": "#386d6d",
+      "midColor": "#b77048",
+      "gold": "#f0c884",
+      "halo": false
+    },
+    {
+      "id": "hero",
+      "type": "product",
+      "at": "home",
+      "dx": 0.1,
+      "dz": 1.37,
+      "dy": 1.72,
+      "standing": true,
+      "sway": 0,
+      "height": 4.25,
+      "tooth": 0.13,
+      "rim": 0.075
+    },
+    {
+      "id": "capacity",
+      "type": "banner",
+      "at": "home",
+      "dx": 0,
+      "dz": -0.28,
+      "dy": 6.05,
+      "standing": true,
+      "sway": 0,
+      "text": "260 ml",
+      "stick": false,
+      "w": 3.6,
+      "high": 1.05,
+      "color": "#3f7576"
+    },
+    {
+      "id": "warm",
+      "type": "banner",
+      "at": "home",
+      "dx": 0,
+      "dz": -0.28,
+      "dy": 6.03,
+      "standing": true,
+      "sway": 0,
+      "text": "NÓNG TỚI 3 GIỜ",
+      "stick": false,
+      "w": 4.65,
+      "high": 1.05,
+      "color": "#ad543d",
+      "scale": 0.82
+    },
+    {
+      "id": "cold",
+      "type": "banner",
+      "at": "home",
+      "dx": 0,
+      "dz": -0.28,
+      "dy": 6.03,
+      "standing": true,
+      "sway": 0,
+      "text": "LẠNH TỚI 5 GIỜ",
+      "stick": false,
+      "w": 4.65,
+      "high": 1.05,
+      "color": "#3f7576",
+      "scale": 0.82
+    },
+    {
+      "id": "cart",
+      "type": "cart",
+      "at": "home",
+      "dx": -0.7,
+      "dz": 2.9,
+      "dy": 1.5,
+      "standing": true,
+      "sway": 0,
+      "text": "GIỎ HÀNG",
+      "stick": false,
+      "pointer": "downLeft",
+      "scale": 0.47
+    },
+    {
+      "id": "cta-counter",
+      "type": "coffeeCounter",
+      "at": "kitchen",
+      "dx": 0,
+      "dz": 0.83,
+      "dy": 0,
+      "standing": true,
+      "sway": 0,
+      "width": 4.65
+    },
+    {
+      "id": "cta-cup",
+      "type": "product",
+      "at": "kitchen",
+      "dx": 0.49,
+      "dz": 0.96,
+      "dy": 2.23,
+      "standing": true,
+      "sway": 0,
+      "height": 1.42,
+      "tooth": 0.18
+    },
+    {
+      "id": "hook",
+      "type": "banner",
+      "at": "kitchen",
+      "dx": -0.4,
+      "dz": -1.3,
+      "dy": 5.5,
+      "standing": true,
+      "sway": 0,
+      "text": "SAO VẪN CHƯA LẠNH?",
+      "stick": false,
+      "w": 4.4,
+      "high": 1.05,
+      "color": "#ad543d",
+      "scale": 0.66
+    }
+  ],
+  "cover": {
+    "theme": "auto",
+    "title": "Cà phê để tủ lạnh\nSao vẫn chưa lạnh?",
+    "sub": "Cốc giữ nhiệt ECOTECH",
+    "style": "chibi",
+    "bg_t": 12.2
+  },
+  "duration": 28.99,
+  "acting": true,
+  "shots": [
+    {
+      "id": "pour",
+      "start": 0,
+      "at": "kitchen",
+      "cast": [
+        "prep"
+      ],
+      "items": [
+        "kitchen-counter",
+        "first",
+        "hook"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 17.5,
+          "pitch": 17,
+          "azim": -0.21,
+          "target": [
+            -0.48,
+            3.0,
+            0.57
+          ]
+        },
+        {
+          "t": 1.76,
+          "dist": 15.9,
+          "pitch": 17,
+          "azim": -0.08,
+          "target": [
+            -0.43,
+            3.02,
+            0.6
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "warmGolden",
+      "end": 1.76
+    },
+    {
+      "id": "fridge-night",
+      "start": 1.76,
+      "at": "kitchen",
+      "cast": [
+        "stow"
+      ],
+      "items": [
+        "fridge"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 24,
+          "pitch": 14,
+          "azim": 0.25,
+          "target": [
+            0.03,
+            2.5,
+            0.11
+          ]
+        },
+        {
+          "t": 2.8,
+          "dist": 20.7,
+          "pitch": 11,
+          "azim": 0.13,
+          "target": [
+            -0.16,
+            2.59,
+            0.14
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "cozyNight",
+      "end": 4.56
+    },
+    {
+      "id": "fridge-dawn",
+      "start": 4.56,
+      "at": "kitchen",
+      "cast": [
+        "stow"
+      ],
+      "items": [
+        "fridge"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.1,
+          "pitch": 13,
+          "azim": 0.28,
+          "target": [
+            -0.07,
+            2.89,
+            0.3
+          ]
+        },
+        {
+          "t": 0.54,
+          "dist": 16.7,
+          "pitch": 14,
+          "azim": 0.33,
+          "target": [
+            -0.3,
+            2.97,
+            0.47
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "dayBright",
+      "end": 5.1
+    },
+    {
+      "id": "open-lid",
+      "start": 5.1,
+      "at": "kitchen",
+      "cast": [
+        "wake"
+      ],
+      "items": [
+        "kitchen-counter",
+        "wake-cup"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 15.5,
+          "pitch": 19,
+          "azim": -0.04,
+          "target": [
+            -0.34,
+            3.04,
+            0.47
+          ]
+        },
+        {
+          "t": 1.38,
+          "dist": 14.1,
+          "pitch": 16,
+          "azim": 0.08,
+          "target": [
+            -0.38,
+            3.1,
+            0.49
+          ]
+        },
+        {
+          "t": 3.42,
+          "dist": 14.5,
+          "pitch": 14,
+          "azim": 0.15,
+          "target": [
+            -0.54,
+            3.17,
+            0.49
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "dayBright",
+      "end": 8.52
+    },
+    {
+      "id": "insulation",
+      "start": 8.52,
+      "at": "kitchen",
+      "cast": [],
+      "items": [
+        "kitchen-counter",
+        "diagram"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 16.4,
+          "pitch": 15,
+          "azim": 0.13,
+          "target": [
+            0,
+            3.39,
+            0.92
+          ]
+        },
+        {
+          "t": 2.92,
+          "dist": 15.4,
+          "pitch": 11,
+          "azim": -0.07,
+          "target": [
+            0,
+            3.48,
+            0.93
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "benchDay",
+      "end": 11.44
+    },
+    {
+      "id": "cold-outside",
+      "start": 11.44,
+      "at": "kitchen",
+      "cast": [],
+      "items": [
+        "fridge"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.9,
+          "pitch": 12,
+          "azim": 0.19,
+          "target": [
+            -0.66,
+            2.64,
+            0.28
+          ]
+        },
+        {
+          "t": 2.52,
+          "dist": 18.0,
+          "pitch": 14,
+          "azim": 0.02,
+          "target": [
+            -0.66,
+            2.72,
+            0.29
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "dayBright",
+      "end": 13.96
+    },
+    {
+      "id": "ice-first",
+      "start": 13.96,
+      "at": "kitchen",
+      "cast": [
+        "recipe"
+      ],
+      "items": [
+        "kitchen-counter",
+        "ice"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 15.0,
+          "pitch": 20,
+          "azim": -0.05,
+          "target": [
+            -0.13,
+            3.24,
+            0.73
+          ]
+        },
+        {
+          "t": 1.8,
+          "dist": 13.0,
+          "pitch": 25,
+          "azim": 0.1,
+          "target": [
+            0.05,
+            3.22,
+            0.87
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "benchDay",
+      "end": 15.76
+    },
+    {
+      "id": "seal-hot",
+      "start": 15.76,
+      "at": "kitchen",
+      "cast": [
+        "recipe"
+      ],
+      "items": [
+        "kitchen-counter",
+        "hot"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 14.0,
+          "pitch": 21,
+          "azim": 0.1,
+          "target": [
+            -0.02,
+            3.1,
+            0.87
+          ]
+        },
+        {
+          "t": 2.0,
+          "dist": 13.7,
+          "pitch": 18,
+          "azim": -0.14,
+          "target": [
+            -0.12,
+            3.16,
+            0.77
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "warmGolden",
+      "end": 17.76
+    },
+    {
+      "id": "at-work",
+      "start": 17.76,
+      "at": "office",
+      "cast": [
+        "commute"
+      ],
+      "items": [
+        "office-desk",
+        "office-cup"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 30,
+          "pitch": 21,
+          "azim": 0.17,
+          "target": [
+            -0.2,
+            2.88,
+            0.8
+          ]
+        },
+        {
+          "t": 0.696,
+          "dist": 16.8,
+          "pitch": 12,
+          "azim": 0.17,
+          "target": [
+            -0.2,
+            2.88,
+            0.8
+          ]
+        },
+        {
+          "t": 1.16,
+          "dist": 14.7,
+          "pitch": 12,
+          "azim": 0.08,
+          "target": [
+            -0.14,
+            3.1,
+            0.75
+          ]
+        }
+      ],
+      "quiet": false,
+      "mood": "dayBright",
+      "reveal": 0.8,
+      "end": 18.92
+    },
+    {
+      "id": "product",
+      "start": 18.92,
+      "at": "home",
+      "cast": [],
+      "items": [
+        "podium",
+        "hero"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 44,
+          "pitch": 28,
+          "azim": -0.31,
+          "target": [
+            0.06,
+            3.3,
+            1.1
+          ]
+        },
+        {
+          "t": 1.386,
+          "dist": 18.3,
+          "pitch": 15,
+          "azim": -0.31,
+          "target": [
+            0.06,
+            3.3,
+            1.1
+          ]
+        },
+        {
+          "t": 3.08,
+          "dist": 16.5,
+          "pitch": 13,
+          "azim": -0.06,
+          "target": [
+            0.06,
+            3.44,
+            1.11
+          ]
+        }
+      ],
+      "quiet": false,
+      "mood": "heroBright",
+      "reveal": 1.0,
+      "end": 22.0
+    },
+    {
+      "id": "measure",
+      "start": 22.0,
+      "at": "home",
+      "cast": [],
+      "items": [
+        "podium",
+        "hero",
+        "capacity"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.6,
+          "pitch": 12,
+          "azim": -0.06,
+          "target": [
+            0.05,
+            4.12,
+            1.07
+          ]
+        },
+        {
+          "t": 2.2,
+          "dist": 18.2,
+          "pitch": 12,
+          "azim": 0.05,
+          "target": [
+            0.05,
+            4.12,
+            1.09
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "heroBright",
+      "end": 24.2
+    },
+    {
+      "id": "hot-hours",
+      "start": 24.2,
+      "at": "home",
+      "cast": [],
+      "items": [
+        "podium",
+        "hero",
+        "warm"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.6,
+          "pitch": 12,
+          "azim": -0.06,
+          "target": [
+            0.05,
+            4.12,
+            1.07
+          ]
+        },
+        {
+          "t": 1.04,
+          "dist": 18.2,
+          "pitch": 12,
+          "azim": 0.05,
+          "target": [
+            0.05,
+            4.12,
+            1.09
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "heroBright",
+      "end": 25.24
+    },
+    {
+      "id": "cold-hours",
+      "start": 25.24,
+      "at": "home",
+      "cast": [],
+      "items": [
+        "podium",
+        "hero",
+        "cold"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.6,
+          "pitch": 12,
+          "azim": -0.06,
+          "target": [
+            0.05,
+            4.12,
+            1.07
+          ]
+        },
+        {
+          "t": 1.12,
+          "dist": 18.2,
+          "pitch": 12,
+          "azim": 0.05,
+          "target": [
+            0.05,
+            4.12,
+            1.09
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "heroBright",
+      "end": 26.36
+    },
+    {
+      "id": "cta",
+      "start": 26.36,
+      "at": "home",
+      "cast": [],
+      "items": [
+        "podium",
+        "hero",
+        "cart"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 18.2,
+          "pitch": 12,
+          "azim": 0.06,
+          "target": [
+            -0.16,
+            3.23,
+            1.1
+          ]
+        },
+        {
+          "t": 1.04,
+          "dist": 17.8,
+          "pitch": 13,
+          "azim": 0.13,
+          "target": [
+            -0.19,
+            3.2,
+            1.12
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "heroBright",
+      "end": 27.44
+    },
+    {
+      "id": "callback",
+      "start": 27.44,
+      "at": "kitchen",
+      "cast": [
+        "recipe"
+      ],
+      "items": [
+        "cta-counter",
+        "cta-cup"
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "dist": 24,
+          "pitch": 14,
+          "azim": 0.08,
+          "target": [
+            -0.1,
+            2.96,
+            0.53
+          ]
+        },
+        {
+          "t": 1.55,
+          "dist": 21,
+          "pitch": 13,
+          "azim": 0.04,
+          "target": [
+            -0.19,
+            3.03,
+            0.58
+          ]
+        }
+      ],
+      "quiet": true,
+      "mood": "warmGolden",
+      "end": 28.99
+    }
+  ],
+  "events": [],
+  "acts": [
+    {
+      "id": "prep",
+      "t": 0.1,
+      "pose": "reachL",
+      "mood": "happy",
+      "dur": 0.28
+    },
+    {
+      "id": "prep",
+      "t": 1.08,
+      "pose": "inspectHand",
+      "dur": 0.35,
+      "foley": "palm"
+    },
+    {
+      "id": "stow",
+      "t": 1.79,
+      "pose": "reachR",
+      "dur": 0.46
+    },
+    {
+      "id": "stow",
+      "t": 2.84,
+      "reaction": "notice",
+      "dur": 0.56,
+      "arcStage": "setup"
+    },
+    {
+      "id": "stow",
+      "t": 2.88,
+      "pose": "reachR",
+      "dur": 0.73,
+      "foley": "wood"
+    },
+    {
+      "id": "stow",
+      "t": 3.82,
+      "pose": "idle",
+      "dur": 0.42
+    },
+    {
+      "id": "stow",
+      "t": 4.62,
+      "pose": "reachR",
+      "dur": 0.4
+    },
+    {
+      "id": "wake",
+      "t": 5.1,
+      "pose": "reachL",
+      "dur": 0.34,
+      "foley": "paper"
+    },
+    {
+      "id": "wake",
+      "pose": "inspectHand",
+      "mood": "unsure",
+      "dur": 0.41,
+      "t": 5.58
+    },
+    {
+      "id": "wake",
+      "t": 6.62,
+      "reaction": "doubleTake",
+      "dur": 0.72,
+      "arcStage": "turn"
+    },
+    {
+      "id": "wake",
+      "t": 7.63,
+      "pose": "shy",
+      "mood": "sheepish",
+      "dur": 0.45
+    },
+    {
+      "id": "recipe",
+      "t": 14.64,
+      "pose": "reachL",
+      "dur": 0.49,
+      "foley": "ornament"
+    },
+    {
+      "id": "recipe",
+      "pose": "presentL",
+      "mood": "happy",
+      "dur": 0.31,
+      "t": 15.22
+    },
+    {
+      "id": "recipe",
+      "t": 16.26,
+      "pose": "reachL",
+      "dur": 0.4
+    },
+    {
+      "id": "recipe",
+      "t": 17.15,
+      "pose": "reachL",
+      "dur": 0.41,
+      "foley": "palm"
+    },
+    {
+      "id": "commute",
+      "t": 17.8,
+      "pose": "reachL",
+      "mood": "happy",
+      "dur": 0.43
+    },
+    {
+      "id": "recipe",
+      "t": 27.62,
+      "pose": "presentL",
+      "mood": "happy",
+      "dur": 0.38
+    },
+    {
+      "id": "recipe",
+      "t": 28.07,
+      "reaction": "relax",
+      "dur": 0.59,
+      "arcStage": "payoff"
+    }
+  ]
+}

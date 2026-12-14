@@ -4,7 +4,7 @@ Dùng cùng định dạng [story.json](STORY.md). Đọc lời trước, xác �
 
 ## 5.1 · Đứng dậy, đi tới rồi quay người
 
-Đặt `posture` ban đầu là `sit` và kê `stool` phía sau vai ngồi. Ghế cao 1,03 đơn vị, phù hợp với vai người lớn ở tỉ lệ mặc định. Với diễn viên nhỏ hơn, chỉnh cả chiều cao ghế và khoảng cách tới chân. Ví dụ đầy đủ có trong [action_study.py](../../scripts/action_study.py).
+Đặt `posture` ban đầu là `sit` và kê `stool` phía sau vai ngồi. Ghế cao 1,03 đơn vị, phù hợp với vai người lớn ở tỉ lệ mặc định. Với diễn viên nhỏ hơn, chỉnh cả chiều cao ghế và khoảng cách tới chân. Ví dụ đầy đủ có trong [action_study.py](../../demos/action_study.py).
 
 ```json
 {
@@ -34,7 +34,7 @@ Với `adventBox`, dùng `legs: true` khi đáy hộp cao hơn sàn 0,51 đơn v
 
 ## 5.3 · Phản ứng theo nhóm
 
-Trong [mẫu Noel](../../scripts/action_demo.py), Khoa đang ngồi khi An bước tới, đứng dậy chào rồi ngồi phịch xuống khi nghe luật. Cảnh trao quà dùng `exchanges`. Ở cảnh mừng, Hương nhìn Khoa, hưởng ứng sau mốc `grin` 0,35 giây và An giơ tay sau đó. Với ba người, chủ động đặt khung rộng và kiểm tra hai mép hình. Đừng để cả ba chuyển nét mặt cùng một lúc.
+Trong [mẫu Noel](../../demos/action_demo.py), Khoa đang ngồi khi An bước tới, đứng dậy chào rồi ngồi phịch xuống khi nghe luật. Cảnh trao quà dùng `exchanges`. Ở cảnh mừng, Hương nhìn Khoa, hưởng ứng sau mốc `grin` 0,35 giây và An giơ tay sau đó. Với ba người, chủ động đặt khung rộng và kiểm tra hai mép hình. Đừng để cả ba chuyển nét mặt cùng một lúc.
 
 ## 5.4 · Cầm vật qua điểm cắt
 
@@ -69,7 +69,7 @@ Công cụ in ra mốc giây, cụm từ, ý định, hành động và góc má
 ## Chạy lại và kiểm tra
 
 ```powershell
-python -B papercraft/scripts/action_study.py
+python -B papercraft/demos/action_study.py
 $demo = "papercraft/films/world-review-action-study/film.json"
 python -B papercraft/scripts/validate_film.py $demo --strict
 python -B papercraft/scripts/camera_audit.py $demo
@@ -79,7 +79,7 @@ python -B -m unittest discover -s papercraft/scripts -p "test_action.py" -v
 Bài thử trên chạy độc lập. Phim đầy đủ cần dự án cục bộ `hop-mu-noel-1212-13`, gồm timeline, hình sản phẩm và `pieces.js`. Lệnh dựng mẫu ghi lại thư mục mẫu tương ứng, hãy lưu riêng các chỉnh sửa thủ công.
 
 ```powershell
-python -B papercraft/scripts/action_demo.py
+python -B papercraft/demos/action_demo.py
 $film = "papercraft/films/world-review-action-noel/film.json"
 python -B papercraft/scripts/validate_film.py $film --timeline projects/hop-mu-noel-1212-13/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py $film

@@ -26,7 +26,7 @@ import tempfile
 
 import unicodedata
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H = 1080, 1920
 GRID_TOP, GRID_BOTTOM = 240, 1680
@@ -34,13 +34,12 @@ _FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit
 CHARS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit', 'chars')
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BIA_MUA_DIR = os.path.join(REPO_ROOT, 'assets', 'bia-mua')
-PACKS_DIR = os.path.join(REPO_ROOT, 'public')
+PACKS_DIR = os.path.join(REPO_ROOT, 'assets')
 PACKS_JSON = os.path.join(PACKS_DIR, 'packs', 'chibiPacksData.json')
 FONT = next(
     (
         p for p in (
             os.path.join(_FONTS_DIR, 'Baloo2-ExtraBold.ttf'),
-            os.path.join(REPO_ROOT, 'public', 'fonts', 'Baloo2-ExtraBold.ttf'),
             os.path.join(_FONTS_DIR, 'BVPSub.ttf'),
         )
         if os.path.isfile(p)
@@ -214,14 +213,14 @@ THEMES: dict[str, dict] = {
     ),
     'noel': dict(
         name='Giáng sinh',
-        top_bg=(92, 12, 24), bot_bg=(16, 44, 28), scene_tint=(180, 35, 45, 24),
+        top_bg=(96, 10, 22), bot_bg=(12, 38, 22), scene_tint=(165, 28, 42, 24),
         frame_col=(254, 226, 132),
-        l1_top=(255, 250, 195), l1_bot=(250, 185, 20), l1_stroke=(48, 8, 14), l1_glow=(250, 204, 21, 175),
+        l1_top=(255, 251, 200), l1_bot=(250, 185, 20), l1_stroke=(52, 8, 14), l1_glow=(250, 204, 21, 180),
         slab_top=(220, 38, 38), slab_bot=(153, 27, 27), slab_border=(254, 240, 138), slab_decor='double_gold', l2_fill=WHITE,
         ribbon=None,
         burst_color=(253, 224, 71), badge_fill=(22, 128, 60), badge_ink=WHITE, default_badge='DEAL\nNOEL',
         arrow_top=(255, 251, 204), arrow_bot=(250, 190, 20), arrow_outline=(48, 8, 14),
-        bia_mua='noel', fx_mode='snow_gold', char_shirt=(218, 48, 52),
+        bia_mua='noel', fx_mode='snow_gold', noel_showcase=True, char_shirt=(218, 48, 52),
     ),
     'sale': dict(
         name='Ngày Sale / TikTok Live Glitch',
@@ -456,6 +455,34 @@ def _sticker(img: Image.Image, height: int, angle: float, border: int = 14) -> I
     layer.alpha_composite(white)
     layer.alpha_composite(img, (pad, pad))
     return layer.rotate(angle, resample=Image.BICUBIC, expand=True)
+
+
+def product_aspect(path) -> float:
+    """Width / height of the product cut-out after trimming its transparent margin."""
+    with Image.open(path) as im:
+        box = im.convert('RGBA').getchannel('A').getbbox() or (0, 0, im.width, im.height)
+    return (box[2] - box[0]) / max(1, box[3] - box[1])
+
+
+HOLIDAY_WORDS = {
+    'tet': ('tết', 'năm mới', 'giao thừa'),
+    'noel': ('noel', 'giáng sinh', 'christmas'),
+    'valentine': ('valentine', '14/2', '14-2'),
+    'trung-thu': ('trung thu',),
+    'halloween': ('halloween',),
+    '8-3': ('8/3', '8-3', 'quốc tế phụ nữ'),
+    '20-10': ('20/10', '20-10', 'phụ nữ việt nam'),
+    'black-friday': ('black friday',),
+}
+
+
+def theme_conflict(title: str, key: str) -> str | None:
+    """Name the holiday a cover title talks about when it is not the cover's theme (e.g. a Tết hook on a Noel cover)."""
+    text = (title or '').lower()
+    for holiday, words in HOLIDAY_WORDS.items():
+        if holiday != key and any(w in text for w in words):
+            return holiday
+    return None
 
 
 def _fit_sticker(img: Image.Image, max_w: int, max_h: int, angle: float, border: int = 14) -> Image.Image:
@@ -783,7 +810,7 @@ def _make_ribbon(text: str, fill, fg, border_col, theme_bg) -> Image.Image:
     return can.resize((cw, ch), Image.LANCZOS)
 
 
-# ---------- Studio Chibi Pack Character Assembler (from public/packs/chibi-*) ----------
+# ---------- Studio Chibi Pack Character Assembler (from assets/packs/chibi-*) ----------
 def _rotate_around_pivot(im: Image.Image, pivot: tuple[float, float], deg: float, dst_canvas: Image.Image, dst_pos: tuple[float, float]) -> None:
     """Paste `im` onto `dst_canvas` rotated around `pivot` (in `im` coords) placed at `dst_pos`."""
     pad = max(im.width, im.height)
@@ -1130,7 +1157,7 @@ def _pick_chibi_pack(char_kind: str, seed: int) -> str:
 
 
 def _draw_fallback_character(kind: str = 'girl', shirt_col=(245, 158, 38), skin_col=(248, 212, 184)) -> Image.Image:
-    """Procedural fallback character if public/packs/ is unavailable (clean cutout, no white sticker border)."""
+    """Procedural fallback character if assets/packs/ is unavailable (clean cutout, no white sticker border)."""
     S = 2
     cw, ch = 560, 760
     can = Image.new('RGBA', (cw * S, ch * S), (0, 0, 0, 0))
@@ -1453,6 +1480,268 @@ def _composite_lower_frame_band(base: Image.Image, T: dict, y0: int = 1500, fade
     base.alpha_composite(band, (0, y0))
 
 
+# ---------- Dedicated Noel Mẫu 1 Composer (Chibi Santa + Open Gift Box Burst + Tree + Garlands & Stockings) ----------
+def _load_noel_asset(name: str) -> Image.Image | None:
+    p = os.path.join(BIA_MUA_DIR, 'noel', name)
+    if not os.path.isfile(p):
+        return None
+    with Image.open(p) as im:
+        return im.convert('RGBA')
+
+
+def _paste_shadow(base: Image.Image, im: Image.Image, cx: float, cy: float, sh_dx: int = 10, sh_dy: int = 16, blur: int = 18, opacity: float = 0.46) -> None:
+    x = round(cx - im.width / 2)
+    y = round(cy - im.height / 2)
+    a = im.getchannel('A').filter(ImageFilter.GaussianBlur(blur)).point(lambda v: int(v * opacity))
+    sh = Image.new('RGBA', im.size, (10, 4, 8, 0))
+    sh.putalpha(a)
+    base.alpha_composite(sh, (x + sh_dx, y + sh_dy))
+    base.alpha_composite(im, (x, y))
+
+
+def _resize_h(im: Image.Image, target_h: int) -> Image.Image:
+    k = target_h / max(1, im.height)
+    return im.resize((max(1, round(im.width * k)), target_h), Image.LANCZOS)
+
+
+def _resize_w(im: Image.Image, target_w: int) -> Image.Image:
+    k = target_w / max(1, im.width)
+    return im.resize((target_w, max(1, round(im.height * k))), Image.LANCZOS)
+
+
+def _make_noel_showcase(
+    frame,
+    title: str,
+    sub: str,
+    T: dict,
+    out: str,
+    badge=None,
+    ribbon=None,
+    seed: int = 7,
+    product=None,
+    char=None,
+    no_char: bool = False,
+) -> str:
+    """Approved Noel Mẫu 1: Classic Warm Crimson & Gold with Chibi Santa, Gift Box Pop-Out, Christmas Tree, Fairy Lights & Stockings.
+
+    An odd seed mirrors the scene (Santa and tree on the right, gift box on the left) so neighbouring videos of a batch
+    do not share one cover. The product and the text are never mirrored."""
+    top_bg, bot_bg = T['top_bg'], T['bot_bg']
+    flip = seed % 2 == 1
+    X = (lambda x: W - x) if flip else (lambda x: x)
+    side = -1 if flip else 1
+    turn = ImageOps.mirror if flip else (lambda im: im)
+    ink_brown = (58, 32, 24)
+
+    # 1. Sunken blurred 3D backdrop ("nền chìm")
+    base = Image.new('RGBA', (W, H), top_bg + (255,))
+    raw = _cover_fill(Image.open(frame).convert('RGBA'), W, H, y_bias=0.38)
+    raw = raw.filter(ImageFilter.GaussianBlur(10.5))
+    if T.get('scene_tint'):
+        raw = Image.alpha_composite(raw, Image.new('RGBA', raw.size, T['scene_tint']))
+    shift = 325
+    base.alpha_composite(raw, (0, shift))
+    base.alpha_composite(_vgrad(240, 0, 64, color=bot_bg), (0, 740))
+    base.alpha_composite(Image.new('RGBA', (W, 580), bot_bg + (64,)), (0, 980))
+    base.alpha_composite(_vgrad(240, 64, 0, color=bot_bg), (0, 1520))
+    ImageDraw.Draw(base).rectangle([0, 0, W, shift - 20], fill=top_bg + (255,))
+    base.alpha_composite(_vgrad(430, 255, 0, color=top_bg), (0, shift - 20))
+    base.alpha_composite(_vgrad(250, 0, 250, color=bot_bg), (0, 1560))
+    ImageDraw.Draw(base).rectangle([0, 1805, W, H], fill=bot_bg + (255,))
+    base.alpha_composite(_paper_grain(W, H, strength=5, seed=seed))
+
+    # 2. Back frame + golden rim + corner pine boughs
+    bia_back = _load_bia_mua('noel', 'back')
+    if bia_back is not None:
+        base.alpha_composite(bia_back)
+
+    # 3. Recessed Classic Christmas Tree far-left behind Santa's left shoulder
+    tree_im = _load_noel_asset('tree.png')
+    if tree_im is not None:
+        tree_rs = _resize_h(tree_im, 790)
+        thalo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(thalo).ellipse([min(X(-90), X(390)), 820, max(X(-90), X(390)), 1620], fill=(250, 204, 21, 58))
+        base.alpha_composite(thalo.filter(ImageFilter.GaussianBlur(70)))
+        _paste_shadow(base, turn(tree_rs), X(145), 1235, sh_dx=12 * side, sh_dy=16, blur=24, opacity=0.40)
+
+    # 4. Corner knitted Christmas Stockings hooked onto pine boughs
+    st_l = _load_noel_asset('stocking-red.png')
+    st_r = _load_noel_asset('stocking-green.png')
+    if st_l is not None:
+        _paste_shadow(base, _resize_h(st_l, 156).rotate(-10, resample=Image.BICUBIC, expand=True), 84, 336, sh_dx=5, sh_dy=10, blur=10, opacity=0.48)
+    if st_r is not None:
+        _paste_shadow(base, _resize_h(st_r, 156).rotate(10, resample=Image.BICUBIC, expand=True), W - 84, 336, sh_dx=5, sh_dy=10, blur=10, opacity=0.48)
+
+    # 5. Header Typography (1-line or 2-line hook) + optional ribbon + centered tilted product slab
+    title_lines = [line.strip() for line in (title or 'Review').upper().splitlines() if line.strip()]
+    if ribbon:
+        rb_img = _make_ribbon(ribbon, (220, 38, 38), WHITE, T['frame_col'], top_bg)
+        _paste_c(base, rb_img, W / 2, 268)
+
+    if len(title_lines) >= 2:
+        lead, punch = title_lines[0], ' '.join(title_lines[1:])
+        lead_f = _fit(lead, 620, 54, 28)
+        punch_f = _fit(punch, 730, 96, 40)
+        y = 336 if ribbon else 286
+        for txt, fnt, top_c, bot_c, stroke, glow, gap in (
+            (lead, lead_f, (255, 253, 232), (255, 224, 180), 7, None, 14),
+            (punch, punch_f, T['l1_top'], T['l1_bot'], 10, T.get('l1_glow'), 14),
+        ):
+            _, y0, _, y1 = fnt.getbbox(txt, stroke_width=stroke)
+            h = y1 - y0
+            layer = _gradient_text_layer(txt, fnt, top_c, bot_c, stroke=stroke, stroke_fill=T['l1_stroke'], glow=glow)
+            _paste_c(base, layer, W / 2, y + h / 2)
+            y += h + gap
+        y_after = y
+    else:
+        t_str = ' '.join(title_lines) or 'REVIEW'
+        f1 = _fit(t_str, 720, 124, 52)
+        l1_y = 376 if ribbon else 358
+        t1 = _gradient_text_layer(t_str, f1, T['l1_top'], T['l1_bot'], stroke=10, stroke_fill=T['l1_stroke'], glow=T.get('l1_glow'))
+        _paste_c(base, t1, W / 2, l1_y)
+        y_after = l1_y + f1.size * 0.58
+
+    if sub and sub.strip():
+        f2 = _fit(sub.strip().upper(), 730, 86, 42)
+        slab = _make_slab(sub.strip().upper(), f2, T['l2_fill'], T['slab_top'], T['slab_bot'], T['slab_border'], T.get('slab_decor', 'double_gold'))
+        slab_y = y_after + slab.height / 2 + 4
+        _paste_c(base, slab, W / 2, slab_y)
+        y_after = slab_y + slab.height / 2 - 8
+
+    # 6. Chibi Santa Claus on Left (replaces standard Chibi presenter on Noel case!)
+    prod_path = find_product(frame if isinstance(frame, str) else None, out, product)
+    if not no_char:
+        if char and os.path.isfile(char):
+            with Image.open(char) as cim:
+                santa_im = _trim(cim.convert('RGBA'))
+        else:
+            santa_im = _load_studio_char('chibi-noel')
+        if santa_im is not None:
+            santa_rs = turn(_resize_h(santa_im, 765))
+            santa_cx = X(295) if prod_path else W // 2
+            shalo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(shalo).ellipse([santa_cx - 225, 960, santa_cx + 225, 1660], fill=(253, 224, 71, 70))
+            base.alpha_composite(shalo.filter(ImageFilter.GaussianBlur(65)))
+            _paste_shadow(base, santa_rs, santa_cx, 1285, sh_dx=12 * side, sh_dy=16, blur=20, opacity=0.48)
+
+    # 7. Product Bursting Out of Open Red-Gold Gift Box + Popped Lid + Confetti + 3D Arrow + Deal Badge
+    if prod_path:
+        box_cx = X(772) if not no_char else W // 2
+        box_cy = 1498
+        box_w = 445
+        box_tilt = -4.5 * side
+        mouth_y = box_cy - int(box_w * 0.16)
+        burst_col = T['burst_color']
+
+        # Upward golden burst cone + radial starburst
+        rays = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        rd = ImageDraw.Draw(rays)
+        for k in range(-6, 7):
+            ang = -math.pi / 2 + k * 0.135
+            rlen = 610 - abs(k) * 26
+            rd.polygon(
+                [
+                    (box_cx, mouth_y + 28),
+                    (box_cx + math.cos(ang - 0.048) * rlen, mouth_y + math.sin(ang - 0.048) * rlen),
+                    (box_cx + math.cos(ang + 0.048) * rlen, mouth_y + math.sin(ang + 0.048) * rlen),
+                ],
+                fill=burst_col + (102,),
+            )
+        base.alpha_composite(rays.filter(ImageFilter.GaussianBlur(8)))
+        _paste_c(base, _burst(720, color=burst_col, rays=22, inner=0.52, alpha=0.92), box_cx, box_cy - 240)
+
+        box_back = _load_noel_asset('gift-box-back.png')
+        box_front = _load_noel_asset('gift-box-front.png')
+        lid_im = _load_noel_asset('gift-lid.png')
+
+        # True-scale popped lid flying up-right + curved POP motion arcs
+        if lid_im is not None:
+            lid_rot = turn(_resize_w(lid_im, int(box_w * 0.72))).rotate(-34 * side, resample=Image.BICUBIC, expand=True)
+            lcx, lcy = box_cx + box_w * 0.34 * side, mouth_y - 160
+            fx_arc = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            ad = ImageDraw.Draw(fx_arc)
+            for dr, lw in ((0, 7), (18, 4)):
+                pts = [
+                    (lcx + side * (22 + math.cos(math.radians(-72 + 60 * (i / 24))) * (125 + dr)), lcy - 18 + math.sin(math.radians(-72 + 60 * (i / 24))) * (125 + dr))
+                    for i in range(25)
+                ]
+                ad.line(pts, fill=ink_brown + (190,), width=lw + 4, joint='curve')
+                ad.line(pts, fill=(255, 250, 210, 245), width=lw, joint='curve')
+            base.alpha_composite(fx_arc)
+            _paste_shadow(base, lid_rot, lcx, lcy, sh_dx=10 * side, sh_dy=16, blur=16, opacity=0.44)
+
+        if box_back is not None:
+            _paste_shadow(base, turn(_resize_w(box_back, box_w)).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=10 * side, sh_dy=16, blur=18, opacity=0.48)
+
+        # A long product (candy stick, tube, cable) gets a wider slot on a steeper diagonal instead of shrinking
+        # to the box width.
+        wide = product_aspect(prod_path) > 1.5
+        with Image.open(prod_path) as pim:
+            if wide:
+                stk = _fit_sticker(pim, int(box_w * 1.5), 520, 16.0 * side, border=15)
+            else:
+                stk = _fit_sticker(pim, int(box_w * 0.90), 635, -8.5 * side, border=15)
+        prod_cx = box_cx - (40 * side if wide else 0)
+        prod_cy = mouth_y - stk.height * (0.30 if wide else 0.38) + 20
+        _paste_c(base, stk, prod_cx, prod_cy)
+
+        if box_front is not None:
+            _paste_shadow(base, turn(_resize_w(box_front, box_w)).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=8 * side, sh_dy=12, blur=14, opacity=0.40)
+
+        # Festive confetti petals + 4-pt diamond sparkles
+        rng = random.Random(seed + 55)
+        confetti_cols = [(250, 204, 21), (239, 68, 68), (34, 197, 94), WHITE]
+        fx_front = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ffd = ImageDraw.Draw(fx_front)
+        for k in range(20):
+            ang = rng.uniform(-2.72, -0.42)
+            dist = rng.uniform(165, 395)
+            cx_p = box_cx + math.cos(ang) * dist
+            cy_p = mouth_y + math.sin(ang) * dist * 1.18
+            if abs(cx_p - prod_cx) < stk.width * 0.44 and abs(cy_p - prod_cy) < stk.height * 0.44:
+                continue
+            col = confetti_cols[k % len(confetti_cols)]
+            sz = rng.uniform(9, 16)
+            rot_p = rng.uniform(0, math.pi)
+            pts = [
+                (cx_p + math.cos(rot_p + j * math.pi / 2) * sz, cy_p + math.sin(rot_p + j * math.pi / 2) * sz * (0.55 if j % 2 else 1.0))
+                for j in range(4)
+            ]
+            ffd.polygon(pts, fill=col + (245,), outline=ink_brown + (225,), width=2)
+        for sx, sy, sr, col in (
+            (box_cx - box_w * 0.44, mouth_y - 68, 18, WHITE),
+            (box_cx + box_w * 0.44, mouth_y - 84, 19, burst_col),
+            (prod_cx - stk.width * 0.46, prod_cy - stk.height * 0.36, 17, burst_col),
+            (prod_cx + stk.width * 0.46, prod_cy + 12, 16, WHITE),
+        ):
+            _draw_sparkle_4pt(ffd, sx, sy, sr, col=col, alpha=248)
+        base.alpha_composite(fx_front)
+
+        # Classic 3D Swoop Arrow bridging centered slab down to bursting product
+        prod_top_y = int(prod_cy - stk.height * 0.48)
+        arr_start_y = max(575, int(y_after + 38))
+        arr_start = (int(X(min(W - 145, X(prod_cx) + 120))), arr_start_y)
+        arr_end = (int(prod_cx - 34 * side), max(arr_start_y + 135, prod_top_y - 22))
+        base.alpha_composite(_swoop_arrow(arr_start, arr_end, bend=-0.28 * side, top_col=T['arrow_top'], bot_col=T['arrow_bot'], outline_col=T['arrow_outline']))
+
+        b_txt = badge or T.get('default_badge') or 'DEAL\nNOEL'
+        bx = int(X(min(W - 134, X(prod_cx) + stk.width * 0.44)))
+        by = max(720, int(prod_cy - stk.height * 0.44))
+        _paste_c(base, _badge(b_txt, 182, fill=T['badge_fill'], ink=T['badge_ink'], angle=12 * side, ring_col=T.get('badge_ring')), bx, by)
+    elif badge or T.get('default_badge'):
+        b_txt = badge or T.get('default_badge')
+        _paste_c(base, _badge(b_txt, 182, fill=T['badge_fill'], ink=T['badge_ink'], angle=12, ring_col=T.get('badge_ring')), 860, 880)
+
+    # 8. Topmost foreground layer (snow ground lip + sagging comic fairy-light garlands + snowflakes)
+    bia_front = _load_bia_mua('noel', 'front')
+    if bia_front is not None:
+        base.alpha_composite(bia_front)
+
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    base.convert('RGB').save(out, quality=94)
+    return out
+
+
 # ---------- Main composer (aligned with video-doc-san-pham bia_doc + bia-mua stack) ----------
 def make(
     frame,
@@ -1474,6 +1763,11 @@ def make(
 ):
     T = theme(key)
     is_paper = (style == 'papercraft')
+    if T.get('noel_showcase') and not is_paper:
+        return _make_noel_showcase(
+            frame, title, sub, T, out,
+            badge=badge, ribbon=ribbon, seed=seed, product=product, char=char, no_char=no_char,
+        )
     mac_dinh = bool(T.get('mac_dinh')) and not is_paper
     top_bg, bot_bg = T['top_bg'], T['bot_bg']
 
@@ -1598,9 +1892,14 @@ def make(
         py = 1275
         burst_col = (255, 224, 120) if is_paper else T['burst_color']
         _paste_c(base, _burst(580, color=burst_col, rays=20, inner=0.56, alpha=0.84), px, py)
+        wide = product_aspect(prod_path) > 1.5
         with Image.open(prod_path) as pim:
-            stk = _fit_sticker(pim, 475 if is_paper else 465, 555 if is_paper else 545, -6.0, border=16 if is_paper else 14)
-        _paste_c(base, stk, px, py)
+            if wide:
+                # Long products get a wider, steeper slot instead of shrinking to the square one.
+                stk = _fit_sticker(pim, 560, 440, -14.0, border=16 if is_paper else 14)
+            else:
+                stk = _fit_sticker(pim, 475 if is_paper else 465, 555 if is_paper else 545, -6.0, border=16 if is_paper else 14)
+        _paste_c(base, stk, px - (70 if wide else 0), py)
 
         arrow_start = (W - 138, max(545, int(y_after_header + 78)))
         arrow_end = (px - 42, int(py - stk.height / 2 - 22))
@@ -1679,7 +1978,7 @@ if __name__ == '__main__':
     ap.add_argument('--product')
     ap.add_argument('--char')
     ap.add_argument('--char-kind', choices=['girl', 'boy'], default='girl')
-    ap.add_argument('--char-pack', choices=['chibi-me', 'chibi-ban-nam', 'chibi-crush', 'chibi-nam-gym'])
+    ap.add_argument('--char-pack', choices=['chibi-me', 'chibi-ban-nam', 'chibi-crush', 'chibi-nam-gym', 'chibi-noel'])
     ap.add_argument('--style', choices=['chibi', 'papercraft'], default='chibi')
     ap.add_argument('--allow-papercraft', action='store_true', help='explicit opt-in required to use papercraft cover style')
     ap.add_argument('--char-gloves', action='store_true')

@@ -1,7 +1,9 @@
 /.venv/
 node_modules/
 out/
-public/projects/
+_luu-tru/
+.claude-sync/
+.ruff_cache/
 *.log
 .DS_Store
 __pycache__/
@@ -10,7 +12,7 @@ papercraft-source.zip
 # Ignore generated per-product renders & workspace runs while keeping reference samples
 papercraft/projects/
 papercraft/films/*
-!papercraft/films/awsooyor/
+# xsport-bao-tay-gym là dữ liệu kiểm thử (tests/test_world.py, demos), không xoá
 !papercraft/films/xsport-bao-tay-gym/
 papercraft/films/*/frames/
 papercraft/films/*/voice.*

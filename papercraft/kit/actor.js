@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { expression, ease, mix } from './expression.js';
 import { cream, gold, ink, red, trim } from './world/stock.js';
 import { identity, outfit, hairLayers } from './identity.js';
@@ -21,6 +21,19 @@ function bend(a, b, pole, length) {
     .lerp(b, 0.5)
     .addScaledVector(pole, Math.sqrt(length * length - (d * d) / 4));
 }
+const _inverse = new Matrix4(),
+  _local = new Vector3();
+// True when the forearm from the elbow to the wrist passes through the shirt
+// (the forearm is 0.21 across, so the shirt is grown by half of that).
+function forearmInside(joint, wrist, torso) {
+  _inverse.copy(torso.matrix).invert();
+  for (const f of [0.3, 0.5, 0.7, 0.9]) {
+    const q = _local.copy(joint).lerp(wrist, f).applyMatrix4(_inverse);
+    if (Math.abs(q.x) < 0.51 + 0.11 && q.y > 0.97 && q.y < 2.06 && Math.abs(q.z) < 0.263 + 0.11) return true;
+  }
+  return false;
+}
+
 function link(node, from, to) {
   node.position.copy(from);
   node.quaternion.setFromUnitVectors(down, to.clone().sub(from).normalize());
@@ -190,7 +203,8 @@ export function actor(shop, options) {
         0.04
       );
     for (const y of [1.37, 1.56, 1.75]) body.oval(gold, 0, y, 0.286, 0.028, 0.028, 0.033);
-    if (p.outfit === 'coat') {
+    // A red cross reads as a medical claim on TikTok: keep it for an explicit doctor role only.
+    if (p.outfit === 'coat' && p.role === 'doctor') {
       body.box(red, 0.29, 1.57, 0.285, 0.204, 0.058, 0.048);
       body.box(red, 0.29, 1.57, 0.285, 0.059, 0.202, 0.047);
     }
@@ -361,7 +375,14 @@ export function actor(shop, options) {
         wrist.z += s * 0.26 * counter + run * (0.253 + s * 0.169 * counter);
         wrist.y += run * (0.5 + s * 0.19 * wave);
       }
-      const joint = bend(shoulder, wrist, V(s * 0.69, -1, -0.7), 0.59);
+      // The wrist always reaches its target: hands on items, books and other
+      // hands are measured contacts. Only the elbow moves, so a forearm that
+      // would cut through the shirt swings out or forward instead.
+      let joint = bend(shoulder, wrist, V(s * 0.69, -1, -0.7), 0.59);
+      if (forearmInside(joint, wrist, torso)) {
+        const tries = [V(s, -0.7, 0.6), V(s * 1.1, -1, -0.1)].map(pole => bend(shoulder, wrist, pole, 0.59));
+        joint = tries.find(j => !forearmInside(j, wrist, torso)) ?? joint;
+      }
       link(sleeve, shoulder, joint);
       link(fore, joint, wrist);
       hand.position.copy(wrist);

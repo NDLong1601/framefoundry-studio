@@ -133,11 +133,15 @@ if world is not None:
                     break
                 last = key[0]
 
-if a.timeline and os.path.isfile(a.timeline):
+if a.timeline and not os.path.isfile(a.timeline):
+    errors.append(f'timeline not found: {a.timeline}')
+elif a.timeline:
     T = json.loads(Path(a.timeline).read_text(encoding='utf-8-sig'))
     tdur = float(T.get('duration', 0))
     if abs(tdur - dur) > 0.6:
-        warns.append(f'film duration ({dur:.2f}s) differs from timeline duration ({tdur:.2f}s) by >0.6s')
+        # A new film compiled from another voice would drift out of sync, so it cannot render.
+        (errors if a.require_world else warns).append(
+            f'film duration ({dur:.2f}s) differs from timeline duration ({tdur:.2f}s) by >0.6s')
 
 # 1. Product image check
 prod_img = F['product'].get('image', '') if isinstance(F.get('product'), dict) else ''
@@ -523,6 +527,42 @@ elif cv:
         warns.append('cover.title should be a two-line hook separated by "\\n" (lead line + punch phrase)')
     if cv.get('style') == 'papercraft':
         warns.append('cover.style is "papercraft" — classic "chibi" + bia-mua cover style is preferred by default')
+
+# 6. Hook: viewers decide in the first 1.5 s, so show the product or the hook text there
+if a.require_world and shots and not scenery_only:
+    early = [pid for sh in shots if float(sh.get('start', 0)) < 1.5 for pid in sh.get('items') or []]
+    hooked = any(props.get(pid, {}).get('type') == 'product'
+                 or (props.get(pid, {}).get('type') in ('banner', 'label', 'badge') and props[pid].get('text'))
+                 for pid in early)
+    if not hooked:
+        warns.append('hook: no product or text sign in the first 1.5 s (open on a close-up with the cover.title punch line)')
+
+# 7. World: a districts film has to show its world, not only the inside of closed rooms.
+# At a site (other than the park) the engine hides traffic, residents, street lights and
+# trees, so the town is only seen from an outdoor station (plaza, street, square...) or
+# while a building folds open (reveal) or is opened from outside (openSite).
+if a.require_world and shots and not scenery_only and isinstance(world, dict):
+    try:
+        site_list = world.get('sites', catalog['maps'][world['kind']]['defaults'])
+    except (KeyError, TypeError, NameError):
+        site_list = []
+    def shows_world(sh):
+        return bool(sh.get('reveal') or sh.get('openSite')
+                    or sh.get('at') not in site_list or sh.get('at') == 'park')
+    seen = sum(max(0.0, float(sh.get('end', 0)) - float(sh.get('start', 0))) for sh in shots if shows_world(sh))
+    share = seen / dur if dur else 0
+    if seen == 0:
+        errors.append('world: no shot shows the world (every shot is inside a closed site); give the first new '
+                      'place after the hook a wide camera key + "reveal", or cut through "plaza"/"street"')
+    elif share < 0.12:
+        warns.append(f'world: only {seen:.1f}s ({share:.0%}) shows the world; aim for >= 12% '
+                     '(opening reveal + one outdoor transition)')
+    if world.get('life', 'full') != 'off' and all(sh.get('quiet') is True for sh in shots):
+        warns.append('world: every shot is quiet, so traffic and people never appear; keep quiet for close-ups only')
+    changes = [(p0, p1) for p0, p1 in zip(shots, shots[1:]) if p0.get('at') != p1.get('at')]
+    if len(changes) >= 3 and not any(shows_world(p1) for _, p1 in changes):
+        warns.append(f'world: all {len(changes)} changes of place cut straight from room to room; reveal the next '
+                     'building or pass through plaza/street at least once')
 
 print(f'validate_film: {os.path.basename(film_path)} — {len(shots)} shots, {len(props)} props, {len(F.get("events", []))} events')
 for w in warns:

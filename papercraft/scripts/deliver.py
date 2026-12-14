@@ -3,8 +3,10 @@ import argparse
 import json
 import os
 import shutil
+import re
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -73,6 +75,14 @@ def make_cover(a, F, destination):
     # Hard-lock classic Chibi + bia-mua cover template by default regardless of cover.style in film.json;
     # papercraft cover requires explicit CLI --cover-style papercraft.
     cover_style = a.cover_style or 'chibi'
+    clash = C.theme_conflict(title, key)
+    if clash:
+        print(f'cảnh báo: tiêu đề bìa nói về "{clash}" nhưng chủ đề bìa là "{key}". '
+              f'Sửa cover.title hoặc chạy lại với --theme {clash}.', file=sys.stderr)
+    # Projects of one batch end in -01, -02 ...: alternate the layout between neighbours.
+    name = project_dir(a.film, a.timeline).name
+    number = re.search(r'(\d+)$', name)
+    seed = int(number.group(1)) if number else zlib.crc32(name.encode('utf-8'))
     char_gloves = bool(cv.get('charGloves') or any(p.get('gloves') for p in F.get('props', [])))
     with TemporaryDirectory(prefix='paper-cover-') as temp:
         still = Path(temp) / 'frame.jpg'
@@ -82,7 +92,7 @@ def make_cover(a, F, destination):
         ], check=True)
         C.make(
             still, title, sub, key, str(destination),
-            cv.get('badge'), cv.get('ribbon'), product=prod_arg,
+            cv.get('badge'), cv.get('ribbon'), seed=seed, product=prod_arg,
             char_kind=char_kind, style=cover_style, char_gloves=char_gloves,
         )
 
@@ -102,19 +112,38 @@ def cleanup_folder(a, output):
     return render
 
 
+def check_duration(a, video):
+    """Refuse a video whose length does not match its timeline: the voice and the picture would drift."""
+    timeline = json.loads(Path(a.timeline).read_text(encoding='utf-8-sig'))
+    probe = subprocess.run([
+        'ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video,
+    ], check=True, capture_output=True, text=True)
+    length, expected = float(probe.stdout), float(timeline.get('duration', 0))
+    if expected and abs(length - expected) > 0.6:
+        raise ValueError(f'video is {length:.2f} s but the timeline is {expected:.2f} s')
+
+
 def package(a, output):
     companion = 'phu-de.srt' if a.srt else 'anh-bia.jpg'
     output.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(prefix='.delivery-', dir=output) as temp:
         stage = Path(temp)
         video = stage / 'video-giay.mp4'
-        shutil.copyfile(a.video, video)
         probe = subprocess.run([
-            'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type', '-of', 'json', video,
+            'ffprobe', '-v', 'error', '-show_entries', 'stream=codec_type,codec_name', '-of', 'json', a.video,
         ], check=True, capture_output=True, text=True)
-        streams = {stream['codec_type'] for stream in json.loads(probe.stdout)['streams']}
-        if not {'video', 'audio'} <= streams:
+        streams = {stream['codec_type']: stream['codec_name'] for stream in json.loads(probe.stdout)['streams']}
+        if not {'video', 'audio'} <= set(streams):
             raise ValueError('video-giay.mp4 needs both audio and video streams')
+        if streams['audio'] == 'aac':
+            shutil.copyfile(a.video, video)
+        else:
+            # music.py was skipped: TikTok needs AAC, so encode the lossless track once here.
+            subprocess.run([
+                'ffmpeg', '-v', 'error', '-y', '-i', a.video, '-map', '0:v', '-map', '0:a',
+                '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', video,
+            ], check=True)
+        check_duration(a, video)
 
         extra = stage / companion
         if a.srt:

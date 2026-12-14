@@ -54,8 +54,8 @@ Những điểm bám đồ vật được dàn sẵn cho các cảnh trên. Đ�
 ## Kiểm tra và dựng lại
 
 ```powershell
-python -B papercraft/scripts/acting_demos.py
-python -B papercraft/scripts/test_acting.py -v
+python -B papercraft/demos/acting_demos.py
+python -B papercraft/tests/test_acting.py -v
 python -I papercraft/scripts/capture.py papercraft --page films/world-review-acting-gym/index.html --out "$PWD/out/world-3/reel/gym" --size 1080x1920 demo:timeline=11.5,30 --verify-frames 4
 ```
 
