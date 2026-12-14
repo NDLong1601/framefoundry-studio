@@ -26,7 +26,7 @@ import tempfile
 
 import unicodedata
 
-from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageOps
 
 W, H = 1080, 1920
 GRID_TOP, GRID_BOTTOM = 240, 1680
@@ -34,13 +34,12 @@ _FONTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit
 CHARS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'kit', 'chars')
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 BIA_MUA_DIR = os.path.join(REPO_ROOT, 'assets', 'bia-mua')
-PACKS_DIR = os.path.join(REPO_ROOT, 'public')
+PACKS_DIR = os.path.join(REPO_ROOT, 'assets')
 PACKS_JSON = os.path.join(PACKS_DIR, 'packs', 'chibiPacksData.json')
 FONT = next(
     (
         p for p in (
             os.path.join(_FONTS_DIR, 'Baloo2-ExtraBold.ttf'),
-            os.path.join(REPO_ROOT, 'public', 'fonts', 'Baloo2-ExtraBold.ttf'),
             os.path.join(_FONTS_DIR, 'BVPSub.ttf'),
         )
         if os.path.isfile(p)
@@ -458,6 +457,34 @@ def _sticker(img: Image.Image, height: int, angle: float, border: int = 14) -> I
     return layer.rotate(angle, resample=Image.BICUBIC, expand=True)
 
 
+def product_aspect(path) -> float:
+    """Width / height of the product cut-out after trimming its transparent margin."""
+    with Image.open(path) as im:
+        box = im.convert('RGBA').getchannel('A').getbbox() or (0, 0, im.width, im.height)
+    return (box[2] - box[0]) / max(1, box[3] - box[1])
+
+
+HOLIDAY_WORDS = {
+    'tet': ('tết', 'năm mới', 'giao thừa'),
+    'noel': ('noel', 'giáng sinh', 'christmas'),
+    'valentine': ('valentine', '14/2', '14-2'),
+    'trung-thu': ('trung thu',),
+    'halloween': ('halloween',),
+    '8-3': ('8/3', '8-3', 'quốc tế phụ nữ'),
+    '20-10': ('20/10', '20-10', 'phụ nữ việt nam'),
+    'black-friday': ('black friday',),
+}
+
+
+def theme_conflict(title: str, key: str) -> str | None:
+    """Name the holiday a cover title talks about when it is not the cover's theme (e.g. a Tết hook on a Noel cover)."""
+    text = (title or '').lower()
+    for holiday, words in HOLIDAY_WORDS.items():
+        if holiday != key and any(w in text for w in words):
+            return holiday
+    return None
+
+
 def _fit_sticker(img: Image.Image, max_w: int, max_h: int, angle: float, border: int = 14) -> Image.Image:
     img = _trim(img.convert('RGBA'))
     stk = _sticker(img, max(80, min(max_h - 80, round((max_w - 80) * img.height / max(1, img.width)))), angle, border=border)
@@ -783,7 +810,7 @@ def _make_ribbon(text: str, fill, fg, border_col, theme_bg) -> Image.Image:
     return can.resize((cw, ch), Image.LANCZOS)
 
 
-# ---------- Studio Chibi Pack Character Assembler (from public/packs/chibi-*) ----------
+# ---------- Studio Chibi Pack Character Assembler (from assets/packs/chibi-*) ----------
 def _rotate_around_pivot(im: Image.Image, pivot: tuple[float, float], deg: float, dst_canvas: Image.Image, dst_pos: tuple[float, float]) -> None:
     """Paste `im` onto `dst_canvas` rotated around `pivot` (in `im` coords) placed at `dst_pos`."""
     pad = max(im.width, im.height)
@@ -1130,7 +1157,7 @@ def _pick_chibi_pack(char_kind: str, seed: int) -> str:
 
 
 def _draw_fallback_character(kind: str = 'girl', shirt_col=(245, 158, 38), skin_col=(248, 212, 184)) -> Image.Image:
-    """Procedural fallback character if public/packs/ is unavailable (clean cutout, no white sticker border)."""
+    """Procedural fallback character if assets/packs/ is unavailable (clean cutout, no white sticker border)."""
     S = 2
     cw, ch = 560, 760
     can = Image.new('RGBA', (cw * S, ch * S), (0, 0, 0, 0))
@@ -1495,8 +1522,15 @@ def _make_noel_showcase(
     char=None,
     no_char: bool = False,
 ) -> str:
-    """Approved Noel Mẫu 1: Classic Warm Crimson & Gold with Chibi Santa, Gift Box Pop-Out, Christmas Tree, Fairy Lights & Stockings."""
+    """Approved Noel Mẫu 1: Classic Warm Crimson & Gold with Chibi Santa, Gift Box Pop-Out, Christmas Tree, Fairy Lights & Stockings.
+
+    An odd seed mirrors the scene (Santa and tree on the right, gift box on the left) so neighbouring videos of a batch
+    do not share one cover. The product and the text are never mirrored."""
     top_bg, bot_bg = T['top_bg'], T['bot_bg']
+    flip = seed % 2 == 1
+    X = (lambda x: W - x) if flip else (lambda x: x)
+    side = -1 if flip else 1
+    turn = ImageOps.mirror if flip else (lambda im: im)
     ink_brown = (58, 32, 24)
 
     # 1. Sunken blurred 3D backdrop ("nền chìm")
@@ -1526,9 +1560,9 @@ def _make_noel_showcase(
     if tree_im is not None:
         tree_rs = _resize_h(tree_im, 790)
         thalo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(thalo).ellipse([-90, 820, 390, 1620], fill=(250, 204, 21, 58))
+        ImageDraw.Draw(thalo).ellipse([min(X(-90), X(390)), 820, max(X(-90), X(390)), 1620], fill=(250, 204, 21, 58))
         base.alpha_composite(thalo.filter(ImageFilter.GaussianBlur(70)))
-        _paste_shadow(base, tree_rs, 145, 1235, sh_dx=12, sh_dy=16, blur=24, opacity=0.40)
+        _paste_shadow(base, turn(tree_rs), X(145), 1235, sh_dx=12 * side, sh_dy=16, blur=24, opacity=0.40)
 
     # 4. Corner knitted Christmas Stockings hooked onto pine boughs
     st_l = _load_noel_asset('stocking-red.png')
@@ -1583,19 +1617,19 @@ def _make_noel_showcase(
         else:
             santa_im = _load_studio_char('chibi-noel')
         if santa_im is not None:
-            santa_rs = _resize_h(santa_im, 765)
-            santa_cx = 295 if prod_path else W // 2
+            santa_rs = turn(_resize_h(santa_im, 765))
+            santa_cx = X(295) if prod_path else W // 2
             shalo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(shalo).ellipse([santa_cx - 225, 960, santa_cx + 225, 1660], fill=(253, 224, 71, 70))
             base.alpha_composite(shalo.filter(ImageFilter.GaussianBlur(65)))
-            _paste_shadow(base, santa_rs, santa_cx, 1285, sh_dx=12, sh_dy=16, blur=20, opacity=0.48)
+            _paste_shadow(base, santa_rs, santa_cx, 1285, sh_dx=12 * side, sh_dy=16, blur=20, opacity=0.48)
 
     # 7. Product Bursting Out of Open Red-Gold Gift Box + Popped Lid + Confetti + 3D Arrow + Deal Badge
     if prod_path:
-        box_cx = 772 if not no_char else W // 2
+        box_cx = X(772) if not no_char else W // 2
         box_cy = 1498
         box_w = 445
-        box_tilt = -4.5
+        box_tilt = -4.5 * side
         mouth_y = box_cy - int(box_w * 0.16)
         burst_col = T['burst_color']
 
@@ -1622,31 +1656,37 @@ def _make_noel_showcase(
 
         # True-scale popped lid flying up-right + curved POP motion arcs
         if lid_im is not None:
-            lid_rot = _resize_w(lid_im, int(box_w * 0.72)).rotate(-34, resample=Image.BICUBIC, expand=True)
-            lcx, lcy = box_cx + box_w * 0.34, mouth_y - 160
+            lid_rot = turn(_resize_w(lid_im, int(box_w * 0.72))).rotate(-34 * side, resample=Image.BICUBIC, expand=True)
+            lcx, lcy = box_cx + box_w * 0.34 * side, mouth_y - 160
             fx_arc = Image.new('RGBA', (W, H), (0, 0, 0, 0))
             ad = ImageDraw.Draw(fx_arc)
             for dr, lw in ((0, 7), (18, 4)):
                 pts = [
-                    (lcx + 22 + math.cos(math.radians(-72 + 60 * (i / 24))) * (125 + dr), lcy - 18 + math.sin(math.radians(-72 + 60 * (i / 24))) * (125 + dr))
+                    (lcx + side * (22 + math.cos(math.radians(-72 + 60 * (i / 24))) * (125 + dr)), lcy - 18 + math.sin(math.radians(-72 + 60 * (i / 24))) * (125 + dr))
                     for i in range(25)
                 ]
                 ad.line(pts, fill=ink_brown + (190,), width=lw + 4, joint='curve')
                 ad.line(pts, fill=(255, 250, 210, 245), width=lw, joint='curve')
             base.alpha_composite(fx_arc)
-            _paste_shadow(base, lid_rot, lcx, lcy, sh_dx=10, sh_dy=16, blur=16, opacity=0.44)
+            _paste_shadow(base, lid_rot, lcx, lcy, sh_dx=10 * side, sh_dy=16, blur=16, opacity=0.44)
 
         if box_back is not None:
-            _paste_shadow(base, _resize_w(box_back, box_w).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=10, sh_dy=16, blur=18, opacity=0.48)
+            _paste_shadow(base, turn(_resize_w(box_back, box_w)).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=10 * side, sh_dy=16, blur=18, opacity=0.48)
 
+        # A long product (candy stick, tube, cable) gets a wider slot on a steeper diagonal instead of shrinking
+        # to the box width.
+        wide = product_aspect(prod_path) > 1.5
         with Image.open(prod_path) as pim:
-            stk = _fit_sticker(pim, int(box_w * 0.90), 635, -8.5, border=15)
-        prod_cx = box_cx
-        prod_cy = mouth_y - stk.height * 0.38 + 20
+            if wide:
+                stk = _fit_sticker(pim, int(box_w * 1.5), 520, 16.0 * side, border=15)
+            else:
+                stk = _fit_sticker(pim, int(box_w * 0.90), 635, -8.5 * side, border=15)
+        prod_cx = box_cx - (40 * side if wide else 0)
+        prod_cy = mouth_y - stk.height * (0.30 if wide else 0.38) + 20
         _paste_c(base, stk, prod_cx, prod_cy)
 
         if box_front is not None:
-            _paste_shadow(base, _resize_w(box_front, box_w).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=8, sh_dy=12, blur=14, opacity=0.40)
+            _paste_shadow(base, turn(_resize_w(box_front, box_w)).rotate(box_tilt, resample=Image.BICUBIC, expand=True), box_cx, box_cy, sh_dx=8 * side, sh_dy=12, blur=14, opacity=0.40)
 
         # Festive confetti petals + 4-pt diamond sparkles
         rng = random.Random(seed + 55)
@@ -1680,14 +1720,14 @@ def _make_noel_showcase(
         # Classic 3D Swoop Arrow bridging centered slab down to bursting product
         prod_top_y = int(prod_cy - stk.height * 0.48)
         arr_start_y = max(575, int(y_after + 38))
-        arr_start = (min(W - 145, int(prod_cx + 120)), arr_start_y)
-        arr_end = (int(prod_cx - 34), max(arr_start_y + 135, prod_top_y - 22))
-        base.alpha_composite(_swoop_arrow(arr_start, arr_end, bend=-0.28, top_col=T['arrow_top'], bot_col=T['arrow_bot'], outline_col=T['arrow_outline']))
+        arr_start = (int(X(min(W - 145, X(prod_cx) + 120))), arr_start_y)
+        arr_end = (int(prod_cx - 34 * side), max(arr_start_y + 135, prod_top_y - 22))
+        base.alpha_composite(_swoop_arrow(arr_start, arr_end, bend=-0.28 * side, top_col=T['arrow_top'], bot_col=T['arrow_bot'], outline_col=T['arrow_outline']))
 
         b_txt = badge or T.get('default_badge') or 'DEAL\nNOEL'
-        bx = min(W - 134, int(prod_cx + stk.width * 0.44))
+        bx = int(X(min(W - 134, X(prod_cx) + stk.width * 0.44)))
         by = max(720, int(prod_cy - stk.height * 0.44))
-        _paste_c(base, _badge(b_txt, 182, fill=T['badge_fill'], ink=T['badge_ink'], angle=12, ring_col=T.get('badge_ring')), bx, by)
+        _paste_c(base, _badge(b_txt, 182, fill=T['badge_fill'], ink=T['badge_ink'], angle=12 * side, ring_col=T.get('badge_ring')), bx, by)
     elif badge or T.get('default_badge'):
         b_txt = badge or T.get('default_badge')
         _paste_c(base, _badge(b_txt, 182, fill=T['badge_fill'], ink=T['badge_ink'], angle=12, ring_col=T.get('badge_ring')), 860, 880)
@@ -1852,9 +1892,14 @@ def make(
         py = 1275
         burst_col = (255, 224, 120) if is_paper else T['burst_color']
         _paste_c(base, _burst(580, color=burst_col, rays=20, inner=0.56, alpha=0.84), px, py)
+        wide = product_aspect(prod_path) > 1.5
         with Image.open(prod_path) as pim:
-            stk = _fit_sticker(pim, 475 if is_paper else 465, 555 if is_paper else 545, -6.0, border=16 if is_paper else 14)
-        _paste_c(base, stk, px, py)
+            if wide:
+                # Long products get a wider, steeper slot instead of shrinking to the square one.
+                stk = _fit_sticker(pim, 560, 440, -14.0, border=16 if is_paper else 14)
+            else:
+                stk = _fit_sticker(pim, 475 if is_paper else 465, 555 if is_paper else 545, -6.0, border=16 if is_paper else 14)
+        _paste_c(base, stk, px - (70 if wide else 0), py)
 
         arrow_start = (W - 138, max(545, int(y_after_header + 78)))
         arrow_end = (px - 42, int(py - stk.height / 2 - 22))
