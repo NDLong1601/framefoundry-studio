@@ -12,6 +12,7 @@ function guide(state, index, target, amount, grip) {
   if (target) {
     const pt = rig.worldToLocal(target).add(V(0, drop, back * 0.52 - bend * 0.65));
     m.hands[index] = blend(m.hands[index], pt.toArray(), amount);
+    (m.touch ??= [0, 0])[index] = Math.max(m.touch[index] ?? 0, amount);
   }
   if (m.walk) m.walk.lock = index;
   m.wrists[index] = mix(m.wrists[index], index ? -1.43 : 1.43, amount);

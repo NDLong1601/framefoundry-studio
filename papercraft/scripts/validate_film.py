@@ -537,6 +537,33 @@ if a.require_world and shots and not scenery_only:
     if not hooked:
         warns.append('hook: no product or text sign in the first 1.5 s (open on a close-up with the cover.title punch line)')
 
+# 7. World: a districts film has to show its world, not only the inside of closed rooms.
+# At a site (other than the park) the engine hides traffic, residents, street lights and
+# trees, so the town is only seen from an outdoor station (plaza, street, square...) or
+# while a building folds open (reveal) or is opened from outside (openSite).
+if a.require_world and shots and not scenery_only and isinstance(world, dict):
+    try:
+        site_list = world.get('sites', catalog['maps'][world['kind']]['defaults'])
+    except (KeyError, TypeError, NameError):
+        site_list = []
+    def shows_world(sh):
+        return bool(sh.get('reveal') or sh.get('openSite')
+                    or sh.get('at') not in site_list or sh.get('at') == 'park')
+    seen = sum(max(0.0, float(sh.get('end', 0)) - float(sh.get('start', 0))) for sh in shots if shows_world(sh))
+    share = seen / dur if dur else 0
+    if seen == 0:
+        errors.append('world: no shot shows the world (every shot is inside a closed site); give the first new '
+                      'place after the hook a wide camera key + "reveal", or cut through "plaza"/"street"')
+    elif share < 0.12:
+        warns.append(f'world: only {seen:.1f}s ({share:.0%}) shows the world; aim for >= 12% '
+                     '(opening reveal + one outdoor transition)')
+    if world.get('life', 'full') != 'off' and all(sh.get('quiet') is True for sh in shots):
+        warns.append('world: every shot is quiet, so traffic and people never appear; keep quiet for close-ups only')
+    changes = [(p0, p1) for p0, p1 in zip(shots, shots[1:]) if p0.get('at') != p1.get('at')]
+    if len(changes) >= 3 and not any(shows_world(p1) for _, p1 in changes):
+        warns.append(f'world: all {len(changes)} changes of place cut straight from room to room; reveal the next '
+                     'building or pass through plaza/street at least once')
+
 print(f'validate_film: {os.path.basename(film_path)} — {len(shots)} shots, {len(props)} props, {len(F.get("events", []))} events')
 for w in warns:
     print(f'  WARN : {w}')

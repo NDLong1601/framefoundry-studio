@@ -699,6 +699,17 @@
       "camera": [
         {
           "t": 0,
+          "dist": 30,
+          "pitch": 21,
+          "azim": 0.17,
+          "target": [
+            -0.2,
+            2.88,
+            0.8
+          ]
+        },
+        {
+          "t": 0.696,
           "dist": 16.8,
           "pitch": 12,
           "azim": 0.17,
@@ -720,8 +731,9 @@
           ]
         }
       ],
-      "quiet": true,
+      "quiet": false,
       "mood": "dayBright",
+      "reveal": 0.8,
       "end": 18.92
     },
     {
@@ -736,6 +748,17 @@
       "camera": [
         {
           "t": 0,
+          "dist": 44,
+          "pitch": 28,
+          "azim": -0.31,
+          "target": [
+            0.06,
+            3.3,
+            1.1
+          ]
+        },
+        {
+          "t": 1.386,
           "dist": 18.3,
           "pitch": 15,
           "azim": -0.31,
@@ -757,8 +780,9 @@
           ]
         }
       ],
-      "quiet": true,
+      "quiet": false,
       "mood": "heroBright",
+      "reveal": 1.0,
       "end": 22.0
     },
     {

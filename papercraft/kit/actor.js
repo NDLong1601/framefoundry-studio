@@ -1,4 +1,4 @@
-import { Group, Vector3 } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { expression, ease, mix } from './expression.js';
 import { cream, gold, ink, red, trim } from './world/stock.js';
 import { identity, outfit, hairLayers } from './identity.js';
@@ -21,6 +21,32 @@ function bend(a, b, pole, length) {
     .lerp(b, 0.5)
     .addScaledVector(pole, Math.sqrt(length * length - (d * d) / 4));
 }
+// The shirt in torso space spans x ±0.51, y 0.97–2.06 and z ±0.263. A wrist
+// target inside it (arms folded, an item held to the chest) moves to the
+// nearer face plus the palm's thickness, so the hand rests on the shirt
+// instead of sinking into the body.
+const _inverse = new Matrix4(),
+  _local = new Vector3();
+const SHIRT = { x: 0.6, low: 0.9, high: 2.12, face: 0.263 + 0.13 };
+function keepOutside(wrist, torso) {
+  const q = _local.copy(wrist).applyMatrix4(_inverse.copy(torso.matrix).invert());
+  if (Math.abs(q.x) > SHIRT.x || q.y < SHIRT.low || q.y > SHIRT.high) return false;
+  if (Math.abs(q.z) >= SHIRT.face) return false;
+  q.z = q.z > -0.1 ? SHIRT.face : -SHIRT.face;
+  wrist.copy(q.applyMatrix4(torso.matrix));
+  return true;
+}
+// True when the forearm from the elbow to the wrist passes through the shirt
+// (the forearm is 0.21 across, so the shirt is grown by half of that).
+function forearmInside(joint, wrist, torso) {
+  _inverse.copy(torso.matrix).invert();
+  for (const f of [0.3, 0.5, 0.7, 0.9]) {
+    const q = _local.copy(joint).lerp(wrist, f).applyMatrix4(_inverse);
+    if (Math.abs(q.x) < 0.51 + 0.11 && q.y > 0.97 && q.y < 2.06 && Math.abs(q.z) < 0.263 + 0.11) return true;
+  }
+  return false;
+}
+
 function link(node, from, to) {
   node.position.copy(from);
   node.quaternion.setFromUnitVectors(down, to.clone().sub(from).normalize());
@@ -226,6 +252,7 @@ export function actor(shop, options) {
       grips = [],
       wrists = [],
       palms = [],
+      touch = [],
       backdrop = [0, 0, 0, 0],
       walk = null,
       pivot = null,
@@ -362,7 +389,33 @@ export function actor(shop, options) {
         wrist.z += s * 0.26 * counter + run * (0.253 + s * 0.169 * counter);
         wrist.y += run * (0.5 + s * 0.19 * wave);
       }
-      const joint = bend(shoulder, wrist, V(s * 0.69, -1, -0.7), 0.59);
+      // A palm on an item or another hand (touch) keeps its exact target;
+      // only the elbow may move then.
+      const touching = (touch[i] ?? 0) > 0.001;
+      const held = !touching && keepOutside(wrist, torso);
+      // With the wrist in front of the chest, swing the elbow out to the side so the forearm clears the shirt.
+      let joint = bend(shoulder, wrist, held ? V(s * 1.1, -1, -0.1) : V(s * 0.69, -1, -0.7), 0.59);
+      // A forearm that still cuts through the body takes the outward elbow,
+      // and if that is not enough the wrist comes forward off the shirt.
+      if (forearmInside(joint, wrist, torso)) {
+        const poles = [V(s, -0.7, 0.6), V(s * 1.1, -1, -0.1)];
+        const tries = poles.map(pole => bend(shoulder, wrist, pole, 0.59));
+        const clear = tries.find(j => !forearmInside(j, wrist, torso));
+        if (clear) joint = clear;
+        else if (!touching) {
+          // A near-straight arm across the belly: bring the wrist forward and
+          // towards its own side a little at a time until the forearm clears.
+          const q = _local.copy(wrist).applyMatrix4(_inverse).clone();
+          q.z = Math.max(q.z, SHIRT.face);
+          for (let k = 0; k < 8; k++) {
+            wrist.copy(q).applyMatrix4(torso.matrix);
+            joint = bend(shoulder, wrist, V(s, -0.7, 0.6), 0.59);
+            if (!forearmInside(joint, wrist, torso)) break;
+            q.z += 0.06;
+            q.x += (s * 0.7 - q.x) * 0.2;
+          }
+        }
+      }
       link(sleeve, shoulder, joint);
       link(fore, joint, wrist);
       hand.position.copy(wrist);

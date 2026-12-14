@@ -218,14 +218,20 @@ export function buildWorld(H, config, duration, shots, acting = false) {
   });
   function pose(t) {
     const shot = shots.findLast((s) => s.start <= t) ?? shots[0];
+    const inside = sites.includes(shot.at);
     if (detailed) {
-      for (const node of windTrees) node.visible = !sites.includes(shot.at);
+      for (const node of windTrees) node.visible = !inside;
       if (boulevard) boulevard.visible = ['plaza', 'street', 'clock'].includes(shot.at);
-      if (palms) palms.visible = !sites.includes(shot.at) || ['beach', 'port'].includes(shot.at);
+      if (palms) palms.visible = !inside || ['beach', 'port'].includes(shot.at);
     }
-    if (streetLights) streetLights.visible = !sites.includes(shot.at);
+    if (streetLights) streetLights.visible = !inside;
     if (traffic) {
-      const focus = shot.quiet === true || (sites.includes(shot.at) && shot.at !== 'park');
+      // While a site folds open (shot.reveal) the camera is still outside, so
+      // people and traffic keep moving on the street below until the room is
+      // open; by then the camera has come in and the street is out of frame.
+      // Lamps and trees stay hidden: they stand between the camera and the room.
+      const outside = shot.reveal && shot.quiet !== true && t < shot.start + shot.reveal;
+      const focus = shot.quiet === true || (inside && !outside && shot.at !== 'park');
       traffic.visible = residents.visible = !focus;
       for (const node of extras) node.visible = !shot.quiet;
     }

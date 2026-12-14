@@ -17,6 +17,7 @@ Chạy từ gốc repo:
 python -B papercraft/scripts/story.py papercraft/examples/mau-7-coc-giu-nhiet/story.json papercraft/examples/mau-7-coc-giu-nhiet/timeline.json papercraft/examples/mau-7-coc-giu-nhiet/film.json
 python papercraft/scripts/validate_film.py papercraft/examples/mau-7-coc-giu-nhiet/film.json --timeline papercraft/examples/mau-7-coc-giu-nhiet/timeline.json --require-world
 python -B papercraft/scripts/sign_audit.py papercraft/examples/mau-7-coc-giu-nhiet/film.json
+python -B papercraft/scripts/clip_audit.py papercraft/examples/mau-7-coc-giu-nhiet/film.json
 python -I papercraft/scripts/capture.py papercraft --page examples/mau-7-coc-giu-nhiet/index.html --out out/mau-review --size 540x960 hook:time=0.5 cta:time=26.8
 python papercraft/scripts/fast.py papercraft/examples/mau-7-coc-giu-nhiet papercraft/examples/mau-7-coc-giu-nhiet/voice.wav out/mau.mp4 --no-paper-audio --require-world --subtitles papercraft/examples/mau-7-coc-giu-nhiet/timeline.json
 ```
@@ -25,6 +26,7 @@ python papercraft/scripts/fast.py papercraft/examples/mau-7-coc-giu-nhiet paperc
 
 - Cảnh đầu cận tay và cốc, biển `hook` mang cụm nhấn của bìa ("Sao vẫn chưa lạnh?").
 - Mỗi cảnh neo `cue` vào cụm từ trong lời, không ghi giây tay.
+- Hai lần đổi địa điểm (`at-work` tới văn phòng, `product` về nhà) mở bằng máy xa + `reveal`: nhà gấp mở, phố vẫn có người qua lại, nên phim thấy được world.
 - Biển thông số (`capacity`, `warm`, `cold`) hiện lần lượt ở cùng một chỗ, không chồng nhau.
 - Thẻ `cart` đặt trước mép bục (`dz` 2,9) để không bị bục che.
 - Cảnh cuối quay lại quầy bếp ở đầu phim, khép vòng câu chuyện.

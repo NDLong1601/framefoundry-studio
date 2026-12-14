@@ -35,6 +35,8 @@ export function grasping(film, handles) {
       const target = (lower ? end : start).clone().add(anchor.clone().applyQuaternion(rotation));
       const local = rig.worldToLocal(target).add(new Vector3(0, drop, back * 0.52 - bend * 0.65));
       m.hands[index] = blend(m.hands[index], local.toArray(), contact * (1 - free));
+      // The palm is on the item: actor.js must not move this wrist off it.
+      (m.touch ??= [0, 0])[index] = Math.max(m.touch[index] ?? 0, contact * (1 - free));
       m.wrists[index] = mix(m.wrists[index], index ? -1.43 : 1.43, contact);
       m.palms[index] = mix(m.palms[index], 0, contact);
       m.grips[index] = blend(

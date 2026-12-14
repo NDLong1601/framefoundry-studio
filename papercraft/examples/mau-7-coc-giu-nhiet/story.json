@@ -821,6 +821,19 @@
       "camera": [
         {
           "t": 0,
+          "dist": 30,
+          "pitch": 21,
+          "azim": 0.17,
+          "target": [
+            -0.2,
+            2.88,
+            0.8
+          ]
+        },
+        {
+          "t": {
+            "fraction": 0.6
+          },
           "dist": 16.8,
           "pitch": 12,
           "azim": 0.17,
@@ -844,7 +857,7 @@
           ]
         }
       ],
-      "quiet": true,
+      "quiet": false,
       "mood": "dayBright",
       "acts": [
         {
@@ -854,7 +867,8 @@
           "mood": "happy",
           "dur": 0.43
         }
-      ]
+      ],
+      "reveal": 0.8
     },
     {
       "id": "product",
@@ -870,6 +884,19 @@
       "camera": [
         {
           "t": 0,
+          "dist": 44,
+          "pitch": 28,
+          "azim": -0.31,
+          "target": [
+            0.06,
+            3.3,
+            1.1
+          ]
+        },
+        {
+          "t": {
+            "fraction": 0.45
+          },
           "dist": 18.3,
           "pitch": 15,
           "azim": -0.31,
@@ -893,8 +920,9 @@
           ]
         }
       ],
-      "quiet": true,
-      "mood": "heroBright"
+      "quiet": false,
+      "mood": "heroBright",
+      "reveal": 1.0
     },
     {
       "id": "measure",

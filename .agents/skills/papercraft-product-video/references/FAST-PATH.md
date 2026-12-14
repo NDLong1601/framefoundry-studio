@@ -35,5 +35,9 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 | `batch: the voices no longer match` | Thư mục voice đã đổi: dùng `--name` hoặc `--start` khác, hay chuyển dự án cũ đi |
 | `sign_audit`: `covered` | Đưa biển ra trước vật che (`dz`), nâng `dy`/`high`, hoặc đổi góc máy cảnh đó |
 | `sign_audit`: `px tall, needs` | Tăng `w`/`h`/`scale` hoặc đưa máy lại gần |
+| `world: no shot shows the world` | Cảnh đầu tiên tới địa điểm mới sau hook: thêm khoá máy xa (`dist` 42–50) ở `t` 0 + `"reveal": 1.1` + `"quiet": false`, hoặc chèn cảnh `plaza`/`street` 1,5–2 s |
+| `clip_audit`: `body` | Tay ôm sát người quá lâu: đổi `handL`/`handR` ra trước (`z` ≥ 0,45) hoặc đổi pose |
+| `clip_audit`: `actor`, `head` | Hai nhân vật quá gần: giãn `dx` tới ≥ 2,6, nhóm ba người cách đều 2,6–2,8 |
+| `clip_audit`: `prop … in <vật>` | Người đứng trong bàn ghế, tường của world hay đạo cụ: dời `dx`/`dz` ra khỏi vật đó |
 | `cannot remove the background` | `pip install rembg`, hoặc đặt PNG nền trong suốt vào `F/product-cut.png` |
 | Trang trắng khi xem thử | Kiểm `F/index.html` (chép từ `papercraft/kit/film-page.html`) và đường dẫn `--page` tính từ `papercraft/` |

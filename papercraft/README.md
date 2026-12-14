@@ -44,9 +44,10 @@ papercraft/
   scripts/capture.py     chụp ảnh xem thử (time=) và xuất MP4 (timeline=) qua WebCodecs GPU, trộn tiếng giấy + voice
   scripts/fast.py        render song song đa đoạn: 1080x1920 trên GPU (720p trên CPU), ghi phụ đề pill cùng lần mã hoá (--subtitles)
   scripts/render_env.py  chọn trình duyệt và SwiftShader theo máy (Windows, macOS, Linux có hoặc không GPU)
-  scripts/validate_film.py kiểm tra tự động film.json (liên tục cảnh, tham chiếu đạo cụ, độ dài voice, hook 1,5 s) trước khi render
+  scripts/validate_film.py kiểm tra tự động film.json (liên tục cảnh, tham chiếu đạo cụ, độ dài voice, hook 1,5 s, thời lượng thấy world) trước khi render
   scripts/camera_audit.py đo đường máy, vật che nhân vật, điểm chạm tay và nối cảnh
   scripts/sign_audit.py  báo biển chữ và thẻ giỏ hàng bị che hoặc quá nhỏ
+  scripts/clip_audit.py  báo nhân vật xuyên vật: tay lún vào người, hai người chồng nhau, người đứng trong bàn ghế
   scripts/subtitles.py   timeline.json -> phụ đề ASS karaoke pill 1 dòng, tâm cố định ở 76% chiều cao mặc định
   scripts/sfx.py         film.json -> tiếng động theo hành động cho phim cinematic, thư viện assets/sfx cho phim cũ
   scripts/music.py       nhạc nền kit/music/*.mp3: lặp crossfade, sidechain ducking, loudnorm -14 LUFS, nén AAC một lần
@@ -67,6 +68,7 @@ $env:PYTHONUTF8 = '1'
 python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json --require-world
 python -B papercraft/scripts/camera_audit.py papercraft/films/<ten>/film.json
 python -B papercraft/scripts/sign_audit.py papercraft/films/<ten>/film.json
+python -B papercraft/scripts/clip_audit.py papercraft/films/<ten>/film.json
 python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/<luot>/review --size 540x960 s01:time=0.5 s02:time=4.8
 python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --no-paper-audio --require-world --subtitles projects/<ten>/timeline.json
 python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/film.mp4 papercraft/films/<ten>/frames/<luot>/sfx.mp4
