@@ -94,7 +94,6 @@ export function exchanges(H, shop, film) {
         const m = state.motion;
         const point = state.rig.worldToLocal(center.clone().addScaledVector(axis, side)).sub(offset(state));
         m.hands[i] = blend(m.hands[i], point.toArray(), amount);
-        (m.touch ??= [0, 0])[i] = Math.max(m.touch[i] ?? 0, amount);
         m.grips[i] = blend(m.grips[i], library.grips.pinch, close);
         m.wrists[i] = mix(m.wrists[i], (i ? -1 : 1) * 1.39, amount);
         if (m.walk) m.walk.lock = i;

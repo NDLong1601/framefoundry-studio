@@ -24,14 +24,14 @@ from playwright.sync_api import sync_playwright
 ACTORS = ('girl', 'boy')
 SIGNS = ('label', 'banner', 'cart', 'badge')
 
-SAMPLE = """async ({duration, fps, flat}) => {
+SAMPLE = """async ({duration, fps, flat, cast}) => {
     const {Box3, DoubleSide, Matrix4, Raycaster, Vector3} = await import('three');
     const p = window.__papercraft, ray = new Raycaster();
     const actors = [], held = [], signs = [];
     p.scene.traverse(n => {
-        // The film's cast only (roots named actor-<id>). World residents such as a cook holding
+        // The film's cast only (girl and boy props). World residents such as a cook holding
         // a ladle are posed by the engine; they count as solid scenery for the cast.
-        if (n.userData.actor && n.name.startsWith('actor-')) actors.push({id: n.name.slice(6), root: n, a: n.userData.actor});
+        if (n.userData.actor && cast.includes(n.name.slice(6))) actors.push({id: n.name.slice(6), root: n, a: n.userData.actor});
         if (n.userData.filmPropId && flat.includes(n.userData.filmPropId)) signs.push(n);
         if (n.userData.grasp) held.push(n);
     });
@@ -177,7 +177,8 @@ def main():
                 error = page.evaluate('window.filmError')
                 if error:
                     raise ValueError(f'{file}: {error}')
-                report = page.evaluate(SAMPLE, {'duration': film['duration'], 'fps': a.fps, 'flat': flat})
+                report = page.evaluate(SAMPLE, {'duration': film['duration'], 'fps': a.fps, 'flat': flat,
+                                                       'cast': [p['id'] for p in film['props'] if p.get('type') in ACTORS]})
             finally:
                 page.close()
             problems = check(report, a.fps, a.shortest)
