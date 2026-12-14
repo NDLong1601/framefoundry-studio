@@ -21,11 +21,12 @@ $papercraft-product-video
 
 Voice: C:\DuLieu\SanPham\voice.wav
 Ảnh sản phẩm: C:\DuLieu\SanPham\san-pham.png
-Case MUA: auto
+Tên sản phẩm: ten-san-pham
+Chủ đề bìa: auto
 Bàn giao: bìa
 ```
 
-Để dựng theo lô, điền đường dẫn thư mục voice. Mỗi tệp giữ một dự án riêng, chẳng hạn `ten-san-pham-01` và `ten-san-pham-02`. Case MUA `auto` chọn chủ đề theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Đặt `Bàn giao: SRT` nếu cần phụ đề rời. Xem [skill](.agents/skills/papercraft-product-video/SKILL.md) và [prompt mẫu](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
+Để dựng theo lô, điền đường dẫn thư mục voice. Mỗi tệp giữ một dự án riêng, chẳng hạn `ten-san-pham-01` và `ten-san-pham-02`. Chủ đề bìa `auto` chọn theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Đặt `Bàn giao: SRT` nếu cần phụ đề rời. Xem [skill](.agents/skills/papercraft-product-video/SKILL.md) và [prompt mẫu](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
 
 ## Bản giao và cấu trúc thư mục
 
@@ -39,10 +40,16 @@ papercraft-shorts/
 ├── .agents/skills/papercraft-product-video/
 │   ├── SKILL.md
 │   └── references/
-├── assets/bia-mua/                     # Khung bìa theo chủ đề
+├── assets/
+│   ├── bia-mua/                        # Khung bìa theo chủ đề
+│   ├── packs/                          # Nhân vật Chibi cho bìa
+│   └── sfx/                            # Tiếng động cho phim V2 cũ
 ├── pipeline/                           # Nhận dạng voice và xử lý ảnh đầu vào
 ├── papercraft/
-│   ├── examples/inputs/                # Voice, ảnh và timeline của dự án mẫu
+│   ├── examples/
+│   │   ├── mau-7-coc-giu-nhiet/        # Phim mẫu 7.0 đầy đủ
+│   │   ├── pho-nang/                   # Hướng dẫn đạo diễn
+│   │   └── inputs/                     # Voice, ảnh và timeline cho demo và kiểm thử
 │   ├── films/
 │   │   └── ten-san-pham-01/
 │   │       ├── story.json              # Kịch bản dựng
@@ -50,7 +57,9 @@ papercraft-shorts/
 │   │       ├── product-cut.png
 │   │       └── frames/render-LUOT/     # Thư mục tạm trong lúc dựng
 │   ├── kit/                            # Bộ dựng 3D, âm nhạc và font
-│   └── scripts/
+│   ├── scripts/                        # Lệnh của quy trình dựng
+│   ├── demos/                          # Tạo phim thử cho từng tính năng
+│   └── tests/                          # Kiểm thử (cần trình duyệt)
 └── projects/
     └── ten-san-pham-01/
         ├── voice.wav
@@ -73,7 +82,7 @@ Cần Python, Chrome hoặc Chromium, và FFmpeg. Kiểm tra cả `ffmpeg` lẫn
 git clone https://github.com/NDLong1601/papercraft-shorts.git
 cd papercraft-shorts
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install sherpa-onnx numpy playwright pillow
+.\.venv\Scripts\python.exe -m pip install sherpa-onnx numpy playwright pillow rembg
 .\.venv\Scripts\python.exe -m playwright install chromium
 ffmpeg -version
 ffprobe -version
@@ -81,23 +90,28 @@ ffprobe -version
 
 Trong các lệnh dựng, dùng Python của môi trường ảo. Có thể kích hoạt môi trường bằng `.\.venv\Scripts\Activate.ps1`. Lệnh nhận dạng voice tải mô hình tiếng Việt ở lần đầu nếu máy chưa có.
 
-## Dựng thủ công và đóng gói
+## Dựng từ dòng lệnh
 
-Quy trình dựng gồm chuẩn bị voice và ảnh, tạo `timeline.json`, viết `story.json`, biên dịch `film.json`, xem thử rồi render. Với phim mới, dùng `--require-world` khi kiểm tra và render. Các lệnh theo từng bước có trong [hướng dẫn bộ dựng](papercraft/README.md).
-
-Ví dụ đóng gói sau khi đã ghép phụ đề, tiếng động và nhạc. Thay `TEN` và `render-LUOT` bằng tên dự án và tên thư mục tạm thực tế.
+Một voice hay cả thư mục voice đi cùng một chuỗi lệnh. Thay `ten-san-pham` và đường dẫn đầu vào.
 
 ```powershell
-python -X utf8 papercraft/scripts/deliver.py `
-  "papercraft/films/TEN/film.json" `
-  "papercraft/films/TEN/frames/render-LUOT/video-giay-nhac.mp4" `
-  "projects/TEN/timeline.json" `
-  --clean-render
+# 1. Mỗi voice thành projects/ten-san-pham-NN (voice gốc, timeline, ảnh) và papercraft/films/ten-san-pham-NN
+python papercraft/scripts/batch.py prep C:\DuLieu\SanPham --name ten-san-pham --image C:\DuLieu\SanPham\san-pham.png
+# 2. Viết papercraft/films/ten-san-pham-NN/story.json, biên dịch và kiểm tra theo SKILL.md
+# 3. Render, ghép phụ đề, tiếng động, nhạc, giao MP4 và bìa
+python papercraft/scripts/batch.py render C:\DuLieu\SanPham --name ten-san-pham --theme auto
 ```
 
-- Thêm `--theme noel`, `--theme sale-12.12` hoặc mã Case MUA khác khi xuất bìa. Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
-- Thêm `--srt` vào `deliver.py` hoặc `batch.py render` để xuất phụ đề rời thay cho bìa.
-- `--clean-render` chỉ áp dụng cho thư mục `frames/render-*` nằm cạnh `film.json`. Dùng một thư mục tạm riêng cho mỗi lần dựng.
-- Để chạy theo lô từ CLI, dùng `batch.py prep`, hoàn thiện `film.json` cho từng voice rồi chạy `batch.py render` với cùng tham số `--name`. Batch tự dọn thư mục tạm khi giao thành công và ghi log trong dự án.
+- `--theme noel`, `--theme sale-12.12`: chọn chủ đề bìa. Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
+- `--srt`: giao phụ đề rời thay cho bìa.
+- `--start 21`: tiếp số khi thêm voice vào lô cũ. Batch dừng nếu thư mục voice không còn khớp các dự án đã tạo.
+- `--full`: render 1080p gốc trên máy không có GPU (chậm hơn).
+- Từng lệnh lẻ (render lại một phim, đổi nhạc, chỉ chuẩn hoá âm lượng) có trong [FAST-PATH](.agents/skills/papercraft-product-video/references/FAST-PATH.md).
+
+Video giao ở -14 LUFS. Âm thanh trung gian giữ dạng ALAC và chỉ nén AAC một lần ở bước nhạc.
+
+## Kiểm thử
+
+Các kiểm thử nằm trong `papercraft/tests/` và cần Chromium của Playwright. Chạy từng tệp từ thư mục đó, ví dụ `python -m unittest test_world`. Phim `papercraft/films/xsport-bao-tay-gym` là dữ liệu kiểm thử, không xoá.
 
 Nền tảng 3D dựa trên [xikhar/papercraft](https://github.com/xikhar/papercraft) theo giấy phép MIT.
