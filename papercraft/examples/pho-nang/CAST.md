@@ -1,6 +1,6 @@
 # Dàn nhân vật và tương tác · 3.1–3.5
 
-Bật `"acting": true` ở cấp gốc. Đọc [Diễn xuất](ACTING.md) để đặt nhịp theo lời và [Máy quay](CAMERA.md) để chọn góc. Xem cấu hình trong [cast.json](../../kit/cast.json) và sáu ví dụ hoàn chỉnh trong [performance_demos.py](../../scripts/performance_demos.py).
+Bật `"acting": true` ở cấp gốc. Đọc [Diễn xuất](ACTING.md) để đặt nhịp theo lời và [Máy quay](CAMERA.md) để chọn góc. Xem cấu hình trong [cast.json](../../kit/cast.json) và sáu ví dụ hoàn chỉnh trong [performance_demos.py](../../demos/performance_demos.py).
 
 ## Giữ nhân vật nhất quán
 
@@ -65,9 +65,9 @@ Với sinh hoạt nền đã bật, xem các vai ở chợ, bếp, nhà thuốc,
 Chạy từ thư mục gốc của kho mã trong môi trường Python của dự án.
 
 ```powershell
-python -B papercraft/scripts/performance_demos.py
+python -B papercraft/demos/performance_demos.py
 python -B -m unittest discover -s papercraft/scripts -p "test_*.py" -v
 python -I papercraft/scripts/capture.py papercraft --page films/world-review-cast-wallet/index.html --out "$PWD/out/world-35/reel/wallet" --size 1080x1920 demo:timeline=12,30 --verify-frames 4
 ```
 
-Đổi tên mẫu ở cả đường dẫn vào và ra, đồng thời đổi số giây trước `,30`. Các bản mẫu gồm `gym` 11,5 giây, `wallet` 12 giây, `market` 12 giây, `reader` 16 giây, `neighbours` 16 giây và `profiles` 20 giây. Lệnh trên xuất phần hình. Mẫu `gym` cần timeline X-Sport có sẵn. Xem [kiểm thử](../../scripts/test_performance.py) để biết từng phép đo. Khi duyệt hình, tắt tiếng để xem có hiểu được nguyên nhân và phản ứng rồi mở lại voice để kiểm tra đúng nhịp.
+Đổi tên mẫu ở cả đường dẫn vào và ra, đồng thời đổi số giây trước `,30`. Các bản mẫu gồm `gym` 11,5 giây, `wallet` 12 giây, `market` 12 giây, `reader` 16 giây, `neighbours` 16 giây và `profiles` 20 giây. Lệnh trên xuất phần hình. Mẫu `gym` cần timeline X-Sport có sẵn. Xem [kiểm thử](../../tests/test_performance.py) để biết từng phép đo. Khi duyệt hình, tắt tiếng để xem có hiểu được nguyên nhân và phản ứng rồi mở lại voice để kiểm tra đúng nhịp.

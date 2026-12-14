@@ -1,6 +1,6 @@
 # Đạo diễn và dựng cảnh 6.0–6.10
 
-Xem [hai kịch bản đầy đủ](../../scripts/cinema_demo.py) cùng [quy tắc cầm nắm](ADVANCED.md). Khi viết một phim mới, bắt đầu bằng một câu hỏi về nhân vật. Ví dụ, Mai sẽ phản ứng thế nào khi Minh lại đưa tay ra sau lần nắm tay hụt? Tìm câu trả lời bằng một hành động cụ thể trong đoạn cuối.
+Xem [hai kịch bản đầy đủ](../../demos/cinema_demo.py) cùng [quy tắc cầm nắm](ADVANCED.md). Khi viết một phim mới, bắt đầu bằng một câu hỏi về nhân vật. Ví dụ, Mai sẽ phản ứng thế nào khi Minh lại đưa tay ra sau lần nắm tay hụt? Tìm câu trả lời bằng một hành động cụ thể trong đoạn cuối.
 
 ## 6.1 · Hông, vai và cổ
 
@@ -128,7 +128,7 @@ Thêm `carryPose` vào `match` cho phim `cinematic`. Giá trị từ 0,15 đến
 ### Dựng hai bản đã tích hợp
 
 ```powershell
-python -B papercraft/scripts/ensemble_demo.py --noel
+python -B papercraft/demos/ensemble_demo.py --noel
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-cinema611-gym/film.json papercraft/films/world-review-cinema611-noel/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_ensemble.py -v
 ```
@@ -146,7 +146,7 @@ Tạo sẵn `scenes`, diễn viên có `profile`, hành động và điểm cắ
 | `contrast` | Bắt đầu bằng sự cố, chuyển sang thử nghiệm và kết bằng phản ứng nhẹ nhõm. |
 
 ```powershell
-python -B papercraft/scripts/cinema_demo.py --edition
+python -B papercraft/demos/cinema_demo.py --edition
 $dir = 'papercraft/films/world-review-cinema610-gym'
 foreach ($path in 'connection','discovery','contrast') {
     python -B papercraft/scripts/story.py "$dir/story.json" papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json "$dir/$path.json" --path $path
@@ -167,7 +167,7 @@ Hai hiệu ứng cách nhau ít nhất 1,15 giây. Một âm chỉ lặp lại s
 ## Dựng thử bản 6.0 từ thư mục gốc
 
 ```powershell
-python -B papercraft/scripts/cinema_demo.py
+python -B papercraft/demos/cinema_demo.py
 python -B papercraft/scripts/validate_film.py papercraft/films/world-review-cinema6-gym/film.json --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-cinema6-gym/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_cinema.py -v

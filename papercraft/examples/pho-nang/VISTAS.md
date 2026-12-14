@@ -29,7 +29,7 @@ Trong `story.json`, dùng giây tính từ đầu cảnh, tỉ lệ thời lư�
 Chạy từ gốc kho với môi trường Python của skill. Bỏ `--noel` nếu thiếu bộ nguồn `hop-mu-noel-1212-13`. Hai mẫu dùng lại lời và đạo cụ của bản 6.11. Việc dựng mẫu tạo thư mục phim riêng, giữ nguyên thư mục nguồn.
 
 ```powershell
-python -B papercraft/scripts/vista_demo.py --noel
+python -B papercraft/demos/vista_demo.py --noel
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-cinema7-gym/film.json papercraft/films/world-review-cinema7-noel/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_vista.py
 ```

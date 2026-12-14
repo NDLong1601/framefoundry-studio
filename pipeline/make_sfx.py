@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Tạo bộ hiệu ứng âm thanh (SFX) bằng tổng hợp số, không cần tải về, không lo bản quyền.
 
-    python3 pipeline/make_sfx.py            -> public/sfx/*.wav
+    python3 pipeline/make_sfx.py            -> assets/sfx/*.wav
 
-Chỉ cần numpy. Muốn dùng SFX thật (Freesound, Pixabay...), đặt file .wav cùng tên vào public/sfx/ để thay thế.
+Chỉ cần numpy. Muốn dùng SFX thật (Freesound, Pixabay...), đặt file .wav cùng tên vào assets/sfx/ để thay thế.
 """
 import wave
 from pathlib import Path
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 SR = 44100
-OUT = Path(__file__).resolve().parent.parent / "public" / "sfx"
+OUT = Path(__file__).resolve().parent.parent / "assets" / "sfx"
 rng = np.random.default_rng(7)
 
 

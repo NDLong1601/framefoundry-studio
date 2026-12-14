@@ -57,9 +57,9 @@ Công cụ chỉ ghi tệp đích. Nếu không dùng cụm từ, bỏ qua lện
 ## Dựng và kiểm tra
 
 ```powershell
-python -B papercraft/scripts/camera_demos.py
-python -B papercraft/scripts/test_camera.py -v
-python -B papercraft/scripts/test_world.py -v
+python -B papercraft/demos/camera_demos.py
+python -B papercraft/tests/test_camera.py -v
+python -B papercraft/tests/test_world.py -v
 $films = (Get-ChildItem papercraft/films/world-review-camera-*/film.json).FullName
 python -B papercraft/scripts/camera_audit.py @films
 python -I papercraft/scripts/capture.py papercraft --page films/world-review-camera-reader/index.html --out out/world-2/reel/reader --size 1080x1920 demo:timeline=12,30 --verify-frames 5

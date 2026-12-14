@@ -1,6 +1,6 @@
 # Diễn xuất và góc máy nâng cao 5.1–5.5
 
-Áp dụng sau khi đã xác định nhịp kể trong [story.json](STORY.md) và đường đi trong [bản 5.0](ACTION.md). Xem hai kịch bản ở [advanced_demo.py](../../scripts/advanced_demo.py). Giữ nguyên timeline, âm thanh, ảnh gốc và quy trình bìa chibi.
+Áp dụng sau khi đã xác định nhịp kể trong [story.json](STORY.md) và đường đi trong [bản 5.0](ACTION.md). Xem hai kịch bản ở [advanced_demo.py](../../demos/advanced_demo.py). Giữ nguyên timeline, âm thanh, ảnh gốc và quy trình bìa chibi.
 
 ## 5.1 · Bước chân và trọng lượng
 
@@ -52,7 +52,7 @@ Chạy từ gốc kho mã, dùng Python của skill.
 
 ```powershell
 python -B papercraft/scripts/action_plan.py papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json
-python -B papercraft/scripts/advanced_demo.py
+python -B papercraft/demos/advanced_demo.py
 python -B papercraft/scripts/validate_film.py papercraft/films/world-review-acting55-gym/film.json --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py papercraft/films/world-review-acting55-gym/film.json
 python -B -m unittest discover -s papercraft/scripts -p test_advanced.py -v

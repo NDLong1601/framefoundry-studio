@@ -81,27 +81,27 @@ Khi bỏ `camera`, máy bám một gương mặt hoặc lấy cả hai người.
 ### Chạy thử 4.5
 
 ```powershell
-python -B papercraft/scripts/directed_demos.py
+python -B papercraft/demos/directed_demos.py
 $film = "papercraft/films/world-review-directed-gym/film.json"
 python -B papercraft/scripts/validate_film.py $film --timeline papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json --strict
 python -B papercraft/scripts/camera_audit.py $film
 python -B -m unittest discover -s papercraft/scripts -p "test_*.py"
 ```
 
-Nếu máy có dự án cục bộ `hop-mu-noel-1212-13` cùng thư mục phim chứa ảnh, timeline và `pieces.js`, chạy thêm `python -B papercraft/scripts/directed_demos.py --noel`. Kết quả ở `papercraft/films/world-review-directed-noel`. Mỗi lệnh mẫu ghi lại thư mục tương ứng. Sao chép bản dàn cảnh ra nơi riêng trước khi chỉnh thủ công. Kiểm tra thêm các mép khung, nhãn giá, tay cầm và phụ đề khi xem bản ghép cuối. Kiểm tra tự động theo điểm lấy nét có thể bỏ sót vật che ngoài tâm hình.
+Nếu máy có dự án cục bộ `hop-mu-noel-1212-13` cùng thư mục phim chứa ảnh, timeline và `pieces.js`, chạy thêm `python -B papercraft/demos/directed_demos.py --noel`. Kết quả ở `papercraft/films/world-review-directed-noel`. Mỗi lệnh mẫu ghi lại thư mục tương ứng. Sao chép bản dàn cảnh ra nơi riêng trước khi chỉnh thủ công. Kiểm tra thêm các mép khung, nhãn giá, tay cầm và phụ đề khi xem bản ghép cuối. Kiểm tra tự động theo điểm lấy nét có thể bỏ sót vật che ngoài tâm hình.
 
 ## Dựng và kiểm tra bản 4.0
 
 Từ thư mục gốc của repo, tạo mẫu trong thư mục thử riêng. Sao chép bản dàn cảnh sang dự án khác trước khi chỉnh nếu muốn giữ thay đổi qua lần chạy tiếp theo của `story_demo.py`.
 
 ```powershell
-python -B papercraft/scripts/story_demo.py
+python -B papercraft/demos/story_demo.py
 $film = "papercraft/films/world-review-story-gym"
 $timeline = "papercraft/examples/inputs/xsport-bao-tay-gym/timeline.json"
 python -B papercraft/scripts/story.py "$film/story.json" $timeline "$film/film.json"
 python -B papercraft/scripts/validate_film.py "$film/film.json" --timeline $timeline --strict
 python -B papercraft/scripts/camera_audit.py "$film/film.json"
-python -B papercraft/scripts/test_story.py -v
+python -B papercraft/tests/test_story.py -v
 python -I papercraft/scripts/capture.py papercraft --page films/world-review-story-gym/index.html --out "$PWD/out/world-4" --size 1080x1920 master:timeline=34.9,30 --verify-frames 4
 ```
 
