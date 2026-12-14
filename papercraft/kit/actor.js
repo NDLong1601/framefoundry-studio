@@ -190,7 +190,8 @@ export function actor(shop, options) {
         0.04
       );
     for (const y of [1.37, 1.56, 1.75]) body.oval(gold, 0, y, 0.286, 0.028, 0.028, 0.033);
-    if (p.outfit === 'coat') {
+    // A red cross reads as a medical claim on TikTok: keep it for an explicit doctor role only.
+    if (p.outfit === 'coat' && p.role === 'doctor') {
       body.box(red, 0.29, 1.57, 0.285, 0.204, 0.058, 0.048);
       body.box(red, 0.29, 1.57, 0.285, 0.059, 0.202, 0.047);
     }

@@ -304,7 +304,8 @@ function badge(text, opts = {}) {
 function cart(text, opts = {}) {
   const hasStick = opts.stick !== false;
   const ptr = !hasStick && opts.pointer === 'downLeft';
-  const w = opts.w || 7.2, hh = opts.h || 2.15;
+  // The cart icon and text have a fixed layout: a smaller card hides the icon and shrinks the text to a dot.
+  const w = Math.max(opts.w || 7.2, 5.4), hh = Math.max(opts.h || 2.15, 1.7);
   const y0 = hasStick ? 2.4 : (ptr ? 0.56 : 0.08);
   const drawBody = (g) => {
     D.rect(g, -w / 2, y0, w, hh, 0.65);
