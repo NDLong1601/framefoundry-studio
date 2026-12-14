@@ -37,7 +37,11 @@ Dùng Python của `.venv` cho mọi lệnh dưới đây. Trên Linux không GP
 5. **Kiểm tra**: `python papercraft/scripts/validate_film.py F/film.json --timeline J/timeline.json --require-world`. Sửa hết ERROR và các cảnh báo `hook`, `world`.
 6. **Soi máy, biển chữ và va chạm**: `python -B papercraft/scripts/camera_audit.py F/film.json`, `python -B papercraft/scripts/sign_audit.py F/film.json` rồi `python -B papercraft/scripts/clip_audit.py F/film.json`. `clip_audit` báo tay hay cẳng tay lún vào người, hai nhân vật hay hai đầu chồng nhau, tay xuyên đồ người khác cầm, và thân người nằm trong bàn ghế, tường của world, kèm giây bắt đầu. Sửa `story.json`, quay lại bước 4 tới khi cả ba không báo lỗi.
 7. **Xem thử**: `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/review --size 540x960 s01:time=0.5 s02:time=4.8 …`. Lấy một ảnh mỗi cảnh, thêm khung trước và sau điểm cắt, lúc chạm tay, cảnh sản phẩm và CTA. Tự xem từng ảnh.
-8. **Chính sách**: với mỹ phẩm, TPCN, sức khỏe, chạy skill `tiktok-tpcn-check` trên lời thoại, chữ trên biển và tiêu đề bìa. Sửa chữ trên biển và bìa nếu bị báo.
+8. **Chính sách**: với mỹ phẩm, TPCN, sức khỏe, tự rà lời thoại, chữ trên biển và tiêu đề bìa theo danh sách dưới. Bước này không cần skill nào khác và không dừng lại hỏi: voice không sửa được, nên chỉ sửa biển và bìa, còn lỗi trong lời thoại thì ghi vào báo cáo cuối cho người dùng.
+   - Không hứa chữa, trị, khỏi, ngừa bệnh: không "trị mụn", "trị nám", "hết mụn", "se khít vĩnh viễn".
+   - Không từ tuyệt đối hay cam kết: "100%", "cấp tốc", "ngay lập tức", "vĩnh viễn", "số 1".
+   - Không so sánh hạ thấp sản phẩm khác, không trước/sau kiểu y khoa, không hình bác sĩ hay chữ thập đỏ.
+   - Không ghi giá cố định trên biển. Nói theo trải nghiệm ("da đỡ bóng dầu một lúc"), không khẳng định tác dụng sinh học.
 9. **Render và giao**: `python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <sp> [--theme <ma>] [--srt]`. Chuỗi bên trong: validate → `fast.py --no-paper-audio` (phụ đề pill ghi cùng lần mã hoá) → `sfx.py` natural → `music.py` (nhạc energetic -11 dB, ducking, loudnorm -14 LUFS / -1,5 dBTP) → `deliver.py --clean-render`. Log ở `J/batch.log`. Trên CPU, thêm `--full` nếu cần độ nét 1080p gốc (chậm hơn).
 10. **Duyệt bản giao**: xem `anh-bia.jpg` và các khung MP4 ở 0,5 s, cảnh sản phẩm, CTA và giây cuối. Rồi trả hai đường dẫn mỗi voice.
 
