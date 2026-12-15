@@ -1509,6 +1509,79 @@ def _resize_w(im: Image.Image, target_w: int) -> Image.Image:
     return im.resize((target_w, max(1, round(im.height * k))), Image.LANCZOS)
 
 
+def _hook_band(base, lead, punch, T, top_y, max_width=800):
+    """Lead line in cream, then the punch line in dark red on a tilted gold band with a thick rim and a drop
+    shadow, so the hook is the first thing the eye lands on. Returns the y below the band."""
+    lead_f = _fit(lead, min(max_width, 640), 62, 32)
+    _, y0, _, y1 = lead_f.getbbox(lead, stroke_width=7)
+    lay = _gradient_text_layer(lead, lead_f, (255, 253, 232), (255, 224, 180), stroke=7, stroke_fill=T['l1_stroke'])
+    _paste_c(base, lay, W / 2, top_y + (y1 - y0) / 2)
+    top_y += (y1 - y0) + 22
+    pf = _fit(punch, max_width - 90, 112, 44)
+    bb = pf.getbbox(punch, stroke_width=6)
+    tw, th = bb[2] - bb[0], bb[3] - bb[1]
+    bw, bh = tw + 96, th + 52
+    pad = 40
+    band = Image.new('RGBA', (bw + pad * 2, bh + pad * 2), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(band)
+    box = [pad, pad, pad + bw, pad + bh]
+    shadow = Image.new('RGBA', band.size, (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).rounded_rectangle([box[0] + 8, box[1] + 14, box[2] + 8, box[3] + 14], 26, fill=(40, 8, 8, 170))
+    band.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(9)))
+    grad = _vgrad_rect(bw, bh, (255, 236, 120), (245, 166, 20))
+    mask = Image.new('L', (bw, bh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, bw - 1, bh - 1], 26, fill=255)
+    grad.putalpha(mask)
+    band.alpha_composite(grad, (pad, pad))
+    bd.rounded_rectangle(box, 26, outline=(92, 20, 16), width=7)
+    bd.rounded_rectangle([box[0] + 10, box[1] + 10, box[2] - 10, box[1] + bh * 0.42], 18, fill=(255, 255, 255, 60))
+    bd.text((pad + (bw - tw) / 2 - bb[0], pad + (bh - th) / 2 - bb[1]), punch, font=pf, fill=(178, 18, 28),
+            stroke_width=6, stroke_fill=WHITE)
+    band = band.rotate(2.5, resample=Image.BICUBIC, expand=True)
+    _paste_c(base, band, W / 2, top_y + bh / 2 + 4)
+    return top_y + bh + 14
+
+
+def _snow_layer(seed, count, rmin, rmax, alpha, blur, avoid=()):
+    """Soft round snowflakes and warm bokeh, avoiding rectangles (x0, y0, x1, y1)."""
+    rng = random.Random(seed)
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    placed = 0
+    for _ in range(count * 6):
+        if placed >= count:
+            break
+        x, y, r = rng.uniform(20, W - 20), rng.uniform(260, 1760), rng.uniform(rmin, rmax)
+        if any(x0 - r < x < x1 + r and y0 - r < y < y1 + r for x0, y0, x1, y1 in avoid):
+            continue
+        warm = rng.random() < 0.28
+        col = (255, 214, 120) if warm else (255, 255, 255)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=col + (int(alpha * rng.uniform(0.55, 1.0)),))
+        placed += 1
+    return lay.filter(ImageFilter.GaussianBlur(blur)) if blur else lay
+
+
+def _snow_drift(base, bot_bg, seed):
+    """Fill the empty bottom with a snow bank: two rows of mounds, a cool shadow, a few sparkles."""
+    rng = random.Random(seed + 9)
+    lay = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    for row, (y, col) in enumerate(((1742, (214, 228, 240)), (1798, (250, 252, 255)))):
+        x = -80 + row * 70
+        while x < W + 80:
+            r = rng.uniform(110, 170)
+            d.ellipse([x - r, y - r * 0.45, x + r, y + r * 0.45], fill=col + (255,))
+            x += r * 1.25
+        d.rectangle([0, y, W, H], fill=col + (255,))
+    shade_l = _vgrad(90, 0, 70, color=(120, 150, 190))
+    lay.alpha_composite(shade_l, (0, 1830))
+    base.alpha_composite(lay.filter(ImageFilter.GaussianBlur(1.2)))
+    sd = ImageDraw.Draw(base)
+    for _ in range(10):
+        _draw_sparkle_4pt(sd, rng.uniform(60, W - 60), rng.uniform(1745, 1890), rng.uniform(8, 14), col=WHITE, alpha=230)
+
+
+
 def _make_noel_showcase(
     frame,
     title: str,
@@ -1553,6 +1626,8 @@ def _make_noel_showcase(
     bia_back = _load_bia_mua('noel', 'back')
     if bia_back is not None:
         base.alpha_composite(bia_back)
+    base.alpha_composite(_snow_layer(seed + 3, 80, 5, 11, 215, 1.2, avoid=((120, 240, 960, 700),)))
+    base.alpha_composite(_snow_layer(seed + 4, 16, 22, 42, 95, 9, avoid=((120, 240, 960, 700),)))
 
     # 3. Recessed Classic Christmas Tree far-left behind Santa's left shoulder
     tree_im = _load_noel_asset('tree.png')
@@ -1580,7 +1655,7 @@ def _make_noel_showcase(
     if len(title_lines) >= 2:
         # Same two-line hook as the sale covers: a short lead line, then a big gradient punch line.
         lead, punch = title_lines[0], ' '.join(title_lines[1:])
-        y_after = _draw_two_line_hook(base, (lead, punch), T, 336 if ribbon else 286, 760)
+        y_after = _hook_band(base, lead, punch, T, 326 if ribbon else 272)
     else:
         t_str = ' '.join(title_lines) or 'REVIEW'
         f1 = _fit(t_str, 720, 124, 52)
@@ -1671,6 +1746,17 @@ def _make_noel_showcase(
                 stk = _fit_sticker(pim, int(box_w * 0.90), 635, -8.5 * side, border=15)
         prod_cx = box_cx - (40 * side if wide else 0)
         prod_cy = mouth_y - stk.height * (0.30 if wide else 0.38) + 20
+        halo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        hd = ImageDraw.Draw(halo)
+        hw, hh = stk.width * 0.62, stk.height * 0.62
+        hd.ellipse([prod_cx - hw, prod_cy - hh, prod_cx + hw, prod_cy + hh], fill=(255, 236, 150, 170))
+        hd.ellipse([prod_cx - hw * 0.6, prod_cy - hh * 0.6, prod_cx + hw * 0.6, prod_cy + hh * 0.6], fill=(255, 255, 235, 200))
+        base.alpha_composite(halo.filter(ImageFilter.GaussianBlur(48)))
+        glow = Image.new('RGBA', stk.size, (0, 0, 0, 0))
+        glow.putalpha(stk.getchannel('A').filter(ImageFilter.MaxFilter(9)))
+        white = Image.new('RGBA', stk.size, (255, 255, 230, 255))
+        white.putalpha(glow.getchannel('A').filter(ImageFilter.GaussianBlur(14)))
+        _paste_c(base, white, prod_cx, prod_cy)
         _paste_c(base, stk, prod_cx, prod_cy)
 
         if box_front is not None:
@@ -1724,6 +1810,9 @@ def _make_noel_showcase(
     bia_front = _load_bia_mua('noel', 'front')
     if bia_front is not None:
         base.alpha_composite(bia_front)
+    _snow_drift(base, bot_bg, seed)
+    base.alpha_composite(_snow_layer(seed + 5, 14, 12, 24, 190, 3,
+                                     avoid=((110, 230, 970, 720), (180, 880, 940, 1560))))
 
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     base.convert('RGB').save(out, quality=94)
