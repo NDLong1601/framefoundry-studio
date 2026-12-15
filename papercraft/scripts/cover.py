@@ -121,7 +121,7 @@ THEMES: dict[str, dict] = {
         ribbon=None,
         burst_color=(253, 224, 71), badge_fill=(250, 204, 21), badge_ink=(153, 27, 27), default_badge='QUÀ\nTẾT',
         arrow_top=(255, 252, 210), arrow_bot=(245, 175, 14), arrow_outline=(78, 4, 10),
-        bia_mua='tet', fx_mode='fireworks', char_shirt=(226, 56, 56),
+        bia_mua='tet', fx_mode='fireworks', tet_showcase=True, char_shirt=(226, 56, 56),
     ),
     'valentine': dict(
         name='Valentine 14/2',
@@ -1819,6 +1819,123 @@ def _make_noel_showcase(
     return out
 
 
+def _make_tet_showcase(
+    frame,
+    title: str,
+    sub: str,
+    T: dict,
+    out: str,
+    badge=None,
+    seed: int = 7,
+    product=None,
+    char=None,
+    no_char: bool = False,
+) -> str:
+    """Generic Tết (no year, no zodiac): lanterns, "CHÚC MỪNG NĂM MỚI" banner, mai and đào branches, couplets,
+    the product popping out of a big lì xì, small lì xì, gold ingot, coins and bánh chưng, falling blossoms.
+
+    Layers come from assets/bia-mua/tet/showcase (redraw them with tet_assets.py). The character stands on the
+    left like the Noel cover; the hook uses the same gold band."""
+    layer_dir = os.path.join(BIA_MUA_DIR, 'tet', 'showcase')
+
+    def layer(name):
+        p = os.path.join(layer_dir, f'{name}.png')
+        if not os.path.isfile(p):
+            return None
+        with Image.open(p) as im:
+            return im.convert('RGBA')
+
+    top_bg, bot_bg = (150, 12, 26), (112, 8, 20)
+    base = Image.new('RGBA', (W, H), top_bg + (255,))
+    raw = _cover_fill(Image.open(frame).convert('RGBA'), W, H, y_bias=0.38).filter(ImageFilter.GaussianBlur(12))
+    base.alpha_composite(raw, (0, 300))
+    base.alpha_composite(Image.new('RGBA', (W, H), (170, 16, 30, 150)))
+    ImageDraw.Draw(base).rectangle([0, 0, W, 280], fill=top_bg + (255,))
+    base.alpha_composite(_vgrad(420, 255, 0, color=top_bg), (0, 280))
+    base.alpha_composite(_vgrad(300, 0, 255, color=bot_bg), (0, 1540))
+    ImageDraw.Draw(base).rectangle([0, 1838, W, H], fill=bot_bg + (255,))
+    warm = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(warm).ellipse([20, 630, 1060, 1670], fill=(255, 190, 60, 70))
+    base.alpha_composite(warm.filter(ImageFilter.GaussianBlur(120)))
+    base.alpha_composite(_paper_grain(W, H, strength=5, seed=seed))
+    for name in ('back', 'top'):
+        im = layer(name)
+        if im is not None:
+            base.alpha_composite(im)
+
+    title_lines = [line.strip() for line in (title or 'Review').upper().splitlines() if line.strip()]
+    if len(title_lines) >= 2:
+        y_after = _hook_band(base, title_lines[0], ' '.join(title_lines[1:]), T, 300)
+    else:
+        t_str = ' '.join(title_lines) or 'REVIEW'
+        f1 = _fit(t_str, 720, 124, 52)
+        t1 = _gradient_text_layer(t_str, f1, T['l1_top'], T['l1_bot'], stroke=10, stroke_fill=T['l1_stroke'], glow=T.get('l1_glow'))
+        _paste_c(base, t1, W / 2, 380)
+        y_after = 380 + f1.size * 0.58
+    if sub and sub.strip():
+        f2 = _fit(sub.strip().upper(), 700, 64, 36)
+        slab = _make_slab(sub.strip().upper(), f2, T['l2_fill'], T['slab_top'], T['slab_bot'], T['slab_border'], 'double_gold')
+        _paste_c(base, slab, W / 2, y_after + slab.height / 2)
+
+    prod_path = find_product(frame if isinstance(frame, str) else None, out, product)
+    if not no_char:
+        if char and os.path.isfile(char):
+            with Image.open(char) as cim:
+                ch = _trim(cim.convert('RGBA'))
+        else:
+            ch = _load_studio_char('chibi-tet') or _load_studio_char('chibi-me')
+        if ch is not None:
+            ch = _resize_h(ch, 800)
+            cx = 310 if prod_path else W // 2
+            halo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(halo).ellipse([cx - 230, 870, cx + 230, 1590], fill=(255, 220, 120, 110))
+            base.alpha_composite(halo.filter(ImageFilter.GaussianBlur(65)))
+            _paste_shadow(base, ch, cx, 1290, sh_dx=12, sh_dy=16, blur=20, opacity=0.45)
+
+    if prod_path:
+        pb_full, pf_full = layer('pocket-back'), layer('pocket-front')
+        cx, cy = (775 if not no_char else W // 2), 1330
+        glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        ImageDraw.Draw(glow).ellipse([cx - 300, cy - 580, cx + 300, cy + 80], fill=(255, 226, 120, 170))
+        base.alpha_composite(glow.filter(ImageFilter.GaussianBlur(60)))
+        _paste_c(base, _burst(700, color=(253, 224, 71), rays=22, inner=0.52, alpha=0.55), cx, cy - 300)
+        mouth = cy - 150
+        if pb_full is not None and pf_full is not None:
+            pb_box, pf_box = pb_full.getbbox(), pf_full.getbbox()
+            pb, pf = pb_full.crop(pb_box), pf_full.crop(pf_box)
+            k = 350 / pb.width
+            pb = pb.resize((350, round(pb.height * k)), Image.LANCZOS)
+            pf = pf.resize((round(pf.width * k), round(pf.height * k)), Image.LANCZOS)
+            top = cy - pb.height / 2
+            mouth = top + (pf_box[1] - pb_box[1]) * k
+            base.alpha_composite(pb, (round(cx - pb.width / 2), round(top)))
+        wide = product_aspect(prod_path) > 1.5
+        with Image.open(prod_path) as pim:
+            stk = _fit_sticker(pim, 700, 440, 14.0, border=15) if wide else _fit_sticker(pim, 430, 600, -6.0, border=15)
+        pcx = cx - (20 if wide else 0)
+        pcy = mouth - stk.height * (0.08 if wide else 0.2)
+        halo = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+        hw, hh = stk.width * 0.62, stk.height * 0.6
+        ImageDraw.Draw(halo).ellipse([pcx - hw, pcy - hh, pcx + hw, pcy + hh], fill=(255, 246, 200, 150))
+        base.alpha_composite(halo.filter(ImageFilter.GaussianBlur(48)))
+        _paste_shadow(base, stk, pcx, pcy, sh_dx=10, sh_dy=16, blur=16, opacity=0.42)
+        if pb_full is not None and pf_full is not None:
+            base.alpha_composite(pf, (round(cx - pf.width / 2), round(mouth)))
+
+    props = layer('props')
+    if props is not None:
+        base.alpha_composite(props)
+    b_txt = badge or T.get('default_badge') or 'QUÀ\nTẾT'
+    _paste_c(base, _badge(b_txt, 190, fill=T['badge_fill'], ink=T['badge_ink'], angle=12, ring_col=(178, 18, 28)), 960, 900)
+    front = layer('front')
+    if front is not None:
+        base.alpha_composite(front)
+
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
+    base.convert('RGB').save(out, quality=94)
+    return out
+
+
 # ---------- Main composer (aligned with video-doc-san-pham bia_doc + bia-mua stack) ----------
 def make(
     frame,
@@ -1840,6 +1957,11 @@ def make(
 ):
     T = theme(key)
     is_paper = (style == 'papercraft')
+    if T.get('tet_showcase') and not is_paper:
+        return _make_tet_showcase(
+            frame, title, sub, T, out,
+            badge=badge, seed=seed, product=product, char=char, no_char=no_char,
+        )
     if T.get('noel_showcase') and not is_paper:
         return _make_noel_showcase(
             frame, title, sub, T, out,
