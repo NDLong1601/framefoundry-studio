@@ -25,6 +25,12 @@ Các hướng dẫn nằm trong `papercraft/examples/pho-nang/`. Không cần đ
 
 Các bản demo ghi phim vào `papercraft/films/world-review-*`. Thêm `--noel` ở những demo hỗ trợ khi có bộ nguồn Noel cục bộ.
 
+## Phản ứng ở chữ chốt
+
+- Chọn một chuyển biến rõ theo câu, chẳng hạn từ nhăn mặt sang mở to mắt khi giật mình, hoặc nhìn bạn diễn rồi cười gượng. Giữ phần giải thích sản phẩm ở nhịp tự nhiên. Khi có vai phụ, cho họ nhìn nguyên nhân rồi phản ứng sau vai chính khoảng 0,2–0,4 s.
+- Với cảnh Mai nói “nồi hấp”, chữ “nồi” bắt đầu ở 3,44 s. Đặt `cue: "nồi hấp"` với `offset: -0.17` và `dur: 0.20` để lấy đà. Dùng `mood: "shock"` và `accent: "recoil"` cho vai có `temperament`. Giữ dáng `shy` để tay phía mũ không vươn vào đạo cụ, rồi dùng `handL` để nhấc tay phía còn trống. Từ 3,90 s, đưa mặt và tay về nhịp của cảnh. Chọn tọa độ tay theo nhân vật, đạo cụ và góc máy của từng phim.
+- Xem mặt và tay ở ngay trước, giữa và sau chữ chốt. Nếu tay đi gần đạo cụ, chạy `clip_audit.py` ở 30 fps cho cảnh đã chỉnh và kiểm tra mắt, nhãn sản phẩm, phụ đề trong MP4 cuối.
+
 ## Bàn tay và va chạm
 
 - Với phim mới, bật `"acting": true, "handMotion": true`. Phim cũ không có cờ này giữ diễn xuất cũ. Khi dựng lại để sửa tay, bật cờ rồi kiểm tra lại tất cả cảnh cầm đồ.
