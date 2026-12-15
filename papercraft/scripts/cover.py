@@ -1524,10 +1524,9 @@ def _make_noel_showcase(
 ) -> str:
     """Approved Noel Mẫu 1: Classic Warm Crimson & Gold with Chibi Santa, Gift Box Pop-Out, Christmas Tree, Fairy Lights & Stockings.
 
-    An odd seed mirrors the scene (Santa and tree on the right, gift box on the left) so neighbouring videos of a batch
-    do not share one cover. The product and the text are never mirrored."""
+    Santa and the tree always stand on the left (Thuann's approved layout); the seed only varies sparkles and grain."""
     top_bg, bot_bg = T['top_bg'], T['bot_bg']
-    flip = seed % 2 == 1
+    flip = False
     X = (lambda x: W - x) if flip else (lambda x: x)
     side = -1 if flip else 1
     turn = ImageOps.mirror if flip else (lambda im: im)
