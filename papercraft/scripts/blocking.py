@@ -139,13 +139,16 @@ def check_blocking(film):
             or (g.get('carried') and any(s['end'] == take and item in s.get('items', props) for s in shots))
             or put < take + 0.93
             or put + 0.43 > film['duration'] + 1e-6
+            or (('handAngles' in g or 'offset' in g) and not film.get('handMotion'))
             or not finite(load)
             or not 0 <= load <= 1
             or g.get('grip', 'pinch') not in ('wrap', 'pinch', 'open')
             or any(
                 not isinstance(v, list) or len(v) != 3 or not all(map(finite, v))
-                for v in (g.get('anchor'), g.get('from', [0, 0, 0]))
+                for v in (g.get('anchor'), g.get('from', [0, 0, 0]), g.get('handAngles', [0, 0, 0]),
+                          g.get('offset', [0, 0, 0]))
             )
+            or ('offset' in g and not any(g['offset']))
         ):
             errors.append(f'{item} invalid grasp, timing or conflicting movement')
             continue

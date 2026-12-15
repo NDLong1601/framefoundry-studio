@@ -1,6 +1,9 @@
 """Find places where a paper actor passes through something solid.
 
-Samples the film 10 times a second and reports every clip that lasts 0.2 s or longer:
+Samples at 10 Hz. Hand contacts are reported even for one sample, other issues from 0.2 s.
+
+- hand: probes on fingers, palms and forearms intersect the held item, including its owner.
+- pose: excessive wrist bend, outward idle palms, static wave or unclear downward point.
 
 - body: a hand or forearm sinks into the actor's own shirt (arms folded, an item held to the chest).
 - actor: two actors stand inside each other, or one actor's hand or forearm goes through another actor's shirt.
@@ -24,16 +27,22 @@ from playwright.sync_api import sync_playwright
 ACTORS = ('girl', 'boy')
 SIGNS = ('label', 'banner', 'cart', 'badge')
 
-SAMPLE = """async ({duration, fps, flat, cast}) => {
+SAMPLE = """async ({duration, fps, flat, cast, poses=[], productIds=[]}) => {
     const {Box3, DoubleSide, Matrix4, Raycaster, Vector3} = await import('three');
     const p = window.__papercraft, ray = new Raycaster();
-    const actors = [], held = [], signs = [];
+    if (poses.some(a=>a.gesture)) {
+        const {expandActs} = await import('/kit/acting.js');
+        poses = expandActs(poses,true);
+    }
+    // HAND_AUDIT
+    const actors = [], held = [], signs = [], products = [];
     p.scene.traverse(n => {
         // The film's cast only (girl and boy props). World residents such as a cook holding
         // a ladle are posed by the engine; they count as solid scenery for the cast.
         if (n.userData.actor && cast.includes(n.name.slice(6))) actors.push({id: n.name.slice(6), root: n, a: n.userData.actor});
         if (n.userData.filmPropId && flat.includes(n.userData.filmPropId)) signs.push(n);
         if (n.userData.grasp) held.push(n);
+        if (productIds.includes(n.userData.filmPropId)) products.push(n);
     });
     // Inside tests cast rays from the point; back faces must count, so every material is two-sided here.
     p.scene.traverse(n => { if (n.isMesh) for (const m of [].concat(n.material)) if (m) m.side = DoubleSide; });
@@ -116,9 +125,19 @@ SAMPLE = """async ({duration, fps, flat, cast}) => {
                     if (gap < reach) on(`head|${x.id}|${y.id}`, 'head', x.id, y.id, reach - gap);
                 }
             }
-            // Items someone else holds.
+            if (poses.length) inspectPose(x,t,on);
+            // Probe both hands against carried objects and static product cards.
+            for (const item of products) {
+                if (!shown(item) || item.userData.grasp) continue;
+                const name = item.userData.filmPropId;
+                for (const part of inspectHands(x,item))
+                    on('hand|'+x.id+'|'+name+'|'+part, 'hand', x.id, part+' in '+name, 0);
+            }
             for (const item of held) {
                 if (!shown(item)) continue;
+                const name = owner(item) ?? item.name;
+                for (const part of inspectHands(x,item))
+                    on('hand|'+x.id+'|'+name+'|'+part, 'hand', x.id, part+' in '+name, 0);
                 if (item.userData.grasp.by === x.id) continue;
                 box.setFromObject(item, false).expandByScalar(-0.04);
                 if (box.isEmpty()) continue;
@@ -140,13 +159,13 @@ SAMPLE = """async ({duration, fps, flat, cast}) => {
         for (const [key, r] of Object.entries(report)) if (!seen.has(key)) r.run = 0;
     }
     return report;
-}"""
+}""".replace('// HAND_AUDIT', Path(__file__).with_name('hand_audit.js').read_text(encoding='utf8'))
 
 
 def check(report, fps, shortest):
     problems = []
     for r in sorted(report.values(), key=lambda r: (r['at'], r['kind'])):
-        if r['longest'] / fps < shortest:
+        if r['kind'] != 'hand' and r['longest'] / fps < shortest:
             continue
         depth = f', {r["depth"]:.2f} deep' if r['depth'] else ''
         problems.append(f'{r["kind"]:5} {r["who"]}: {r["other"]} for {r["longest"] / fps:.1f} s from {r["at"]:.1f} s{depth}')
@@ -177,7 +196,9 @@ def main():
                 error = page.evaluate('window.filmError')
                 if error:
                     raise ValueError(f'{file}: {error}')
-                report = page.evaluate(SAMPLE, {'duration': film['duration'], 'fps': a.fps, 'flat': flat,
+                poses = film.get('acts', []) if film.get('handMotion') else []
+                products = [p['id'] for p in film['props'] if p['type'] == 'product'] if film.get('handMotion') else []
+                report = page.evaluate(SAMPLE, {'poses': poses, 'productIds': products, 'duration': film['duration'], 'fps': a.fps, 'flat': flat,
                                                        'cast': [p['id'] for p in film['props'] if p.get('type') in ACTORS]})
             finally:
                 page.close()

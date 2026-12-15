@@ -28,6 +28,11 @@ export function continuity(film) {
       // A new load must be gripped on the first incoming frame. Replaying
       // the open glove from an insert would put fingertips inside the bar.
       if (m.gear[i] === 'dumbbell' && prev.gear[i] !== 'dumbbell') continue;
+      if (prev.tracks?.[i] && m.tracks?.[i]) {
+        const track=m.tracks[i];
+        track.q.slerp(prev.tracks[i].q,1-f);
+        track.follow=mix(prev.tracks[i].follow,track.follow,f);
+      }
       const grip = prev.grips[i];
       m.grips[i] = blend(typeof grip === 'string' ? library.grips[grip] : grip, m.grips[i], f);
     }

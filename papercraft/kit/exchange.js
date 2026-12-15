@@ -1,3 +1,4 @@
+import { constrainHand } from './hand-motion.js';
 import { Vector3 } from 'three';
 import { blend, ease, mix } from './expression.js';
 import { library } from './identity.js';
@@ -95,6 +96,7 @@ export function exchanges(H, shop, film) {
         const point = state.rig.worldToLocal(center.clone().addScaledVector(axis, side)).sub(offset(state));
         m.hands[i] = blend(m.hands[i], point.toArray(), amount);
         m.grips[i] = blend(m.grips[i], library.grips.pinch, close);
+        constrainHand(m,i,amount,[0,0,i ? -1.39 : 1.39]);
         m.wrists[i] = mix(m.wrists[i], (i ? -1 : 1) * 1.39, amount);
         if (m.walk) m.walk.lock = i;
       }

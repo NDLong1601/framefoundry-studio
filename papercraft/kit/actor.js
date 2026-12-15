@@ -1,3 +1,4 @@
+import { orientHand } from './hand-motion.js';
 import { Group, Matrix4, Vector3 } from 'three';
 import { expression, ease, mix } from './expression.js';
 import { cream, gold, ink, red, trim } from './world/stock.js';
@@ -237,7 +238,7 @@ export function actor(shop, options) {
       gear = [],
       gloves = false,
       grips = [],
-      wrists = [],
+      tracks, wrists = [],
       palms = [],
       backdrop = [0, 0, 0, 0],
       walk = null,
@@ -394,6 +395,7 @@ export function actor(shop, options) {
       flex(grips[i] ?? (gear[i] === 'dumbbell' ? 'wrap' : 'relax'), wrists[i] ?? -s * 2.76, lifting);
       hand.rotation.order = 'YXZ';
       hand.rotation.y = palms[i] ?? 0;
+      if (tracks?.[i]) orientHand(hand,tracks[i],joint,wrist);
       glove.visible = gear[i] === 'glove' || (gloves && gear[i] === 'dumbbell');
       weight.visible = gear[i] === 'dumbbell';
       callus.visible = gear[i] === 'callus';

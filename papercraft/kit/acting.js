@@ -1,3 +1,4 @@
+import { handTrack } from './hand-motion.js';
 import { performance as perform } from './performance.js';
 import { gestureTime, inertia } from './inertia.js';
 import { continuity } from './continuity.js';
@@ -48,13 +49,14 @@ const poses = {
 };
 
 const SIZE = 1.36;
-export function expandActs(acts) {
+export function expandActs(acts, handMotion = false) {
   return acts
     .flatMap((a) => {
       if (!a.gesture) return [a];
       const length = a.dur ?? 1;
       return library.gestures[a.gesture].map(({ at, span, ...beat }) => ({
         ...beat,
+        ...(handMotion && beat.pose === 'idle' && beat.wristR === 0 ? { wristR: undefined } : {}),
         id: a.id,
         t: a.t + length * at,
         dur: length * span,
@@ -79,7 +81,7 @@ export function director(H, film, env) {
   const byId = new Map();
   const transfer = exchanges(H, shop, film);
   const cuts = continuity(film);
-  const acts = expandActs(film.acts || []);
+  const acts = expandActs(film.acts || [], film.handMotion);
   function build(p, seed) {
     const node = new Group();
     const rig = actor(shop, { ...p, seed, articulated: film.cinematic === true });
@@ -223,7 +225,11 @@ export function director(H, film, env) {
           carry: gear.includes('dumbbell'),
         };
       }
+      const tracks = film.handMotion && p.pose !== 'padCheck'
+        ? gear.map((item,i)=>item === 'none' ? handTrack(p,cues,t,i) : null) : null;
+      tracks?.forEach((track,i)=>{if(track) grips[i]=track.grip;});
       const motion = {
+        tracks,
         hands,
         pivot: pivots.get(p.id),
         press,

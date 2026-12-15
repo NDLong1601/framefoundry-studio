@@ -1,3 +1,4 @@
+import { constrainHand } from './hand-motion.js';
 import { Vector3 } from 'three';
 import { blend, ease, mix } from './expression.js';
 import { library } from './identity.js';
@@ -8,18 +9,21 @@ export function grasping(film, handles) {
   const plans = film.props
     .filter((p) => p.grasp)
     .map((p) => {
-      const g = p.grasp,
+      // offset goes from a surface contact to the palm centre in prop units.
+      // Keep the resolved centre visible to camera_audit, including on seeks.
+      const offset = new Vector3(...(p.grasp.offset ?? [0, 0, 0]));
+      const g = { ...p.grasp, anchor: new Vector3(...p.grasp.anchor).add(offset).toArray() },
         root = handles[p.id].group;
       root.userData.grasp = g;
       const end = root.position.clone(),
         rotation = root.quaternion.clone();
       const start = end.clone().add(new Vector3(...(g.from ?? [0, 0, 0])).applyQuaternion(rotation));
       root.userData.graspRest = { start, end, rotation };
-      return { g, root, end, start, rotation, anchor: new Vector3(...g.anchor), index: g.hand === 'L' ? 0 : 1 };
+      return { g, offset, root, end, start, rotation, anchor: new Vector3(...g.anchor), index: g.hand === 'L' ? 0 : 1 };
     });
 
   function reach(t, states) {
-    for (const { g, root, start, end, rotation, index, anchor } of plans) {
+    for (const { g, offset, root, start, end, rotation, index, anchor } of plans) {
       const { take, put, load = 0.35 } = g;
       root.position.copy(t < take ? start : end);
       root.quaternion.copy(rotation);
@@ -33,8 +37,19 @@ export function grasping(film, handles) {
       const free = lift * (1 - lower);
       const [drop, back, bend] = m.backdrop;
       const target = (lower ? end : start).clone().add(anchor.clone().applyQuaternion(rotation));
+      // Approach from outside the contact face and withdraw before turning.
+      if (g.offset && contact < 1) {
+        target.addScaledVector(offset.clone().applyQuaternion(rotation), 1.8 * (1 - contact));
+      }
       const local = rig.worldToLocal(target).add(new Vector3(0, drop, back * 0.52 - bend * 0.65));
       m.hands[index] = blend(m.hands[index], local.toArray(), contact * (1 - free));
+      let angles = g.handAngles;
+      if (!angles && g.offset) {
+        const inward = offset.clone().negate().applyQuaternion(rotation)
+          .transformDirection(rig.matrixWorld.clone().invert());
+        angles = [-Math.asin(Math.max(-1, Math.min(1, inward.y))), Math.atan2(inward.x, inward.z), 0];
+      }
+      constrainHand(m, index, g.offset ? ease(contact, 0, .65) : contact, angles ?? [0, 0, index ? -1.43 : 1.43]);
       m.wrists[index] = mix(m.wrists[index], index ? -1.43 : 1.43, contact);
       m.palms[index] = mix(m.palms[index], 0, contact);
       m.grips[index] = blend(

@@ -1,3 +1,4 @@
+import { constrainHand } from './hand-motion.js';
 import { Quaternion, Vector3 } from 'three';
 import { blend, ease, mix } from './expression.js';
 import { library } from './identity.js';
@@ -14,6 +15,7 @@ function guide(state, index, target, amount, grip) {
     m.hands[index] = blend(m.hands[index], pt.toArray(), amount);
   }
   if (m.walk) m.walk.lock = index;
+  constrainHand(m,index,amount,[0,0,index ? -1.43 : 1.43]);
   m.wrists[index] = mix(m.wrists[index], index ? -1.43 : 1.43, amount);
   m.palms[index] = mix(m.palms[index], 0, amount);
   m.grips[index] = blend(m.grips[index], blend(library.grips.open, library.grips.pinch, grip), amount);

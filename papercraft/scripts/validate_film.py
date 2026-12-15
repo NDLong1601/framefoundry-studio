@@ -224,6 +224,8 @@ for act in F.get('acts', []):
     if act.get('id') not in props:
         errors.append(f'act at t={act.get("t")} references missing prop "{act.get("id")}"')
 
+if type(F.get('handMotion', False)) is not bool or (F.get('handMotion') and not F.get('acting')):
+    errors.append('handMotion requires a boolean and acting enabled')
 transfers = {}
 if F.get('exchanges') and F.get('acting') is not True:
     errors.append('exchanges need acting: true')
@@ -251,7 +253,7 @@ elif F.get('acting'):
         if is_act:
             checking = props.get(data.get('id'), {}).get('pose') == 'padCheck'
             blocked = ('gloves', 'pose', 'gesture', 'handL', 'handR', 'holdL', 'holdR',
-                       'palmL', 'palmR', 'wristL', 'wristR', 'gripL', 'gripR')
+                       'pitchL', 'pitchR', 'palmL', 'palmR', 'wristL', 'wristR', 'gripL', 'gripR')
             if checking and any(k in data for k in blocked):
                 errors.append(f'{label} padCheck controls both hands')
             if 'press' in data and (not finite(data['press']) or not 0 <= data['press'] <= 1 or not checking):
@@ -283,7 +285,7 @@ elif F.get('acting'):
                 errors.append(f'{label} lookAt needs a different actor at this station')
             if 'look' in data:
                 errors.append(f'{label} choose look or lookAt')
-        for key in ('wristL', 'wristR', 'palmL', 'palmR'):
+        for key in ('pitchL', 'pitchR', 'wristL', 'wristR', 'palmL', 'palmR'):
             if key in data and not finite(data[key]):
                 errors.append(f'{label} invalid {key}')
         for key, valid in choices.items():
