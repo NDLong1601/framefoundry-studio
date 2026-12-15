@@ -9,7 +9,7 @@ from --start (default 1). A single voice is a batch of one.
   #    papercraft/films/<ten>-NN/index.html + product-cut.png (background removed with rembg when needed)
   python papercraft/scripts/batch.py prep <voice-hoac-thu-muc> --name <ten> [--image <anh>] [--start 1]
   # 2. write papercraft/films/<ten>-NN/story.json, compile film.json with story.py (see SKILL.md), then render all:
-  python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <ten> [--start 1] [--full] [--theme auto] [--srt]
+  python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <ten> [--start 1] [--full] [--jobs N] [--theme auto] [--srt]
 
 Render follows the same 7.0 chain as a single film: validate_film.py --require-world --timeline, fast.py with
 --no-paper-audio and burned pill subtitles, sfx.py (natural foley), music.py (music bed + -14 LUFS), deliver.py.
@@ -185,6 +185,8 @@ def render(a):
                         '--no-paper-audio', '--subtitles', tl]
                 if a.full:
                     fast += ['--size', '1080x1920']
+                if a.jobs:
+                    fast += ['--jobs', a.jobs]
                 run(fast, log)
                 run([sys.executable, HERE / 'sfx.py', film_json, tmp / 'film.mp4', tmp / 'sfx.mp4'], log)
                 run([sys.executable, HERE / 'music.py', tmp / 'sfx.mp4', tmp / 'video-giay-nhac.mp4'], log)
@@ -216,6 +218,7 @@ ap.add_argument('--name', required=True)
 ap.add_argument('--start', type=int, default=1, help='number of the first voice, e.g. 21 to continue after -20')
 ap.add_argument('--full', action='store_true', help='render natively at 1080x1920 even without a GPU (slow on CPU)')
 ap.add_argument('--fps', type=int, default=30)
+ap.add_argument('--jobs', type=int, help='parallel render segments for fast.py (default: 3 on GPU, 4 on CPU)')
 ap.add_argument('--fast', action='store_true', help=argparse.SUPPRESS)  # old flag: render is always fast.py now
 ap.add_argument('--theme')
 ap.add_argument('--srt', action='store_true', help='deliver plain-text subtitles instead of a cover')

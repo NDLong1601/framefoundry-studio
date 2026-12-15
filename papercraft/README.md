@@ -48,6 +48,8 @@ papercraft/
   scripts/camera_audit.py đo đường máy, vật che nhân vật, điểm chạm tay và nối cảnh
   scripts/sign_audit.py  báo biển chữ và thẻ giỏ hàng bị che hoặc quá nhỏ
   scripts/clip_audit.py  báo nhân vật xuyên vật: tay lún vào người, hai người chồng nhau, người đứng trong bàn ghế
+  scripts/check.py       một lệnh: biên dịch story.json, validate và ba audit song song, chỉ in dòng cần sửa
+  scripts/sheet.py       ảnh xem thử: hook, mở nhà, chạm tay, sản phẩm, CTA ghép một tấm có ghi giây
   scripts/subtitles.py   timeline.json -> phụ đề ASS karaoke pill 1 dòng, tâm cố định ở 76% chiều cao mặc định
   scripts/sfx.py         film.json -> tiếng động theo hành động cho phim cinematic, thư viện assets/sfx cho phim cũ
   scripts/music.py       nhạc nền kit/music/*.mp3: lặp crossfade, sidechain ducking, loudnorm -14 LUFS, nén AAC một lần
@@ -65,11 +67,8 @@ papercraft/
 
 ```powershell
 $env:PYTHONUTF8 = '1'
-python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json --timeline projects/<ten>/timeline.json --require-world
-python -B papercraft/scripts/camera_audit.py papercraft/films/<ten>/film.json
-python -B papercraft/scripts/sign_audit.py papercraft/films/<ten>/film.json
-python -B papercraft/scripts/clip_audit.py papercraft/films/<ten>/film.json
-python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/<luot>/review --size 540x960 s01:time=0.5 s02:time=4.8
+python -B papercraft/scripts/check.py <ten>     # story.py + validate_film --require-world + camera/sign/clip audit, chỉ in lỗi
+python -B papercraft/scripts/sheet.py <ten>     # 9 khung chính ghép vào films/<ten>/frames/sheet.jpg
 python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --no-paper-audio --require-world --subtitles projects/<ten>/timeline.json
 python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/film.mp4 papercraft/films/<ten>/frames/<luot>/sfx.mp4
 python papercraft/scripts/music.py papercraft/films/<ten>/frames/<luot>/sfx.mp4 papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4

@@ -26,7 +26,7 @@ $env:PYTHONUTF8 = '1'
 
 Dùng Python của `.venv` cho mọi lệnh dưới đây. Trên Linux không GPU, script tự bật SwiftShader (`render_env.py`).
 
-## Quy trình chuẩn: 10 bước
+## Quy trình chuẩn: 8 bước
 
 `<sp>` là tên sản phẩm không dấu. Mỗi voice thành dự án `<ten>` = `<sp>-01`, `<sp>-02`, … Viết tắt: `F` = `papercraft/films/<ten>`, `J` = `projects/<ten>`.
 
@@ -34,19 +34,26 @@ Dùng Python của `.venv` cho mọi lệnh dưới đây. Trên Linux không GP
 2. **Bản đồ**: `python papercraft/scripts/world_plan.py <ten> --timeline J/timeline.json`. Thêm `--places` theo thứ tự địa điểm trong lời khi gợi ý chưa sát. Đối chiếu `route` với câu phủ định và hồi tưởng.
 3. **Kịch bản**: trước video đầu tiên của phiên, đọc `papercraft/examples/pho-nang/STORY.md`, `ACTING.md` và `CAST.md`. Chạy `python -B papercraft/scripts/action_plan.py J/timeline.json` để lấy gợi ý hành động theo từng câu. Viết `F/story.json` theo mẫu `papercraft/examples/mau-7-coc-giu-nhiet/story.json`. Chép `world` và `stations` từ bước 2, giữ `acting`, `cinematic`, `inertia`, `advancedMotion`, `soundDesign: "natural"`. Mỗi cảnh neo `cue` vào cụm từ trong lời. Viết `cover`. Theo đúng mục *Quy tắc dàn cảnh* và *Diễn xuất*.
    - Viết tay từng `story.json` theo lời của chính voice đó, kể cả khi dựng theo lô. Không sinh kịch bản bằng script hay vòng lặp (cảnh `beat0…beatN`, vai `actor…`, cùng một `pose` ở `t` cố định), vì phim ra sẽ có nhân vật đứng yên.
-4. **Biên dịch**: `python -B papercraft/scripts/story.py F/story.json J/timeline.json F/film.json`
-5. **Kiểm tra**: `python papercraft/scripts/validate_film.py F/film.json --timeline J/timeline.json --require-world`. Sửa hết ERROR và các cảnh báo `hook`, `world`, `acting` (dòng `acting: suggestion` là gợi ý, nên làm nếu lời có chỗ hợp).
-6. **Soi máy, biển chữ và va chạm**: `python -B papercraft/scripts/camera_audit.py F/film.json`, `python -B papercraft/scripts/sign_audit.py F/film.json` rồi `python -B papercraft/scripts/clip_audit.py F/film.json`. `clip_audit` báo tay hay cẳng tay lún vào người, hai nhân vật hay hai đầu chồng nhau, tay xuyên đồ người khác cầm, và thân người nằm trong bàn ghế, tường của world, kèm giây bắt đầu. Sửa `story.json`, quay lại bước 4 tới khi cả ba không báo lỗi.
-7. **Xem thử**: `python -I papercraft/scripts/capture.py papercraft --page films/<ten>/index.html --out films/<ten>/frames/review --size 540x960 s01:time=0.5 s02:time=4.8 …`. Lấy một ảnh mỗi cảnh, thêm khung trước và sau điểm cắt, lúc chạm tay, cảnh sản phẩm và CTA. Tự xem từng ảnh.
-8. **Chính sách**: với mỹ phẩm, TPCN, sức khỏe, tự rà lời thoại, chữ trên biển và tiêu đề bìa theo danh sách dưới. Bước này không cần skill nào khác và không dừng lại hỏi: voice không sửa được, nên chỉ sửa biển và bìa, còn lỗi trong lời thoại thì ghi vào báo cáo cuối cho người dùng.
+4. **Kiểm tra gộp** (biên dịch, validate và ba audit trong một lệnh): `python -B papercraft/scripts/check.py <ten>`. Lệnh chạy `story.py` → `validate_film --require-world` → `camera_audit`, `sign_audit`, `clip_audit` (ba audit chạy song song), và chỉ in dòng cần sửa kèm giây. Phim sạch in một dòng `OK`. Sửa hết ERROR, các cảnh báo `hook`, `world`, `acting` (dòng `acting: suggestion` là gợi ý, nên làm nếu lời có chỗ hợp) và mọi lỗi audit, rồi chạy lại tới khi `OK`. Kiểm nhiều phim một lần: `check.py <ten-1> <ten-2> …`.
+   - `clip_audit` báo tay hay cẳng tay lún vào người, hai nhân vật hay hai đầu chồng nhau, tay xuyên đồ người khác cầm, và thân người nằm trong bàn ghế, tường của world.
+   - Máy yếu hay báo hết thời gian chờ: thêm `--serial`. Phim cũ không có world: `--legacy`.
+5. **Xem thử bằng một ảnh**: `python -B papercraft/scripts/sheet.py <ten>` ghép 9 khung (hook 0,5 s, cảnh mở nhà, lúc chạm tay, cảnh sản phẩm, CTA, giữa các cảnh còn lại) thành `F/frames/sheet.jpg`, mỗi ô ghi giây và tên cảnh. Chỉ mở ảnh này. Thêm giây cần soi bằng `--at 3.2,7.5`. Chỉ chụp ảnh lẻ bằng `capture.py` khi cần soi gần một chỗ lỗi.
+6. **Chính sách**: với mỹ phẩm, TPCN, sức khỏe, tự rà lời thoại, chữ trên biển và tiêu đề bìa theo danh sách dưới. Bước này không cần skill nào khác và không dừng lại hỏi: voice không sửa được, nên chỉ sửa biển và bìa, còn lỗi trong lời thoại thì ghi vào báo cáo cuối cho người dùng.
    - Không hứa chữa, trị, khỏi, ngừa bệnh: không "trị mụn", "trị nám", "hết mụn", "se khít vĩnh viễn".
    - Không từ tuyệt đối hay cam kết: "100%", "cấp tốc", "ngay lập tức", "vĩnh viễn", "số 1".
    - Không so sánh hạ thấp sản phẩm khác, không trước/sau kiểu y khoa, không hình bác sĩ hay chữ thập đỏ.
    - Không ghi giá cố định trên biển. Nói theo trải nghiệm ("da đỡ bóng dầu một lúc"), không khẳng định tác dụng sinh học.
-9. **Render và giao**: `python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <sp> [--theme <ma>] [--srt]`. Chuỗi bên trong: validate → `fast.py --no-paper-audio` (phụ đề pill ghi cùng lần mã hoá) → `sfx.py` natural → `music.py` (nhạc energetic -11 dB, ducking, loudnorm -14 LUFS / -1,5 dBTP) → `deliver.py --clean-render`. Log ở `J/batch.log`. Trên CPU, thêm `--full` nếu cần độ nét 1080p gốc (chậm hơn).
-10. **Duyệt bản giao**: xem `anh-bia.jpg` và các khung MP4 ở 0,5 s, cảnh sản phẩm, CTA và giây cuối. Rồi trả hai đường dẫn mỗi voice.
+7. **Render và giao**: khi mọi phim của lô đã `OK` ở bước 4 và đã xem `sheet.jpg`, render cả lô bằng một lệnh `python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <sp> [--theme <ma>] [--srt]`. Chuỗi bên trong: validate → `fast.py --no-paper-audio` (phụ đề pill ghi cùng lần mã hoá) → `sfx.py` natural → `music.py` (nhạc energetic -11 dB, ducking, loudnorm -14 LUFS / -1,5 dBTP) → `deliver.py --clean-render`. Log ở `J/batch.log`: không đọc hay theo dõi log khi lệnh chạy, chỉ mở khi lệnh báo lỗi. Trên CPU, thêm `--full` nếu cần độ nét 1080p gốc (chậm hơn).
+8. **Duyệt bản giao**: xem `anh-bia.jpg` và một ảnh ghép của MP4: `ffmpeg -v error -y -i <video-giay.mp4> -vf "fps=1/4,scale=270:480,tile=4x3" -frames:v 1 <thu-muc-outputs>/duyet.jpg` (một ảnh 12 khung, cách nhau 4 s, xoá sau khi xem). Rồi trả hai đường dẫn mỗi voice.
 
-Dùng cùng `--name` và `--start` ở bước 1 và 9. `batch.py` dừng nếu thư mục voice đã đổi so với dự án (kiểm SHA-256), nên một video không thể render với timeline của voice khác. Khi thêm voice vào lô có sẵn, dùng `--start` tiếp số cũ.
+Dùng cùng `--name` và `--start` ở bước 1 và 7. `batch.py` dừng nếu thư mục voice đã đổi so với dự án (kiểm SHA-256), nên một video không thể render với timeline của voice khác. Khi thêm voice vào lô có sẵn, dùng `--start` tiếp số cũ.
+
+## Tiết kiệm thời gian và credit
+
+- Render chạy trên máy, không tốn credit. Credit tốn ở việc đọc tệp, đọc log và xem ảnh, nên mỗi bước kiểm chỉ dùng `check.py` (chỉ in lỗi) và một `sheet.jpg`.
+- Đọc `STORY.md`, `ACTING.md`, `CAST.md` một lần mỗi phiên, không đọc lại cho từng voice. Dựng mọi voice của một sản phẩm trong cùng một phiên.
+- Không đọc lại `film.json` đã biên dịch: sửa `story.json` rồi chạy lại `check.py`.
+- Không theo dõi tiến độ render bằng vòng lặp đọc log hay chụp khung giữa chừng. Đợi lệnh xong.
 
 ## Quy tắc dàn cảnh
 

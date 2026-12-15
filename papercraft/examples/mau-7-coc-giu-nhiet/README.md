@@ -1,6 +1,6 @@
 # Phim mẫu 7.0: cốc giữ nhiệt
 
-Phim mẫu 29 giây đi qua đủ 10 bước của skill. Dùng làm điểm xuất phát khi viết `story.json` cho sản phẩm mới.
+Phim mẫu 29 giây đi qua đủ 8 bước của skill. Dùng làm điểm xuất phát khi viết `story.json` cho sản phẩm mới.
 
 | Tệp | Vai trò |
 | --- | --- |
