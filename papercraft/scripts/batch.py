@@ -148,7 +148,8 @@ def prep(a):
         shutil.copy(PC / 'kit' / 'film-page.html', fd / 'index.html')
         cutout(pj, fd)
         if not (pj / 'timeline.json').exists():
-            subprocess.run([sys.executable, REPO / 'pipeline' / 'transcribe.py', pj], check=True, cwd=REPO)
+            subprocess.run([sys.executable, REPO / 'pipeline' / 'transcribe.py', pj, '--summary-only'],
+                           check=True, cwd=REPO)
         T = json.loads((pj / 'timeline.json').read_text(encoding='utf-8-sig'))
         dur = T.get('duration') or (T['words'][-1]['e'] if T.get('words') else 0)
         has_film = 'có' if (fd / 'film.json').exists() else 'chưa có'

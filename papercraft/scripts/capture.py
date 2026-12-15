@@ -578,6 +578,9 @@ def main():
         args = ['--enable-gpu', '--ignore-gpu-blocklist'] + (['--use-angle=d3d11'] if os.name == 'nt' else []) + (['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if os.environ.get('PAPERCRAFT_SWIFTSHADER') else [])
         if os.name == 'nt' and (adapter := os.environ.get('PAPERCRAFT_ADAPTER_LUID')):
             args.append(f'--use-adapter-luid={adapter}')
+        elif os.name == 'nt' and not os.environ.get('PAPERCRAFT_SWIFTSHADER'):
+            # On hybrid Windows laptops, Chromium may otherwise capture on the integrated GPU.
+            args.append('--force-high-performance-gpu')
         try: b = p.chromium.launch(channel='chrome', headless=True, args=args)
         except Exception: b = p.chromium.launch(headless=True, args=args)
         logs, errors = [], []

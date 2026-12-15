@@ -11,6 +11,7 @@ Cách dùng:
 Mô hình: sherpa-onnx zipformer tiếng Việt (tải tự động từ GitHub release lần đầu, ~250 MB).
 Cài đặt: pip install sherpa-onnx numpy   (cần ffmpeg trong PATH)
 """
+import argparse
 import json, os, subprocess, sys, tarfile, tempfile, urllib.request, wave
 from pathlib import Path
 
@@ -104,7 +105,11 @@ def envelope(x: np.ndarray, dur: float):
 
 
 def main():
-    proj = Path(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project", type=Path)
+    parser.add_argument("--summary-only", action="store_true", help="omit the timed transcript from stdout")
+    args = parser.parse_args()
+    proj = args.project
     voice = find_voice(proj)
     x = load_16k(voice)
     dur = round(len(x) / 16000, 3)
@@ -113,8 +118,9 @@ def main():
     out = {"duration": dur, "fps": FPS, "voice": voice.name, "words": words, "lines": lines, "env": envelope(x, dur)}
     (proj / "timeline.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(f"{dur}s, {len(words)} từ, {len(lines)} câu -> {proj/'timeline.json'}")
-    for l in lines:
-        print(f"[{l['s']:6.2f}-{l['e']:6.2f}] " + " ".join(words[i]["w"] for i in l["words"]))
+    if not args.summary_only:
+        for l in lines:
+            print(f"[{l['s']:6.2f}-{l['e']:6.2f}] " + " ".join(words[i]["w"] for i in l["words"]))
 
 
 if __name__ == "__main__":

@@ -218,9 +218,32 @@ def infer(scene, timeline):
     raise ValueError(f'{scene["id"]}: no usable action cue, choose an explicit intent and on')
 
 
+def brief(timeline, plans):
+    """Show all spoken text and action cues without the per-frame audio envelope."""
+    words = timeline['words']
+    print(f'{timeline["duration"]:.2f} s')
+    lines = timeline.get('lines')
+    if lines:
+        for line in lines:
+            text = ' '.join(words[i]['w'] for i in line['words'])
+            print(f'{line["s"]:6.2f}–{line["e"]:6.2f}  {text}')
+    else:
+        for word in words:
+            print(f'{word["s"]:6.2f}  {word["w"]}')
+    if plans:
+        print('Gợi ý hành động')
+        for plan in plans:
+            print(f'{plan["t"]:6.2f}  {plan["cue"]} | {plan["action"]} | {plan["camera"]}')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('timeline', type=Path)
+    parser.add_argument('--brief', action='store_true', help='print the timed transcript and action cues')
     args = parser.parse_args()
     timeline = json.loads(args.timeline.read_text(encoding='utf-8-sig'))
-    print(json.dumps(suggest(timeline), ensure_ascii=False, indent=2))
+    plans = suggest(timeline)
+    if args.brief:
+        brief(timeline, plans)
+    else:
+        print(json.dumps(plans, ensure_ascii=False, indent=2))

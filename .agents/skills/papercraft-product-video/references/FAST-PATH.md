@@ -14,9 +14,10 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 ## Tùy chọn hay dùng
 
 - `fast.py --size 1080x1920`: render 1080p gốc trên CPU. Mặc định 1080p khi có GPU (Windows, macOS, Linux có `nvidia-smi`), 720p rồi phóng lanczos khi không có.
+- Trên Windows, Chromium ưu tiên GPU hiệu năng cao khi chụp và render. Có thể chọn adapter cụ thể bằng biến môi trường `PAPERCRAFT_ADAPTER_LUID` nếu cần.
 - `fast.py --fps 15`: kiểu stop-motion, nhanh gấp đôi.
 - `fast.py --jobs N` (hoặc `batch.py render --jobs N`): số đoạn render song song, mặc định 3 khi có GPU, 4 trên CPU. GPU mạnh thử 4–5 và so thời gian trong `J/batch.log`; tăng quá mức GPU chịu được sẽ chậm lại.
-- `check.py <ten> --serial`: chạy ba audit lần lượt khi máy yếu báo hết thời gian chờ. `sheet.py <ten> --max 12 --at 3.2`: thêm khung vào ảnh xem thử.
+- `check.py <ten> --serial`: chạy audit lần lượt khi máy báo hết thời gian chờ. `sheet.py <ten> --max 12 --at 3.2`: thêm khung vào ảnh xem thử.
 - `fast.py --subtitle-args "--y 0.74"`: nâng dải phụ đề khi bố cục đăng che chữ.
 - `music.py --db -14`: nhạc nhỏ hơn. `--music <tệp>` đổi nhạc. `--no-music`: chỉ chuẩn hoá âm lượng về -14 LUFS.
 - `deliver.py --srt`: giao `phu-de.srt` thay bìa. `--theme <ma>`: đổi chủ đề bìa. `--date YYYY-MM-DD`: ngày đăng cho `auto`.
@@ -43,3 +44,23 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 | `clip_audit`: `prop … in <vật>` | Người đứng trong bàn ghế, tường của world hay đạo cụ: dời `dx`/`dz` ra khỏi vật đó |
 | `cannot remove the background` | `pip install rembg`, hoặc đặt PNG nền trong suốt vào `F/product-cut.png` |
 | Trang trắng khi xem thử | Kiểm `F/index.html` (chép từ `papercraft/kit/film-page.html`) và đường dẫn `--page` tính từ `papercraft/` |
+
+## Cài môi trường lần đầu
+
+Repo `NDLong1601/papercraft-shorts`. Chạy mọi lệnh từ gốc checkout (máy Thuann: `C:/Users/PC/Music/papercraft-shorts`). Cần `ffmpeg` và `ffprobe` trong PATH.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install sherpa-onnx numpy playwright pillow rembg
+.\.venv\Scripts\python.exe -m playwright install chromium
+$env:PYTHONUTF8 = '1'
+```
+
+Dùng Python của `.venv` cho mọi lệnh dưới đây. Trên Linux không GPU, script tự bật SwiftShader (`render_env.py`).
+
+## Chủ đề bìa và đổi bìa
+
+- `deliver.py` gọi `cover.py`: bìa Chibi trong khung `bia-mua`, chữ nằm trong vùng 3:4 (`y` 240–1680). Giữ `cover.style: "chibi"`.
+- `cover.title` = `"dòng dẫn\ncụm nhấn"`, `cover.sub` = tên sản phẩm, `cover.theme` = mã chủ đề hoặc `auto`. Xem mã bằng `python papercraft/scripts/cover.py --list`.
+- `deliver.py` cảnh báo khi tiêu đề nhắc một ngày lễ khác chủ đề bìa. Bìa Noel luôn đặt nhân vật bên trái. Bìa `tet` là mẫu Tết chung (không theo năm hay con giáp): đèn lồng, băng rôn chúc mừng năm mới, mai đào, câu đối, sản phẩm bung ra từ bao lì xì, cô bé áo đỏ bên trái. Các lớp hình ở `assets/bia-mua/tet/showcase/`, vẽ lại bằng `tet_assets.py`. Sản phẩm dài (rộng gấp 1,5 lần cao trở lên) được phóng to riêng.
+- Chỉ thay bìa: `python papercraft/scripts/cover.py <video.mp4> <anh-bia.jpg> --t <giay> --title "<dẫn>\n<nhấn>" --sub "<ten sp>" --theme <ma> --product F/product-cut.png`
