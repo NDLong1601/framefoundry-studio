@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""One command for steps 4-6: compile story.json, validate, then camera, sign and clip audits.
+"""One command for steps 4-6: compile story.json, validate, then camera, sign, clip, motion, composition and voice audits.
 
     python -B papercraft/scripts/check.py <ten> [<ten> ...] [--no-build] [--legacy] [--serial]
 
 <ten> is a film folder name (papercraft/films/<ten>) or a path to its film.json. The timeline is
 projects/<ten>/timeline.json, else films/<ten>/timeline.json.
 
-Prints only what needs fixing: ERROR and WARN lines from validate_film, and each problem the three audits
-report, with its time. A clean film prints one line. The three audits run at the same time (one browser
-each); --serial runs them one after another on a slow machine. Exit code 1 when anything must be fixed
+Prints only what needs fixing: ERROR and WARN lines from validate_film, and each problem the audits
+report, with its time. A clean film prints one line. The visual audits run concurrently (one browser
+per pass, motion and composition share one); --serial runs them one after another on a slow machine. Exit code 1 when anything must be fixed
 (an ERROR, an audit problem, or a hook, world or acting warning).
 
 --no-build   check film.json as it is (do not compile story.json first)
---legacy     an old film: no --require-world, and hook/world/acting warnings do not fail the check
+--legacy     an old film: skip scene and voice audits, no --require-world, and hook/world/acting warnings do not fail the check
 """
 import argparse
 import json
@@ -73,8 +73,8 @@ def camera(film):
     return problems
 
 
-def listed(script, film):
-    code, out, err = run(script, film)
+def listed(script, film, *args):
+    code, out, err = run(script, film, *args)
     problems = [line.strip() for line in out.splitlines() if line.startswith('  ')]
     if code and not problems:
         problems = [f'{script} failed:'] + tail(err)
@@ -113,10 +113,20 @@ def check(arg, a):
 
     jobs = {'camera': lambda: camera(film), 'sign': lambda: listed('sign_audit.py', film),
             'clip': lambda: listed('clip_audit.py', film)}
+    if not a.legacy:
+        jobs['scene'] = lambda: listed('scene_samples.py', film)
+        if timeline:
+            jobs['voice'] = lambda: listed('voice_action_audit.py', film, '--timeline', timeline)
+        else:
+            config = json.loads(film.read_text(encoding='utf-8-sig'))
+            if config.get('timeline'):
+                jobs['voice'] = lambda: listed('voice_action_audit.py', film)
+            else:
+                print('  WARN: voice audit skipped: no timeline.json')
     if a.serial:
         found = {key: job() for key, job in jobs.items()}
     else:
-        with ThreadPoolExecutor(len(jobs)) as pool:
+        with ThreadPoolExecutor(min(3, len(jobs))) as pool:
             futures = {key: pool.submit(job) for key, job in jobs.items()}
             found = {key: f.result() for key, f in futures.items()}
     for key, problems in found.items():
