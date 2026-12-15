@@ -1578,20 +1578,9 @@ def _make_noel_showcase(
         _paste_c(base, rb_img, W / 2, 268)
 
     if len(title_lines) >= 2:
+        # Same two-line hook as the sale covers: a short lead line, then a big gradient punch line.
         lead, punch = title_lines[0], ' '.join(title_lines[1:])
-        lead_f = _fit(lead, 620, 54, 28)
-        punch_f = _fit(punch, 730, 96, 40)
-        y = 336 if ribbon else 286
-        for txt, fnt, top_c, bot_c, stroke, glow, gap in (
-            (lead, lead_f, (255, 253, 232), (255, 224, 180), 7, None, 14),
-            (punch, punch_f, T['l1_top'], T['l1_bot'], 10, T.get('l1_glow'), 14),
-        ):
-            _, y0, _, y1 = fnt.getbbox(txt, stroke_width=stroke)
-            h = y1 - y0
-            layer = _gradient_text_layer(txt, fnt, top_c, bot_c, stroke=stroke, stroke_fill=T['l1_stroke'], glow=glow)
-            _paste_c(base, layer, W / 2, y + h / 2)
-            y += h + gap
-        y_after = y
+        y_after = _draw_two_line_hook(base, (lead, punch), T, 336 if ribbon else 286, 760)
     else:
         t_str = ' '.join(title_lines) or 'REVIEW'
         f1 = _fit(t_str, 720, 124, 52)
