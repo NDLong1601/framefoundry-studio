@@ -564,6 +564,39 @@ if a.require_world and shots and not scenery_only and isinstance(world, dict):
         warns.append(f'world: all {len(changes)} changes of place cut straight from room to room; reveal the next '
                      'building or pass through plaza/street at least once')
 
+# 8. Acting: characters that only strike one pose per scene read as standing still.
+if a.require_world and shots and not scenery_only:
+    acts = [x for x in F.get('acts') or [] if isinstance(x, dict)]
+    cast_shots = [s for s in shots if isinstance(s, dict) and s.get('cast')]
+    if not cast_shots:
+        warns.append('acting: no shot has a character; a product-only film feels static')
+    else:
+        counts, dry = [], []
+        for s in cast_shots:
+            n = sum(1 for x in acts if x.get('id') in s['cast']
+                    and float(s.get('start', 0)) <= float(x.get('t', -1)) < float(s.get('end', 0)))
+            counts.append(n)
+            if n <= 1 and float(s.get('end', 0)) - float(s.get('start', 0)) > 3.0:
+                dry.append(str(s.get('id')))
+        mean = sum(counts) / len(counts)
+        if mean < 1.8:
+            warns.append(f'acting: {mean:.1f} acts per scene with characters; give each an action and a '
+                         'reaction or follow-up (>= 2)')
+        if dry:
+            warns.append(f'acting: {len(dry)} scenes over 3 s with at most one act: {", ".join(dry[:6])}')
+        poses = [x['pose'] for x in acts if x.get('pose')]
+        if len(poses) >= 4:
+            top = max(set(poses), key=poses.count)
+            if len(set(poses)) < 3 or poses.count(top) / len(poses) > 0.5:
+                warns.append(f'acting: poses repeat ({len(set(poses))} kinds, "{top}" {poses.count(top)}/{len(poses)}); '
+                             'pick each pose from the meaning of its line')
+        seen = sum(float(s['end']) - float(s['start']) for s in cast_shots)
+        if dur and seen / dur < 0.45:
+            warns.append(f'acting: characters are on screen only {seen / dur:.0%} of the film (want >= 45%)')
+        grasp = any(isinstance(p, dict) and p.get('grasp') for p in F.get('props') or [])
+        if not (F.get('moves') or F.get('exchanges') or grasp):
+            warns.append('acting: suggestion: no walk, hand-over or held item (moves, exchanges, grasp)')
+
 print(f'validate_film: {os.path.basename(film_path)} — {len(shots)} shots, {len(props)} props, {len(F.get("events", []))} events')
 for w in warns:
     print(f'  WARN : {w}')
