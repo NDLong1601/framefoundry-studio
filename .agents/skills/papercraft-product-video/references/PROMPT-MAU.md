@@ -11,7 +11,7 @@ Tên sản phẩm: <tên ngắn không dấu, ví dụ coc-giu-nhiet>
 Chủ đề bìa: <mã chủ đề, tùy chọn>
 Bàn giao: <bìa hoặc SRT, mặc định bìa>
 
-Dựng theo 10 bước trong SKILL.md. Mỗi tệp voice xuất một video 1080 × 1920, 30 fps và một tệp đi kèm theo lựa chọn. Cảnh đầu phải có hook trong 1,5 giây. Phim phải có cảnh thấy world (mở đầu máy xa có reveal, hoặc cảnh phố). Chạy validate_film --require-world, camera_audit, sign_audit và clip_audit tới khi sạch, xem thử từng cảnh, rồi render bằng batch.py render. Trả đúng hai đường dẫn mỗi voice.
+Dựng theo 8 bước trong SKILL.md. Mỗi tệp voice xuất một video 1080 × 1920, 30 fps và một tệp đi kèm theo lựa chọn. Cảnh đầu phải có hook trong 1,5 giây. Phim phải có cảnh thấy world (mở đầu máy xa có reveal, hoặc cảnh phố). Chạy check.py tới khi OK, xem sheet.jpg của sheet.py, rồi render cả lô một lần bằng batch.py render, không theo dõi log. Trả đúng hai đường dẫn mỗi voice.
 ```
 
 Các chủ đề thường dùng: `co-ban`, `xuan`, `he`, `thu`, `dong`, `tet`, `noel`, `trung-thu`, `sale-12.12`, `black-friday` và `auto`. Xem toàn bộ bằng `python -X utf8 papercraft/scripts/cover.py --list`.

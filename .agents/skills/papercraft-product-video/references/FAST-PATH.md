@@ -15,6 +15,8 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 
 - `fast.py --size 1080x1920`: render 1080p gốc trên CPU. Mặc định 1080p khi có GPU (Windows, macOS, Linux có `nvidia-smi`), 720p rồi phóng lanczos khi không có.
 - `fast.py --fps 15`: kiểu stop-motion, nhanh gấp đôi.
+- `fast.py --jobs N` (hoặc `batch.py render --jobs N`): số đoạn render song song, mặc định 3 khi có GPU, 4 trên CPU. GPU mạnh thử 4–5 và so thời gian trong `J/batch.log`; tăng quá mức GPU chịu được sẽ chậm lại.
+- `check.py <ten> --serial`: chạy ba audit lần lượt khi máy yếu báo hết thời gian chờ. `sheet.py <ten> --max 12 --at 3.2`: thêm khung vào ảnh xem thử.
 - `fast.py --subtitle-args "--y 0.74"`: nâng dải phụ đề khi bố cục đăng che chữ.
 - `music.py --db -14`: nhạc nhỏ hơn. `--music <tệp>` đổi nhạc. `--no-music`: chỉ chuẩn hoá âm lượng về -14 LUFS.
 - `deliver.py --srt`: giao `phu-de.srt` thay bìa. `--theme <ma>`: đổi chủ đề bìa. `--date YYYY-MM-DD`: ngày đăng cho `auto`.
