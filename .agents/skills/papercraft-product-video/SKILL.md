@@ -1,6 +1,6 @@
 ---
 name: papercraft-product-video
-description: Dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cách mô hình giấy 3D (Papercraft 7.0) từ voice và ảnh sản phẩm. Mỗi voice ra một video có phụ đề pill, tiếng động, nhạc nền và bìa Chibi theo chủ đề (hoặc SRT). Dùng khi người dùng gửi voice + ảnh sản phẩm, gọi $papercraft-product-video, muốn dựng theo lô, dựng lại hay đổi bìa một video giấy.
+description: Dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cách mô hình giấy 3D (Papercraft 7.0) từ voice và ảnh sản phẩm, mặc định dùng tông tươi sáng, bớt vàng. Mỗi voice ra một video có phụ đề pill, tiếng động, nhạc nền và bìa Chibi theo chủ đề (hoặc SRT). Dùng khi người dùng gửi voice + ảnh sản phẩm, gọi $papercraft-product-video, muốn dựng theo lô, dựng lại hay đổi bìa một video giấy.
 ---
 
 # Video giấy sản phẩm 7.0
@@ -8,6 +8,12 @@ description: Dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cá
 Mỗi voice WAV, MP3 hoặc M4A thành một video. Chỉ ghép voice theo yêu cầu. Chọn ảnh sản phẩm rõ nhãn (PNG, JPG hoặc WEBP). Bàn giao đúng hai đường dẫn mỗi voice trong `projects/<ten>/outputs/` (lần sau `outputs-2/`, …) gồm `video-giay.mp4` (1080×1920, 30 fps, -14 LUFS) và `anh-bia.jpg` hoặc `phu-de.srt` nếu người dùng chọn SRT.
 
 Chạy từ gốc repo bằng Python của `.venv`, với `ffmpeg`, `ffprobe` và `PYTHONUTF8=1`. Xem [cài đặt và chạy lẻ](references/FAST-PATH.md) khi máy thiếu môi trường, cần dựng lại hoặc chỉ đổi bìa. Với phim cũ cần giữ cách dựng, dùng `film.json` sẵn có và bỏ `--require-world`.
+
+## Phong cách và màu mặc định
+
+- Giữ nhân vật và sân khấu **mô hình giấy 3D**. Dùng ánh sáng ban ngày tươi sáng, ấm nhẹ, để gương mặt và màu thật của sản phẩm nổi rõ.
+- Đặt `mood` trực tiếp cho từng cảnh trong `story.json`. Dùng `dayBright` cho hook, cảnh có nhân vật và cảnh ngoài trời. Dùng `benchDay` cho cận sản phẩm, minh họa trên bục, cảnh thông tin và CTA có sản phẩm. Khi mượn cấu trúc phim mẫu, áp dụng các lựa chọn này thay cho `warmGolden` và `heroBright`. Dùng ánh sáng đặc biệt khi nội dung hoặc người dùng yêu cầu.
+- Kiểm màu ở hook, một cảnh có mặt nhân vật và một cảnh cận sản phẩm trong ảnh duyệt. Giữ giấy trắng hoặc kem sáng, mặt tách khỏi nền và màu sản phẩm sát ảnh gốc.
 
 ## Quy trình mặc định
 
