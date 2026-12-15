@@ -71,7 +71,7 @@ Dùng cùng `--name` và `--start` ở bước 1 và 9. `batch.py` dừng nếu 
 
 - `deliver.py` gọi `cover.py`: bìa Chibi trong khung `bia-mua`, chữ nằm trong vùng 3:4 (`y` 240–1680). Giữ `cover.style: "chibi"`.
 - `cover.title` = `"dòng dẫn\ncụm nhấn"`, `cover.sub` = tên sản phẩm, `cover.theme` = mã chủ đề hoặc `auto`. Xem mã bằng `python papercraft/scripts/cover.py --list`.
-- `deliver.py` cảnh báo khi tiêu đề nhắc một ngày lễ khác chủ đề bìa. Bìa Noel tự lật trái phải theo số dự án để các video trong lô khác nhau. Sản phẩm dài (rộng gấp 1,5 lần cao trở lên) được phóng to riêng.
+- `deliver.py` cảnh báo khi tiêu đề nhắc một ngày lễ khác chủ đề bìa. Bìa Noel luôn đặt nhân vật bên trái. Sản phẩm dài (rộng gấp 1,5 lần cao trở lên) được phóng to riêng.
 - Chỉ thay bìa: `python papercraft/scripts/cover.py <video.mp4> <anh-bia.jpg> --t <giay> --title "<dẫn>\n<nhấn>" --sub "<ten sp>" --theme <ma> --product F/product-cut.png`
 
 ## Dựng lại phim cũ
