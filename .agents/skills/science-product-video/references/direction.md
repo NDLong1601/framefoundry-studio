@@ -15,7 +15,7 @@ Mỗi cảnh có at, view, focus, change và basis. Ghi source với nguồn th�
 | quote | Giá, số lượng hay thông tin được đọc, ghi đoạn lời và thời điểm cần xác minh |
 | seller | Chỉ dẫn quy về người bán, ghi nguồn |
 
-Khi cùng lúc có mô phỏng và lời khuyên, dùng model và thêm thẻ chỉ dẫn nguồn. Không chọn source chỉ để tắt nhãn. Nhãn hiển thị do stage.js đảm nhiệm. Từ khóa gợi ý view có thể sai. Chọn thủ công giữa problem, locate, action, macro, section, compare, context, caution, pack, offer, result theo ý nghĩa. Chia câu tránh ngắt phủ định hoặc số tiền.
+Khi cùng lúc có mô phỏng và lời khuyên, dùng model và lưu nguồn trong kịch bản. Phân loại chứng cứ chỉ phục vụ biên tập và báo cáo. Không vẽ thẻ nguồn, mô phỏng, giả định hay bản nháp lên phim. Từ khóa gợi ý view có thể sai. Chọn thủ công giữa problem, locate, action, macro, section, compare, context, caution, pack, offer, result theo ý nghĩa. Chia câu tránh ngắt phủ định hoặc số tiền.
 
 ## Định hướng tái sử dụng
 
@@ -33,7 +33,7 @@ Sau new, giữ khóa version, tail, cover, music. Thêm mốc vào anchors bằn
 }
 ```
 
-- Cảnh và phụ đề có thể có nhịp khác nhau. Cả hai mở ở từ 0. review là danh sách giây để soi. Bỏ khóa để tự chọn giữa mỗi cảnh. Đổi captionY, disclosureY nếu cần trên hệ tọa độ 1080 × 1920. Khi chữ bị thu quá mức, chia câu theo ý.
+- Cảnh và phụ đề có thể có nhịp khác nhau. Cả hai mở ở từ 0. review là danh sách giây để soi. Bỏ khóa để tự chọn giữa mỗi cảnh. Trên khung 1080 × 1920, phụ đề một dòng có tâm (540, 1459), chiều rộng tối đa 684 px tính cả nền. Câu dài được chia thành các cụm lần lượt theo mốc từ. Giá trị captionY nhỏ hơn có thể nâng phụ đề khi cần chừa chỗ cho giao diện cửa hàng. Kiểm tra lại trong bản xem trước TikTok với phần mô tả và giỏ hàng thực tế. Chỉ dùng một dòng phụ đề trong vùng này. Không đặt dòng chú thích thứ hai phía trên. Giữ nguyên nội dung nguồn trong lời thoại và phụ đề nếu người đọc có nói.
 - story.js xuất build({q,img,photos,plan,words,at,active,width}) trả về hàm nhận {t,s,age,u,cover,clean}. s là cảnh hiện hành, age tính bằng giây, u từ 0 đến 1. at('press') trả thời điểm tuyệt đối. Dùng thời gian này cho cả máy quay và vật thay đổi. Đặt lớp nền, lớp phía sau, đối tượng, phần che ở phía trước, rồi hiệu ứng. Khi clean, ẩn thẻ và ưu tiên hình chuyển động thực. Vẽ bìa ở mốc cover và kiểm tra co nhỏ.
 - img là PNG đã tách nền. Muốn thêm ảnh, đặt tên ASCII trong thư mục dự án và khai báo photo trên cảnh, dùng photos[s.photo]. Ưu tiên ảnh thật khi mô tả nhãn và hình dáng. Với minh họa phóng đại, tránh thước đo, hệ số phóng đại, lớp cấu tạo hay kết quả định lượng suy diễn.
 - lab.js cung cấp group(q,x,y,scale,draw,rotation), lens(q,x,y,r,draw,color) với gốc cục bộ ở tâm kính, section(q,edge,depth,draw) cắt lớp theo dãy [x,y], leader(q,point,labelPoint,text,age,color,size), photo(q,img,x,y,height,angle) lấy cạnh đáy làm mốc và các hàm vẽ cơ bản. Tính điểm từ biến đổi của vật. Giữ mục tiêu trong vòng khi máy di chuyển. Khi lớp trên bị lấy đi, thay đổi đúng vùng dụng cụ đã chạm và tránh nhảy hình giữa các góc.

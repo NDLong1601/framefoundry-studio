@@ -45,6 +45,13 @@ def soundscape(plan,words,seconds):
     for ix,kind,*opts in plan.get('cues',[]):
         t0=words[ix]['s']+(opts[0] if opts else 0)
         gain=opts[1] if len(opts)>1 else 1.
+        # Older V6 plans named the pouring effect 'pour' or used 'water'
+        # inside the shot. Other water cues (e.g. rinsing) are independent.
+        if kind=='pour' or (kind=='water' and any(
+            shot.get('event') in ('pour','hot') and shot['start']<=t0<shot['end']
+            for shot in plan.get('shots',[])
+        )):
+            continue
         if kind in ('lens','scan','ping'):
             if kind=='lens':
                 add(fx,t0,.44,lambda t:np.sin(np.pi*t/.44)**2*(.47*np.sin(2*np.pi*(150*t+582*t*t))+.53*noise(t,380,3000)),.20*gain)
@@ -151,6 +158,19 @@ def finish(out,voice,plan,words,frames):
     final=out/'science.mp4'
     run(['-i',out/'picture.mp4',*args,'-map','0:v:0','-map','1:a:0','-c:v','copy','-af',second,'-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',final])
     print('Final',final,flush=True)
+def empty_bottom(gray):
+    """Flag runs of four low-contrast samples in the bottom fifth, below captions."""
+    spans=[]
+    start=None
+    for i,band in enumerate(gray):
+        flat=band.std()<10 and band.mean()<55
+        if flat and start is None:start=i
+        if not flat and start is not None:
+            if i-start>=4:spans.append([start/4,i/4])
+            start=None
+    if start is not None and len(gray)-start>=4:spans.append([start/4,len(gray)/4])
+    return spans
+
 def qa(out,frames):
     f=out/'science.mp4'
     meta=json.loads(sp.check_output(['ffprobe','-v','error','-show_streams','-of','json',f]))
@@ -162,6 +182,9 @@ def qa(out,frames):
         result['delivery']=(v['width'],v['height'])==(1080,1920)
         if json.loads((out/'render.json').read_text())['width']!=v['width']:raise ValueError('Resolution mismatch')
         if not result['delivery']:print('PREVIEW ONLY: re-render 1080x1920 for delivery')
+    if (out/'direction.json').exists():
+        samples=run(['-v','error','-i',f,'-vf','fps=4,scale=90:160,crop=90:32:0:128,format=gray','-f','rawvideo','-']).stdout
+        result['darkFlatBottomSeconds']=empty_bottom(np.frombuffer(samples,np.uint8).reshape(-1,32,90))
     print(result,flush=True)
     (out/'qa.json').write_text(json.dumps(result,indent=2))
     run(['-v','error','-i',f,'-vf',f"fps={20*30/frames},scale=225:400,tile=5x4",'-frames:v','1','-q:v','2',out/'review-final.jpg'])

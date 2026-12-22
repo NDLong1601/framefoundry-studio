@@ -25,11 +25,27 @@ class TestDirection(unittest.TestCase):
         for basis in ['review','source','quote']:
             with self.assertRaises(ValueError):compile_plan(shot(basis),w,1.5,True)
         s=compile_plan(shot('model'),w,1.5,True)[0]
-        self.assertEqual((s['start'],s['end'],s['disclosure']),(0,1.5,'MINH HỌA'))
+        self.assertEqual((s['start'],s['end'],s['basis']),(0,1.5,'model'))
+    def test_paper_caption_position_without_badges(self):
+        w=words('Đọc kỹ trước khi sử dụng')
+        for version in (4,5,6):
+            p=draft(w)
+            self.assertEqual(p['captionY'],1459)
+            p.update(version=version,captionY=1512,disclosureY=1408)
+            for basis in ('seller','quote','review','hypothesis','source','model'):
+                p['scenes'][0].update(basis=basis,source='Voice',disclosure='old badge')
+                shot=compile_plan(p,w,2)[0]
+                self.assertNotIn('disclosure',shot)
+                self.assertNotIn('disclosureY',p)
+                self.assertEqual((shot['basis'],shot['source']),(basis,'Voice'))
+                self.assertEqual(p['captionY'],1459)
+            p['captionY']=1310
+            compile_plan(p,w,2)
+            self.assertEqual(p['captionY'],1310)
     def test_v2_direction(self):
         w=words('Không nên xịt lên vải')
         p=draft(w)
-        self.assertEqual(p['version'],5)
+        self.assertEqual(p['version'],6)
         shot=compile_plan(p,w,2)[0]
         self.assertEqual((shot['view'],shot['stage'],shot['mood']),('caution','actor','stop'))
         self.assertEqual(suggest('Da không đều màu'),'context')

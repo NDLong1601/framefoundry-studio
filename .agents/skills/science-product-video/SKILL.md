@@ -1,23 +1,23 @@
 ---
 name: science-product-video
-description: Dựng và kiểm tra video dọc Science V5 trong FrameFoundry Studio từ một ảnh và một hoặc nhiều voice tiếng Việt. Dùng cho sản xuất hàng loạt theo thư mục, mỗi voice một phim, xoay 10 nhân vật, kiểm tra trùng lặp và render song song. Dùng khi muốn hoạt hình nhân vật 2.5D có diễn xuất trong bối cảnh đời thường, chuyển vào phóng đại vật liệu, mô tả tiếp xúc, hình cắt lớp khoa học hoặc so sánh các lựa chọn. Phân biệt quan sát, mô phỏng và thông tin người bán. Giữ Papercraft và Realtoon làm các phong cách riêng.
+description: Dựng và kiểm tra video dọc Science V6 trong FrameFoundry Studio từ một ảnh và một hoặc nhiều voice tiếng Việt. Dùng cho sản xuất hàng loạt theo thư mục, mỗi voice một phim, xoay 10 nhân vật, kiểm tra trùng lặp và render song song. Dùng khi cần biên đạo theo lời, nhân vật toàn thân 2.5D, góc máy và bối cảnh thay đổi theo hành động, chuyển vào phóng đại vật liệu, mô tả tiếp xúc, hình cắt lớp khoa học hoặc so sánh các lựa chọn. Phân biệt quan sát, mô phỏng và thông tin người bán. Giữ Papercraft và Realtoon làm các phong cách riêng.
 ---
 
-# Science Product Video V5
+# Science Product Video V6
 
 Để người xem thấy vấn đề trước khi nghe lời giải. Bắt đầu từ một sinh hoạt cụ thể. Cho nhân vật nhìn, phản ứng rồi thao tác với vật. Khi cần soi chi tiết, dẫn mắt từ cử chỉ đến đúng điểm tiếp xúc. Kết bằng hệ quả nhìn thấy được ở bối cảnh đầu. Chọn nhân vật, đạo cụ, màu và không gian riêng cho từng câu chuyện.
 
 
 ## Chọn quy trình
 
-Với thư mục nguồn kể cả chỉ có một voice, đọc [quy trình theo lô V5](references/batch.md). Chạy scripts/batch.py với --prepare-only, biên tập riêng từng dự án rồi chạy lại bỏ --prepare-only để xuất. Dùng lại cùng thư mục để tiếp tục khi gián đoạn. Rà các cảnh báo trùng lời và bố cục, kiểm tra hình trước khi giao. Ưu tiên tự xử lý cả lô. Chỉ hỏi khi không xác định được nguồn hay cần quyết định của người dùng.
+Với thư mục nguồn kể cả chỉ có một voice, đọc [quy trình theo lô V6](references/batch.md). Chạy scripts/batch.py với --prepare-only, biên tập riêng từng dự án rồi chạy lại bỏ --prepare-only để xuất. Dùng lại cùng thư mục để tiếp tục khi gián đoạn. Rà các cảnh báo trùng lời và bố cục, kiểm tra hình trước khi giao. Ưu tiên tự xử lý cả lô. Chỉ hỏi khi không xác định được nguồn hay cần quyết định của người dùng.
 
-Với dự án đang có hoặc một cảnh tùy biến, dùng quy trình chi tiết bên dưới. V5 mặc định tự chọn số luồng vẽ. Dùng --workers 1 để dựng tuần tự. Với plan V5, character.id chọn hồ sơ trong assets/cast.json. Đặt id theo phân vai của lô, không đổi giữa các cảnh. Chế độ new lẻ dùng Mai mặc định và không tham gia lịch sử lô.
+Với dự án đang có hoặc một cảnh tùy biến, dùng quy trình chi tiết bên dưới. V6 mặc định tự chọn số luồng vẽ. Dùng --workers 1 để dựng tuần tự. Với plan V5 và V6, character.id chọn hồ sơ trong assets/cast.json. Đặt id theo phân vai của lô, không đổi giữa các cảnh. Chế độ new lẻ dùng Mai mặc định và không tham gia lịch sử lô.
 
 ## Từ lời đọc đến hình ảnh
 
 1. Tìm đúng cặp voice và ảnh sản phẩm, nghe và kiểm tra tên hàng, số, biến thể, cảnh báo. Bảo toàn tệp gốc. Dùng `timeline.json` gồm duration và words với w, s, e theo giây. Khi thiếu, dùng `pipeline/transcribe.py` trong thư mục chuẩn bị ở workspace. Chuẩn bị ảnh PNG RGBA tách nền, giữ nhãn. Đọc [quy tắc biên tập](references/direction.md) trước khi tạo hình.
-2. Chọn câu hỏi có thể trả lời bằng hình. Xác định vật, điểm cần nhìn, góc nhìn, điều thay đổi và bằng chứng của mỗi cảnh. Đi từ vật thật hoặc toàn cảnh tới vùng cần giải thích rồi quay về cùng chỗ. Chỉ dùng mặt cắt khi giúp thấy phần bị che. Với hình phóng đại tự vẽ, gắn nhãn minh họa. Tránh dựng cơ chế hóa học, hiệu quả sức khỏe, cấu tạo bên trong hoặc số đo từ một ảnh bao bì.
+2. Chọn câu hỏi có thể trả lời bằng hình. Xác định vật, điểm cần nhìn, góc nhìn, điều thay đổi và bằng chứng của mỗi cảnh. Đi từ vật thật hoặc toàn cảnh tới vùng cần giải thích rồi quay về cùng chỗ. Chỉ dùng mặt cắt khi giúp thấy phần bị che. Với hình phóng đại tự vẽ, ghi basis=model trong kịch bản và phân biệt với ảnh thật trong báo cáo. Không chèn bất kỳ thẻ nguồn, giả định, bản nháp hay giải thích nhỏ nào phía trên phụ đề hoặc trên bìa. Lưu thông tin này trong basis và source của kịch bản. Tránh dựng cơ chế hóa học, hiệu quả sức khỏe, cấu tạo bên trong hoặc số đo từ một ảnh bao bì.
 3. Dùng Python của workspace có Playwright, Pillow, NumPy, SciPy, OpenCV (cv2), Chrome hoặc Chromium, FFmpeg và ffprobe. Chạy từ gốc framefoundry-studio hoặc truyền `--root` tới đó. Dùng chung font và nhạc của papercraft/kit cùng papercraft/scripts/music.py. Các lệnh dưới đây dùng PowerShell.
 
 ```powershell
@@ -32,15 +32,17 @@ $src='C:\DuLieu\SanPham'
 & $py -B $run stills $job --out nhap
 ```
 
-## Biên đạo V5
+## Biên đạo V6
+
+Đọc [quy tắc chọn cảnh](references/choreography.md) khi dùng bản tự dựng. Soát event, camera, pose, place, thời gian và nguồn dữ liệu của từng cảnh. Mở direction.json và sửa các cảnh bị cảnh báo. Cho thấy chân khi nhân vật di chuyển, giữ nguyên tay cầm vật khi cắt cảnh và vẽ tiếp không gian tới đáy khung hình.
 
 - Đọc [hướng dẫn diễn xuất và máy quay](references/acting.md) khi dựng cảnh. Chọn kiểu tóc và bảng màu trong character. Khóa nhận diện, tay thuận, hướng sáng và đặc điểm vật xuyên suốt. Dùng [nhân vật](assets/character.js), [căn phòng](assets/room2d.js) và [hiệu ứng](assets/cinema.js) làm điểm xuất phát. Tạo không gian khác nếu câu chuyện đòi hỏi.
-- Bản mới mặc định version 5. Mở trực tiếp dự án V1, V2, V3 hoặc V4 bằng plan cũ khi cần dựng thử vào thư mục mới. Dùng đúng gói skill đã lưu cùng phim để kiểm tra bản khóa trước đây.
-- Đọc lại danh sách do direct xuất. view là ý nghĩa của lời, stage là cách dàn hình, mood là cảm xúc. Tự động phân loại chỉ giúp dựng nháp. Sửa các câu nói giá, thành phần, chỉ dẫn và phủ định trước khi biên đạo. Nhóm các câu cùng hành động để tránh đổi cảnh theo từng dòng phụ đề. Khi thiếu vật chứng, chọn mô hình có chú thích hoặc chỉ quay thao tác quan sát được.
+- Bản mới mặc định version 6. Mở trực tiếp dự án V1 đến V5 bằng plan cũ khi cần dựng thử vào thư mục mới. Dùng đúng gói skill đã lưu cùng phim để kiểm tra bản khóa trước đây.
+- Đọc lại danh sách do direct xuất. view là ý nghĩa của lời, stage là cách dàn hình, mood là cảm xúc. Tự động phân loại tạo bản dựng đầu tiên, cần kiểm tra trước khi giao. Sửa các câu nói giá, thành phần, chỉ dẫn và phủ định trước khi biên đạo. Nhóm các câu cùng hành động để tránh đổi cảnh theo từng dòng phụ đề. Khi thiếu vật chứng, chọn mô hình có chú thích hoặc chỉ quay thao tác quan sát được.
 
 
-- `new` sao chép đầu vào vào thư mục trống, ghi sources.json, tạo plan.json và story.js. `direct` gợi ý loại cảnh theo từ khóa và ghi shots.json. Đọc lại các lần thay chủ thể, vật liệu, phủ định. Biên tập plan.json, không sửa tệp sinh ra. Đọc intent và kiểm tra ngữ cảnh. Phân biệt giả định, lời nhắc sau kết quả, phủ định và hướng dẫn. Dùng mốc từ hoặc cụm duy nhất trong anchors cho lời thoại, âm thanh và cảnh. Kiểm tra đầu, giữa, cuối ở mỗi đoạn có điểm tiếp xúc.
-- Thay [mẫu bố cục](assets/starter.js) bằng cảnh riêng. Tách đối tượng và máy quay thành mô-đun JS cạnh story.js. Dùng [thư viện vẽ](assets/lab.js) cho ống kính, cắt lớp, đường dẫn và chuyển động, [stage.js](assets/stage.js) xử lý chữ, nhãn nguồn và xuất khung. Mọi trạng thái dựa trên giây t, không tích lũy từ khung trước. Duy trì hướng, màu, mép và vị trí vết khi đổi cỡ cảnh. Không dùng giao diện dày chữ thay cho hành động.
+- `new` sao chép đầu vào vào thư mục trống, ghi sources.json, tạo plan.json và story.js. `direct` biên dịch kế hoạch và ghi shots.json cùng direction.json. Đọc lại các lần thay chủ thể, vật liệu, phủ định. Biên tập plan.json, không sửa tệp sinh ra. Đọc intent và kiểm tra ngữ cảnh. Phân biệt giả định, lời nhắc sau kết quả, phủ định và hướng dẫn. Dùng mốc từ hoặc cụm duy nhất trong anchors cho lời thoại, âm thanh và cảnh. Kiểm tra đầu, giữa, cuối ở mỗi đoạn có điểm tiếp xúc.
+- Dùng [mẫu V6](templates/episode.js) làm nền. Với thao tác ngoài thư viện, viết riêng cảnh theo event trong story.js của dự án. Tách đối tượng và máy quay thành mô-đun JS cạnh story.js. Dùng [thư viện vẽ](assets/lab.js) cho ống kính, cắt lớp, đường dẫn và chuyển động, [stage.js](assets/stage.js) xử lý phụ đề và xuất khung. Mọi trạng thái dựa trên giây t, không tích lũy từ khung trước. Duy trì hướng, màu, mép và vị trí vết khi đổi cỡ cảnh. Không dùng giao diện dày chữ thay cho hành động.
 - Nếu người dùng yêu cầu đối chiếu, khóa voice, thời lượng, ảnh chính, tốc độ và nhạc nền giữa các bản khi phù hợp. Chọn âm thanh của một bản cho phim ghép. Nêu rõ khác biệt về biên đạo, âm thanh và giới hạn của hình minh họa.
 
 ## Thử cảnh chính trước khi xuất cả phim

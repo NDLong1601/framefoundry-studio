@@ -1,4 +1,4 @@
-"""One Science V5 project per voice. Run inside a FrameFoundry workspace."""
+"""One Science V6 project per voice. Run inside a FrameFoundry workspace."""
 
 import argparse
 import hashlib
@@ -234,6 +234,8 @@ def finish(entry, workers, prep, force, row):
     call("direct", "--out", "storyboard")
     call("stills", "--out", "storyboard", "--width", "360")
     row.update(storyboard=str((shots / "review.jpg").relative_to(ws.ROOT)), scenes=len(plan["scenes"]))
+    if (shots / "direction.json").exists() and plan.get("version")==6:
+        row["direction"] = ws.read(shots / "direction.json")
     if prep:
         row["status"] = "prepared"
         return
@@ -250,9 +252,11 @@ def finish(entry, workers, prep, force, row):
     ws.write(out / "technical.json", tech)
     shutil.copyfile(shots / "review.jpg", out / "review.jpg")
     result = ws.publish("science", name, out)
+    ws.copy(out / "direction.json", result / "review/direction.json")
     for filename in ["character.json", "assignment.json", "plan.json"]:
         ws.copy(p / filename, result / "source" / filename)
     summary = {
+        "darkFlatBottomSeconds": ws.read(out / "qa.json").get("darkFlatBottomSeconds", []),
         "renderSeconds": round(elapsed, 2),
         "workers": ws.read(out / "render.json")["workers"],
         "seconds": tech["seconds"],
@@ -351,6 +355,7 @@ def batch(folder, base, workers=0, prep=False, force=False):
                 style=profile["style"],
                 cycle=entry["cycle"],
                 similar=entry["similar"],
+                similarShots=entry.get("similarShots", []),
                 duplicateAudio=copies[audio] > 1,
                 status="scheduled",
             )

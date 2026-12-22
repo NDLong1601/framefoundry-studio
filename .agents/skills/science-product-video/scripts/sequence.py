@@ -64,6 +64,9 @@ def direct_stage(scene):
     if scene.get('light','day') not in ('day','night'):
         raise ValueError(f"Invalid lighting at {scene['at']}")
 
+# Shared framing with the default Papercraft pill on a 1080 x 1920 stage.
+CAPTION_Y = round(1920 * .76)
+
 def draft(words):
     # Find a low-cost sequence of boundaries, preserving negation and directional phrases.
     n=len(words);best=[(float('inf'),None)]*n+[(0,None)]
@@ -103,23 +106,29 @@ def draft(words):
         elif re.search(r'(?i)là xong|hoàn tất',context) and re.search(r'(?i)chỉ cần|bàn chải|lưu ý',s):role='reminder'
         elif suggest(s)=='caution':role='warning'
         shots.append(dict(at=i,view=suggest(s),intent=role,focus='',change='',basis='review'))
-    return dict(version=5,character=dict(id='mai'),grain=True,disclosureY=1408,captionY=1512,anchors={},captions=cap,scenes=shots,tail=.42,cover=round(words[-1]['e']*.42,3),
+    return dict(version=6,character=dict(id='mai'),grain=True,captionY=CAPTION_Y,anchors={},captions=cap,scenes=shots,tail=.42,cover=round(words[-1]['e']*.42,3),
                 music=dict(track='energetic',db=-11),cues=[],fxGain=.38)
 
 views={'problem','locate','action','macro','section','compare','context','caution','pack','offer','result'}
-disclosures={'model':'MINH HỌA','hypothesis':'TÌNH HUỐNG GIẢ ĐỊNH','seller':'THEO NHÀ BÁN','quote':'THEO LỜI GIỚI THIỆU','review':'BẢN NHÁP','source':''}
+evidence_bases={'model','hypothesis','seller','quote','review','source'}
 def compile_plan(plan,words,seconds,final=False):
+    # Lift old 1506/1512 layouts in memory. Preserve higher editorial placements.
+    plan['captionY']=min(CAPTION_Y,plan.get('captionY') or CAPTION_Y)
+    # Legacy plans may include badges. Keep evidence in shot metadata only.
+    plan.pop('disclosureY',None)
     v2=plan.get("version",1)>=2
     if v2:
         cast=plan.setdefault('character',dict(coat='amber',style='tuft'))
         if not isinstance(cast,dict) or cast.get('coat','amber') not in ('amber','marine','berry') or cast.get('style','tuft') not in ('tuft','clip'):
             raise ValueError("Unknown character palette or hairstyle")
-        if plan.get('version')==5:
+        if plan.get('version')>=5:
             profiles=library()
             cid=cast.get('id')
             if cid is not None and cid not in profiles:raise ValueError('Unknown cast id')
             if cid is not None:cast['profile']=profiles[cid]
             else:cast.pop('profile',None)
+    if plan.get("version")==6 and "lid" in plan and not 0<plan["lid"]<1:
+        raise ValueError("Measure the lid fraction from the top of the cutout")
     marks=plan['marks']=locate(words,plan.get('anchors',{}))
     def ix(i):
         if isinstance(i,str):i=marks[i]
@@ -137,8 +146,24 @@ def compile_plan(plan,words,seconds,final=False):
     scenes=plan['scenes'];indices=[ix(x['at']) for x in scenes];check(indices)
     for k,(scene,i,j) in enumerate(zip(scenes,indices,indices[1:]+[len(words)])):
         basis=scene['basis'];view=scene['view'];note=scene.get('source','').strip()
-        if view not in views or basis not in disclosures:raise ValueError(f'Invalid scene {k}')
+        if view not in views or basis not in evidence_bases:raise ValueError(f'Invalid scene {k}')
         if v2:direct_stage(scene)
+        if plan.get("version")==6 and "camera" in scene:
+            from choreography import CAMERAS, MOVES, PLACES
+            if not plan["character"].get("profile"):
+                raise ValueError("V6 camera presets require a character id")
+            if scene["camera"] in ("cutaway","overhead") and plan.get("drink") not in ("coffee","water"):
+                raise ValueError("Use a custom shot for this product instead of the drink preset")
+            if scene["camera"]=="split" and not (scene.get("times") or scene.get("photo")):
+                raise ValueError("Provide a second reference or reviewed comparison labels")
+            if scene.get("times") and (len(scene["times"])!=2 or basis not in ("seller","quote","source")):
+                raise ValueError("Name a source for both time claims")
+            if scene.get("side") not in ("left","right") or scene.get("transition") not in ("flash","cut"):
+                raise ValueError("Invalid side or transition")
+            if "cadence" in scene and not (isinstance(scene["cadence"],(int,float)) and 0<scene["cadence"]<=3):
+                raise ValueError("Invalid walking cycle rate")
+            if scene["camera"] not in CAMERAS or scene.get("place") not in PLACES or scene.get("move") not in MOVES:
+                raise ValueError(f"Invalid V6 direction at {scene['at']}")
         if final:
             if basis=='review' or any(not scene.get(v,'').strip() for v in ('focus','change')):
                 raise ValueError(f'Direct scene {k} and choose its evidence basis')
@@ -150,7 +175,8 @@ def compile_plan(plan,words,seconds,final=False):
         start=words[i]['s'] if i else 0
         end=words[j]['s'] if j<len(words) else seconds
         if end<=start:raise ValueError('Invalid scene time')
-        scene.update(word=i,start=start,end=end,speech=raw,suggested=suggest(raw),disclosure=disclosures[basis])
+        scene.pop('disclosure',None)
+        scene.update(word=i,start=start,end=end,speech=raw,suggested=suggest(raw))
     plan['shots']=scenes
     plan.setdefault('review',[round(s['start']+.54*(s['end']-s['start']),3) for s in scenes])
     if any(not 0<=x<seconds for x in [*plan['review'],plan['cover']]):raise ValueError('Review time outside movie')

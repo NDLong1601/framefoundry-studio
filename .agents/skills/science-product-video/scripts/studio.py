@@ -2,7 +2,8 @@
 import argparse,base64,hashlib,json,math,shutil,subprocess as sp,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-from sequence import draft,compile_plan
+from sequence import library,compile_plan
+from choreography import script,review
 from contextlib import contextmanager
 from frames import ordered_frames, worker_count
 from PIL import Image,ImageDraw
@@ -33,9 +34,9 @@ def new(a):
     files={'voice'+a.voice.suffix.lower():a.voice,'product.png':a.product,'timeline.json':a.timeline}
     for key,f in files.items():shutil.copyfile(f,a.project/key)
     put(a.project/'sources.json',{k:digest(f) for k,f in files.items()})
-    shutil.copyfile(HERE/'assets/starter.js',a.project/'story.js')
-    put(a.project/'plan.json',draft(words))
-    print('Blocking draft created. Customize story.js and edit plan.json before final render.')
+    shutil.copyfile(HERE/'templates/episode.js',a.project/'story.js')
+    put(a.project/'plan.json',script(words,length,library()["mai"],0))
+    print('V6 voice plan created. Check captions, direction and evidence before final render.')
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('op',choices=['new','direct','stills','inspect','render','qa'])
@@ -59,7 +60,7 @@ def main():
     voice=d/next(k for k in manifest if k.startswith('voice.'))
     timeline=read(d/'timeline.json');words=timeline['words'];plan=read(d/'plan.json')
     fps=30;frames=math.ceil((audio_seconds(voice)+plan.get('tail',.40))*fps)
-    if plan.get('version') not in (1,2,3,4,5):raise ValueError('Expected Science plan v1–v5')
+    if plan.get('version') not in (1,2,3,4,5,6):raise ValueError('Expected Science plan v1–v6')
     lo,hi=0,frames
     if a.window:
         left,right=map(float,a.window.split(','))
@@ -72,7 +73,7 @@ def main():
         paths.extend(d/v['photo'] for v in plan['scenes'] if v.get('photo'))
         hashes={'project/'+p.name:digest(p) for p in paths if p.parent==d}
         hashes.update({p.relative_to(HERE).as_posix():digest(p) for pat in ('assets/*.js','scripts/*.py') for p in HERE.glob(pat)})
-        if plan['version']==5:hashes['assets/cast.json']=digest(HERE/'assets/cast.json')
+        if plan['version']>=5:hashes['assets/cast.json']=digest(HERE/'assets/cast.json')
         track=plan.get('music',{}).get('track')
         common=[kit/'fonts/BVPSub.ttf',kit/'fonts/Baloo2-ExtraBold.ttf']
         if track in ('energetic','melodic'):common.extend([kit/'music'/(track+'.mp3'),kit.parent/'scripts/music.py'])
@@ -93,13 +94,17 @@ def main():
             raise ValueError('Replace the layout draft with original shots.')
         before=state()
     if not locked:put(out/'shots.json',shots)
+    if not locked and plan['version']==6:
+        report=review(shots)
+        put(out/'direction.json',report)
+        if report["warnings"]:print("Review V6:",", ".join(report["warnings"]))
     if a.op=='direct':
-        for shot in shots:print(shot['start'],shot['view'],shot.get('stage',''),shot.get('mood',''),shot['basis'],shot['speech'])
+        for shot in shots:print(shot['start'],shot['view'],shot.get('camera',shot.get('stage','')),shot.get('mood',''),shot['basis'],shot['speech'])
         return
     plan['_kit']=str(kit.resolve())
     for i,kind,*opt in plan.get('cues',[]):
         if len(opt)>2 or (opt and words[i]['s']+opt[0]<0):raise ValueError('Invalid cue time')
-        if not 0<=i<len(words) or kind not in ('tap','pop','swoop','chime','tick','spray','stroke','rub','water','wipe','swish','thump','snap','spark','click','coin','fizz','drip','alarm','pressure','splash','step','reverse','cloth','lens','scan','ping'):raise ValueError('Invalid sound cue')
+        if not 0<=i<len(words) or kind not in ('tap','pop','swoop','chime','tick','spray','stroke','rub','water','pour','wipe','swish','thump','snap','spark','click','coin','fizz','drip','alarm','pressure','splash','step','reverse','cloth','lens','scan','ping'):raise ValueError('Invalid sound cue')
     if not 30<=plan.get('music',{}).get('bpm',104)<=300 or plan.get('tail',.4)<0:raise ValueError('Invalid tempo or tail')
     if a.op=='qa':from sound import qa
     if a.op=='qa':

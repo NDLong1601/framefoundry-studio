@@ -1,6 +1,46 @@
 import {paperGrain} from './cinema.js'
 import {build} from '/story.js'
-import {capsule,txt,shadow,fade,ink,white,orange,wrap} from './lab.js'
+import {box,txt,fade,ink,white} from './lab.js'
+
+// Measure once after Viet has loaded. The 684 px cap includes both 27 px insets.
+const centerX=540, pad=27, inner=684-2*pad, size=56
+export function subtitleCues(q,captions,words){
+ const result=[]
+ q.save()
+ q.font=size+'px Viet'
+ for(const [index,[first,value]] of captions.entries()){
+  const stop=captions[index+1]?.[0]??words.length
+  const from=first?words[first].s:0, until=words[stop]?.s??words.at(-1).e+.17
+  const parts=value.trim().split(/\s+/)
+  // Balance adjacent phrases. Avoid a one-word tail where possible.
+  const best=Array(parts.length+1)
+  best[parts.length]={cost:0}
+  for(let i=parts.length-1;i>=0;i--){
+   for(let j=i+1;j<=parts.length;j++){
+    const text=parts.slice(i,j).join(' '),width=q.measureText(text).width
+    if(j>i+1&&width*48/size>inner)break
+    const cost=best[j].cost+1+(1-width/inner)**2+(j===i+1?2:0)
+    if(!best[i]||cost<best[i].cost)best[i]={cost,text,width,next:j}
+   }
+  }
+  const timed=stop-first===parts.length && parts.every((_,i)=>
+    !i || (words[first+i].s>words[first+i-1].s && words[first+i].s<until))
+  for(let i=0;i<parts.length;i=best[i].next){
+   const {text,width}=best[i]
+   // Edited captions need not have a one-to-one match with ASR tokens.
+   const t=i&&timed ? words[first+i].s : from+(until-from)*i/parts.length
+   result.push({t,text,width:Math.min(inner,width)})
+  }
+ }
+ q.restore()
+ return result
+}
+
+export function subtitle(q,c,y){
+ const w=c.width+pad*2
+ box(q,centerX-w/2,y-43,w,86,28,'#04142bf4')
+ txt(q,c.text,centerX,y+1,size,white,inner)
+}
 export async function init({width,plan,words}){
  const el=document.createElement('canvas')
  el.width=width;el.height=width*16/9
@@ -15,7 +55,7 @@ export async function init({width,plan,words}){
  const active=t=>plan.shots.findLast(s=>s.start<=t)
  const paint=await build({q,img,photos,plan,words,at,active,width})
  const grain=plan.version>=2&&plan.grain!==false?paperGrain(q,width):null
- const caps=plan.captions.map(([i,v])=>[i?at(i):0,v])
+ const caps=subtitleCues(q,plan.captions,words)
  function frame(t,quality,cover=false,clean=false){
   q.save();q.scale(width/1080,width/1080);q.lineJoin=q.lineCap='round';q.fillStyle=ink;q.fillRect(0,0,1080,1920)
   const s=active(t),age=t-s.start
@@ -26,15 +66,11 @@ export async function init({width,plan,words}){
   q.restore()
   if(grain)grain()
   if(!clean){
-   if(s.disclosure) capsule(q,s.disclosure,540,plan.disclosureY??1348,31,'#061631e6','#e5f9ff',28)
    if(!cover&&t<words.at(-1).e+.17){
-    const c=caps.findLast(a=>a[0]<=t)
+    const c=caps.findLast(a=>a.t<=t)
     if(c){
-     const lines=wrap(q,c[1],56,884)
-     if(lines.length>2)throw Error('Shorten subtitle '+c[1])
-     fade(q,1340,1920,'#020a24cc')
-     const y=plan.captionY??1506
-     for(let j=0;j<lines.length;j++)capsule(q,lines[j],540,y+86*j,56,'#04142bf4',white,42)
+     if(plan.version<6)fade(q,1340,1920,'#020a24cc')
+     subtitle(q,c,plan.captionY)
     }
    }
   }

@@ -110,6 +110,24 @@ export function hand(q,x,y,k,side=1,mode='hold',angle=0,tone=null){
  const skin=tone||'#ffb26e'
  group(q,x,y,k,()=>{
   q.scale(side,1)
+  if(mode==='grip'){
+   // s=+1 grips the screen-right edge. Fingers curl back into the object.
+   const shade=tone?'#102141':'#b6543f'
+   oval(q,14,3,45,56,skin,shade,4)
+   for(let i=0;i<4;i++){
+    const reach=[55,61,56,43][i]
+    box(q,-reach,-53+i*24,reach+81,29,15,tone||'#ffc082',shade,3)
+   }
+   stroke(q,[[31,0],[23,-35],[-6,-45]],shade,34)
+   stroke(q,[[31,0],[23,-35],[-6,-45]],skin,28)
+   return
+  }
+  if(mode==='relax'){
+   oval(q,0,4,47,59,skin,tone||'#c96548',4)
+   for(let i=0;i<3;i++)box(q,-37+22*i,18,25,42-i*4,13,tone||'#ffbb7b',tone||'#c96548',3)
+   stroke(q,[[-34,1],[-29,29]],tone||'#ffcd95',22)
+   return
+  }
   if(mode==='support'){
    path(q,'M-45 20Q-59 -27 -106 -42Q-114 -67 -83 -64L13 -47Q55 -42 52 9L47 29Q0 51 -45 20Z',skin)
    for(let i=0;i<4;i++){
@@ -162,9 +180,9 @@ export function actor(q,t,o={}){
    ;[o.startle,o.joy,o.frown]=moods[s.mood]
   }
  }
- const {x=540,y=600,k=1,lean=0,coat='amber',style='tuft',left,right}=o,profile=q.sceneDirection?.cast?.profile, p=profile?palette(profile):(cast[coat]||cast.amber),body=profile?.body??1
+ const {x=540,y=600,k=1,lean=0,coat='amber',style='tuft',left,right}=o,profile=q.sceneDirection?.cast?.profile, p=profile?palette(profile):(cast[coat]||cast.amber),body=(profile?.body??1)*(o.threeQuarter?.81:1)
  const glove=profile?.hair==='robot'?p.coat:profile?.hair==='panda'?p.shirt:null
- const wrists=[],turn=o.turn||0,nod=o.nod||0
+ const near=[],wrists=[],turn=o.turn||0,nod=o.nod||0
  group(q,x,y,k,()=>{
   group(q,0,0,body,()=>torso(q,p),lean,1)
   for(const [s,opt] of [[-1,left],[1,right]]){
@@ -172,18 +190,24 @@ export function actor(q,t,o={}){
    const W=opt?[(opt.x-x)/k,(opt.y-y)/k]:[s*235,626]
    const E=opt?.elbow?[(opt.elbow[0]-x)/k,(opt.elbow[1]-y)/k]:elbow(A,W,s)
    const d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,ux=(W[0]-E[0])/d,uy=(W[1]-E[1])/d
-   const tip=[W[0]-ux*68,W[1]-uy*68]
+   const cuff=Math.min(68,d*.68)
+   const tip=[W[0]-ux*cuff,W[1]-uy*cuff]
    stroke(q,[A,E],p.shade,151);stroke(q,[A,[E[0]+7,E[1]-12]],p.coat,129)
    stroke(q,[[E[0]+s*53,E[1]-23],[A[0]+s*55,A[1]-15]],s===1?sun:p.light,14)
-   stroke(q,[E,W],'#e56247',79);stroke(q,[E,[W[0]+2,W[1]-5]],glove||skin,65)
-   stroke(q,[E,tip],p.shade,126)
-   stroke(q,[[E[0]+4,E[1]-15],[tip[0]+4,tip[1]-12]],p.coat,103)
-   group(q,tip[0],tip[1],1,()=>{
-    box(q,-24,-68,62,136,21,p.shirt);box(q,9,-66,14,131,6,p.trim)
-   },Math.atan2(uy,ux))
+   const lower=()=>{
+    stroke(q,[E,W],'#e56247',79);stroke(q,[E,[W[0]+2,W[1]-5]],glove||skin,65)
+    stroke(q,[E,tip],p.shade,126)
+    stroke(q,[[E[0]+4,E[1]-15],[tip[0]+4,tip[1]-12]],p.coat,103)
+    group(q,tip[0],tip[1],1,()=>{
+     box(q,-24,-68,62,136,21,p.shirt);box(q,9,-66,14,131,6,p.trim)
+    },Math.atan2(uy,ux))
+   }
+   if(opt?.near)near.push(lower)
+   else lower()
    if(opt)wrists.push([q,opt.x,opt.y,k*(opt.scale||1),s,opt.mode,opt.angle,glove])
   }
-  group(q,turn*15,nod*21,1,()=>profile?portrait(q,p,t,o):face(q,p,t,o))
+  group(q,turn*15,nod*21,o.threeQuarter?.94:1,()=>profile?portrait(q,p,t,o):face(q,p,t,o),0,1)
+  for(const draw of near)draw()
  })
  const front=()=>wrists.forEach(a=>hand(...a))
  if(!o.defer)front()

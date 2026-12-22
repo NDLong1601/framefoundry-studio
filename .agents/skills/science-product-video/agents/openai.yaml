@@ -1,4 +1,4 @@
 interface:
-  display_name: "Science Product Video V5"
-  short_description: "Dựng nhiều voice, xoay 10 nhân vật và kiểm tra từng phim"
-  default_prompt: "Dùng $science-product-video V5 dựng mỗi voice trong thư mục thành một video với ảnh sản phẩm chung, xoay 10 nhân vật, kiểm tra và báo cáo kết quả."
+  display_name: "Science Product Video V6"
+  short_description: "Biên đạo theo voice, xoay vai và dựng hoạt hình toàn thân"
+  default_prompt: "Dùng $science-product-video V6 dựng từng voice với ảnh sản phẩm chung, xoay vai, chọn góc máy và bối cảnh theo hành động, kiểm tra từng phim trước khi giao."
