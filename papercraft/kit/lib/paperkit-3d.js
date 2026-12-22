@@ -665,10 +665,10 @@ export function clusterLayout(x, z, { n = 4, size = 1, seed = 1, spread = 0.5 } 
  * or clear elsewhere: those parts glow in glowColor at glowIntensity (~0.35 by day, ~1-1.5 at night), and
  * card.userData.setGlow(v) changes it (the 3D harness: H.glowing(card) lets the mood drive it).
  */
-export function imageCard(img, { height = 3, paper = null, thickness = 0.08, back = 'kraft', backColor = null, edgeColor = null, alphaTest = 0.42, flipX = false, contact = 0.22, tooth = 0.48, maxPx = 1024, cross = false, angle = 90, rim = 0, rimLight = [-0.55, 0.83], glow = null, glowColor = '#ffc45a', glowIntensity = 0.35 } = {}) {
+export function imageCard(img, { height = 3, paper = null, thickness = 0.08, back = 'kraft', backColor = null, edgeColor = null, alphaTest = 0.42, flipX = false, contact = 0.22, tooth = 0.48, maxPx = 1024, maxTextureSize = Infinity, cross = false, angle = 90, rim = 0, rimLight = [-0.55, 0.83], glow = null, glowColor = '#ffc45a', glowIntensity = 0.35 } = {}) {
   const sw = img.naturalWidth || img.width || 1, sh = img.naturalHeight || img.height || 1;
   const w = height * (sw / sh);
-  const scaleDown = Math.min(1, maxPx * PRINT_SCALE / Math.max(sw, sh));
+  const scaleDown = Math.min(1, Math.min(maxPx * PRINT_SCALE, maxTextureSize) / Math.max(sw, sh));
   const cw = Math.max(2, Math.round(sw * scaleDown)), ch = Math.max(2, Math.round(sh * scaleDown));
 
   const frontC = document.createElement('canvas'); frontC.width = cw; frontC.height = ch;

@@ -1,0 +1,9 @@
+Flask>=3.0
+PyYAML>=6
+numpy
+scipy
+opencv-python
+playwright
+Pillow
+sherpa-onnx
+rembg[cpu]

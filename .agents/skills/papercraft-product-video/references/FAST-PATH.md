@@ -42,12 +42,12 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 | `clip_audit`: `body` | Tay ôm sát người quá lâu: đổi `handL`/`handR` ra trước (`z` ≥ 0,45) hoặc đổi pose |
 | `clip_audit`: `actor`, `head` | Hai nhân vật quá gần: giãn `dx` tới ≥ 2,6, nhóm ba người cách đều 2,6–2,8 |
 | `clip_audit`: `prop … in <vật>` | Người đứng trong bàn ghế, tường của world hay đạo cụ: dời `dx`/`dz` ra khỏi vật đó |
-| `cannot remove the background` | `pip install rembg`, hoặc đặt PNG nền trong suốt vào `F/product-cut.png` |
+| `cannot remove the background` | Cài `rembg`, hoặc chỉ định PNG đã tách nền ở độ phân giải gốc qua `--image` khi chạy `batch.py prep` |
 | Trang trắng khi xem thử | Kiểm `F/index.html` (chép từ `papercraft/kit/film-page.html`) và đường dẫn `--page` tính từ `papercraft/` |
 
 ## Cài môi trường lần đầu
 
-Repo `NDLong1601/papercraft-shorts`. Chạy mọi lệnh từ gốc checkout (máy Thuann: `C:/Users/PC/Music/papercraft-shorts`). Cần `ffmpeg` và `ffprobe` trong PATH.
+Repo `NDLong1601/framefoundry-studio`. Chạy mọi lệnh từ gốc checkout. Cần `ffmpeg` và `ffprobe` trong PATH.
 
 ```powershell
 python -m venv .venv

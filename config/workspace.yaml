@@ -1,0 +1,11 @@
+inputs: inputs
+projects: projects
+output: output
+scratch: tmp/studio
+archive: archive
+assets:
+  fonts: papercraft/kit/fonts
+  music: papercraft/kit/music
+  characters: papercraft/kit/chars
+  sfx: assets/sfx
+  covers: assets/bia-mua

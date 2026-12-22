@@ -5,7 +5,7 @@ description: Dựng video TikTok 9:16 giới thiệu sản phẩm theo phong cá
 
 # Video giấy sản phẩm 7.0
 
-Mỗi voice WAV, MP3 hoặc M4A thành một video. Chỉ ghép voice theo yêu cầu. Chọn ảnh sản phẩm rõ nhãn (PNG, JPG hoặc WEBP). Bàn giao đúng hai đường dẫn mỗi voice trong `projects/<ten>/outputs/` (lần sau `outputs-2/`, …) gồm `video-giay.mp4` (1080×1920, 30 fps, -14 LUFS) và `anh-bia.jpg` hoặc `phu-de.srt` nếu người dùng chọn SRT.
+Mỗi voice WAV, MP3 hoặc M4A thành một video. Chỉ ghép voice theo yêu cầu. Chọn ảnh sản phẩm rõ nhãn, ưu tiên PNG đã tách nền ở độ phân giải gốc. Bàn giao đúng hai đường dẫn mỗi voice trong `projects/<ten>/outputs/` (lần sau `outputs-2/`, …) gồm `video-giay.mp4` (1080×1920, 30 fps, -14 LUFS) và `anh-bia.jpg` hoặc `phu-de.srt` nếu người dùng chọn SRT.
 
 Chạy từ gốc repo bằng Python của `.venv`, với `ffmpeg`, `ffprobe` và `PYTHONUTF8=1`. Xem [cài đặt và chạy lẻ](references/FAST-PATH.md) khi máy thiếu môi trường, cần dựng lại hoặc chỉ đổi bìa. Với phim cũ cần giữ cách dựng, dùng `film.json` sẵn có và bỏ `--require-world`.
 
@@ -20,6 +20,7 @@ Chạy từ gốc repo bằng Python của `.venv`, với `ffmpeg`, `ffprobe` v�
 `<sp>` là tên sản phẩm không dấu. `<ten>` là `<sp>-01`, `<sp>-02`, … `J` = `projects/<ten>`, `F` = `papercraft/films/<ten>`.
 
 1. **Chuẩn bị cả lô** bằng `python papercraft/scripts/batch.py prep <voice-hoac-thu-muc> --name <sp> --image <anh>`. Dùng cùng `--name` và `--start` khi render. Khi thêm voice, dùng `--start` tiếp số cũ. Ánh xạ voice được kiểm bằng SHA-256.
+   - Dùng ảnh nền trong suốt `F/product-cut.png` cho sản phẩm thật trong video. `batch.py prep` chép nguyên tệp PNG đã tách nền. Với JPG, WebP hoặc PNG còn nền, tách nền rồi lưu PNG lossless ở tỷ lệ điểm ảnh gốc, chỉ cắt lề trong suốt. WebP đã có nền trong suốt được chuyển sang PNG lossless. Khi có nhiều ảnh, chỉ định tệp gốc rõ nhãn qua `--image`. Giữ độ phân giải nguồn và tránh phóng ảnh quá lớn trong khung. Với dự án cũ đã dùng ảnh thu nhỏ, thay `F/product-cut.png` bằng PNG gốc đã tách nền rồi kiểm lại bố cục và điểm cầm trước khi render.
 2. **Đọc lời một lần mỗi voice** bằng `python -B papercraft/scripts/action_plan.py J/timeline.json --brief`. Đầu ra có lời theo mốc và gợi ý hành động. Tra từng từ trong `words` và sửa `w` tại đoạn sai chính tả hoặc cần neo chính xác. Giữ trường `env` cho nhép miệng.
 3. **Chọn bản đồ** bằng `python papercraft/scripts/world_plan.py <ten> --timeline J/timeline.json`. Đối chiếu `route` với câu phủ định và hồi tưởng. Dùng `--places` theo thứ tự địa điểm trong lời nếu cần. Chép `world` và `stations` vào story.
 4. **Viết `F/story.json` riêng theo lời từng voice**. Dùng cấu trúc phim mẫu `papercraft/examples/mau-7-coc-giu-nhiet/story.json`. Giữ `acting`, `handMotion`, `cinematic`, `inertia`, `advancedMotion` bật, `soundDesign: "natural"`. Neo cảnh và động tác vào cụm từ thực sự nói. Viết bìa theo hướng dẫn dưới. Mở tài liệu chi tiết ở cuối khi cảnh cần cú pháp bổ sung. Khi làm theo lô, tái sử dụng cấu trúc đã đọc, tự dàn động tác theo từng lời thoại và tránh sinh hàng loạt cảnh, vai hoặc pose lặp.
@@ -60,3 +61,7 @@ Rà lời, biển và bìa cho mỹ phẩm, TPCN, sức khỏe. Tránh hứa ch�
 | [legacy-film-json.md](references/legacy-film-json.md) | Sửa phim V2 cũ |
 
 Nền tảng giấy 3D [xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT).
+
+## Tích hợp Studio
+
+Khi làm việc trong kho có `studio.py`, theo [quy trình Studio](../../../docs/studio.md) để nhận nguồn, kiểm tra và ghi phiên bản mới vào `output/papercraft/<dự-án>/vNNN/`. Dùng mã dựng riêng của skill cho các bước biên tập và kiểm tra chuyên sâu. Giữ nguyên các bản xuất cũ. Chạy `python studio.py gallery` sau khi cập nhật thư viện ngoài panel.

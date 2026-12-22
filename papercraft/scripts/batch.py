@@ -27,7 +27,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from tempfile import mkdtemp
+from tempfile import TemporaryDirectory, mkdtemp
 
 from PIL import Image
 
@@ -55,25 +55,37 @@ def product(src, image=None):
     where = Path(image) if image else (Path(src).parent if Path(src).is_file() else Path(src))
     if where.is_file():
         return where
-    imgs = sorted(f for f in where.iterdir() if f.suffix.lower() in IMAGE) if where.is_dir() else []
+    imgs = sorted(f for f in where.iterdir() if f.is_file() and f.suffix.lower() in IMAGE) if where.is_dir() else []
     if not imgs:
         sys.exit(f'batch: no product image in {where} (pass --image)')
+    from prepare_product import has_transparency
+
+    for candidate in imgs:
+        try:
+            with Image.open(candidate) as im:
+                if has_transparency(im):
+                    return candidate
+        except OSError:
+            continue
     return imgs[0]
 
 
-def cutout(pj, fd):
-    """projects/<key>/product.png -> papercraft/films/<key>/product-cut.png (rembg only when the image has no alpha)."""
-    if (fd / 'product-cut.png').exists():
+def cutout(image, fd):
+    """Prepare the film's transparent product image without resizing."""
+    target = fd / 'product-cut.png'
+    if target.exists():
         return
-    sys.path.insert(0, str(REPO / 'pipeline'))
+    from prepare_product import prepare_video_cutout
+
     try:
-        from prepare_product import process_project
-        cut, _ = process_project(pj)
+        with TemporaryDirectory(dir=fd) as tmp:
+            staged = Path(tmp) / target.name
+            prepare_video_cutout(image, staged)
+            staged.replace(target)
     except ImportError as e:
-        print(f'{pj.name}: cannot remove the background ({e}); pip install rembg, or put a clean '
-              f'transparent PNG at {fd / "product-cut.png"}', file=sys.stderr)
-        return
-    shutil.copy(cut, fd / 'product-cut.png')
+        sys.exit(f'{fd.name}: cannot remove the background ({e}); install rembg or pass a transparent PNG')
+    except ValueError as e:
+        sys.exit(f'{fd.name}: {e}')
 
 
 def fingerprint(voice):
@@ -126,6 +138,7 @@ def run(cmd, log, *, show_output=False):
 
 
 def prep(a):
+    sys.path.insert(0, str(REPO / 'pipeline'))
     img = product(a.src, a.image)
     plan = items(a.src, a.name, a.start)
     clashes = [(key, why) for key, voice in plan if (why := check_source(PROJECTS_ROOT / key, voice))]
@@ -146,7 +159,7 @@ def prep(a):
         fd = PC / 'films' / key
         fd.mkdir(parents=True, exist_ok=True)
         shutil.copy(PC / 'kit' / 'film-page.html', fd / 'index.html')
-        cutout(pj, fd)
+        cutout(img, fd)
         if not (pj / 'timeline.json').exists():
             subprocess.run([sys.executable, REPO / 'pipeline' / 'transcribe.py', pj, '--summary-only'],
                            check=True, cwd=REPO)

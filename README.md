@@ -1,182 +1,234 @@
-# Papercraft Shorts · Papercraft và Realtoon
+# FrameFoundry Studio
 
-Dựng video sản phẩm dọc **1080 × 1920, 30 fps** từ giọng đọc tiếng Việt và ảnh sản phẩm. Hai skill dùng chung Three.js, font và nhạc nền. Mỗi skill có cách dựng cảnh và thư mục làm việc riêng.
+Dựng video sản phẩm dọc từ giọng đọc tiếng Việt và ảnh sản phẩm. Dùng **Papercraft**, **Realtoon** hoặc **Science** để kể chuyện, rồi dùng **Reference Analysis** để xem lại từng lần chuyển cảnh.
 
-| Bạn muốn dựng | Gọi trong Codex | Nơi lưu kết quả |
-| --- | --- | --- |
-| Mô hình giấy 3D, bối cảnh thủ công, bìa theo chủ đề hoặc sản xuất theo lô | [`$papercraft-product-video`](.agents/skills/papercraft-product-video/SKILL.md) | `projects/<tên>/outputs/` |
-| Hoạt hình 3D bán thực, nhân vật phản ứng, cận chất liệu và hướng dẫn thao tác | [`$realtoon-product-video`](.agents/skills/realtoon-product-video/SKILL.md) | `realtoon/projects/<tên>/<phiên-bản>/` |
-
-[Cài đặt trên Windows](#cài-đặt-trên-windows) · [Realtoon V3](#realtoon-v3) · [Papercraft](#papercraft) · [Kiểm thử](#kiểm-thử)
-
-## Realtoon V3
-
-Mở thư mục đã tải về bằng Codex và gửi yêu cầu theo mẫu. Thay đường dẫn bằng tệp trên máy.
-
-```text
-$realtoon-product-video
-
-Dựng video dọc theo giọng đọc trong C:\DuLieu\SanPham\voice.wav
-và ảnh C:\DuLieu\SanPham\san-pham.png.
-Cho nhân vật phản ứng khi gặp vấn đề. Dùng vòng xung và thẻ chữ
-chỉ đúng vị trí. Quay cận thao tác, chất liệu và kết quả minh họa.
-Xuất MP4, ảnh bìa và báo cáo kiểm tra.
-```
-
-Realtoon đề xuất cảnh từ lời thoại. Người dựng rà lại câu phủ định, hướng dẫn sử dụng, giá và số lượng. Với mỗi vấn đề, hãy cho thấy hành động bị gián đoạn, đặt hiệu ứng đúng vị trí rồi cho thấy kết quả. Chẳng hạn, một bàn chân khựng lại khi giọt nước rơi khỏi giày.
-
-- [Hướng dẫn đạo diễn](.agents/skills/realtoon-product-video/references/direction.md) giải thích cách gắn cảnh với cụm từ trong lời đọc.
-- [Thư viện hiệu ứng](.agents/skills/realtoon-product-video/assets/signals.js) cung cấp vòng xung, đường dẫn, giọt nước và dấu cảnh báo bám theo vật thể.
-- [Mẫu bố cục](.agents/skills/realtoon-product-video/assets/starter.js) giúp xem thử góc máy. Cần biên đạo hành động trong `story.js` trước khi xuất bản hoàn chỉnh.
-
-## Papercraft
-
-<p>
-  <img src="docs/readme/canh-nhan-vat.jpg" width="222" alt="Nhân vật mô hình giấy và bàn tay minh họa vấn đề khi tập gym">
-  <img src="docs/readme/canh-san-pham.jpg" width="222" alt="Cảnh hai mẫu bao tay X-Sport xuất hiện trên sân khấu giấy">
-  <img src="docs/readme/bia-chibi.jpg" width="222" alt="Bìa dọc Chibi với tiêu đề Chọn bao tay nào và ảnh sản phẩm X-Sport">
+<p align="center">
+  <img src="docs/readme/styles.gif" width="633" alt="Ba đoạn phim chạy song song. Từ trái sang phải là căn bếp giấy, nắp cốc 3D và mặt cắt viên đá trong nước.">
 </p>
 
-*Minh họa từ dự án mẫu X-Sport. Hai hình đầu là khung dựng giấy, hình cuối là bìa Chibi.*
+<p align="center"><a href="#papercraft">Papercraft 7</a> · <a href="#realtoon">Realtoon 3</a> · <a href="#science">Science 4</a> · <a href="#reference">Reference Analysis</a></p>
 
-### Tạo video giấy trong Codex
+| Bạn muốn cho người xem thấy gì? | Chọn skill | Clip có âm thanh |
+|---|---|---|
+| Một câu chuyện nhỏ trong căn bếp bằng giấy | `papercraft-product-video` | [Rót, cất và mở cốc ↗](docs/readme/papercraft.mp4) |
+| Nắp cốc bị kênh ở đâu và đóng lại thế nào | `realtoon-product-video` | [Khe hở ở nắp ↗](docs/readme/realtoon.mp4) |
+| Phần nào của viên đá nổi trên mặt nước | `science-product-video` | [Nhìn qua thành cốc ↗](docs/readme/science.mp4) |
+| Cảnh đổi ở giây nào, trước và sau khác nhau ra sao | `video-reference-analysis` | [Đọc bốn cảnh ↗](docs/readme/reference.mp4) |
 
-1. Mở checkout `papercraft-shorts` và gọi skill `$papercraft-product-video`.
-2. Điền đường dẫn voice và ảnh sản phẩm theo mẫu dưới đây. Voice nhận WAV, MP3, M4A. Ảnh nhận PNG, JPG/JPEG, WEBP.
-3. Mở thư mục kết quả do `deliver.py` in ra. Mỗi voice có một bản giao riêng.
+Các clip minh họa dài **6 giây**, 25 fps, có nhạc và hiệu ứng âm thanh. Nhấn vào ảnh ở mỗi mục để mở MP4. Các clip minh họa kỹ thuật từng skill. Khi dùng bộ cốc mẫu, nội dung cảnh sẽ theo lời đọc và kịch bản bạn biên tập. Nếu trình duyệt chỉ hiện trang tệp GitHub, chọn **Download raw file**. Bản giao video sản phẩm mặc định là **1080 × 1920, 30 fps**.
+
+[Cài đặt trên Windows](#cai-dat) · [Thử ngay với bộ mẫu](#thu-ngay) · [Tìm bản xuất](#dau-ra) · [Thêm skill](docs/studio.md#thêm-skill)
+
+<a id="cai-dat"></a>
+## Cài đặt trên Windows
+
+Cần Git, Python 3.11–3.13, FFmpeg có `libx264` và `ffprobe` trong PATH. Mở PowerShell. Nếu đã tải repo, vào thư mục gốc và bỏ qua hai lệnh đầu.
+
+```powershell
+git clone https://github.com/NDLong1601/framefoundry-studio.git
+Set-Location framefoundry-studio
+python -m venv .venv
+$py = ".\.venv\Scripts\python.exe"
+& $py -m pip install -r requirements.txt
+& $py -m playwright install chromium
+ffmpeg -version
+ffprobe -version
+& $py -B studio.py skills
+```
+
+Lệnh cuối liệt kê bốn skill. Riêng [Reference Analysis](#reference) dùng thêm môi trường `rea-video`. Realtoon cần WebGL2. Lần đầu chép lời hoặc tách nền có thể cần tải mô hình.
+
+### Mở panel
+
+Nhấp đúp [**Start Studio.bat**](Start%20Studio.bat) trong thư mục đã tải về. Hoặc chạy `& $py -B studio.py panel --open`. Panel mặc định mở tại `http://127.0.0.1:7865`.
+
+![Panel tạo dự án trên bản cài mới với bốn thẻ skill, vùng thả tệp và các bước sản xuất](docs/readme/studio.jpg)
+
+1. Trong **Tạo dự án**, chọn skill, đặt tên rồi thả một ảnh PNG, JPEG hoặc WebP và một giọng đọc WAV, MP3, M4A hoặc FLAC. Có thể thêm `timeline.json` đã căn lời. Với Reference, chỉ cần một video.
+2. Bấm **Chuẩn bị dự án** hoặc **Phân tích video**. Xem công đoạn đang chạy và lỗi nếu có trong **Tiến trình**. Giữ cửa sổ lệnh mở trong lúc xử lý.
+3. Với video sản phẩm, biên tập cảnh theo hướng dẫn từng skill bên dưới. Có thể mở repo bằng Codex và dùng câu lệnh mẫu để nhờ biên tập. **Bản nháp cần được duyệt trước khi xuất.**
+4. Tải lại **Dự án**, kiểm tra cảnh và chọn **Xuất video**. Vào **Thư viện** để mở thành phẩm hoặc chọn hai đến ba phiên bản phát cùng lúc.
+
+<a id="thu-ngay"></a>
+## Thử ngay với bộ mẫu
+
+Repo có sẵn [bộ cốc giữ nhiệt](papercraft/examples/mau-7-coc-giu-nhiet/README.md). Để thử bằng panel, thả đúng ba tệp `voice.wav`, `product-cut.png` và `timeline.json` từ thư mục mẫu. Để thử bằng dòng lệnh, chạy khối sau một lần, rồi chọn một trong ba quy trình dựng bên dưới.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+$src = "papercraft/examples/mau-7-coc-giu-nhiet"
+$inputDir = "inputs/inbox/coc"
+New-Item -ItemType Directory -Path $inputDir -Force | Out-Null
+Copy-Item -LiteralPath "$src/voice.wav","$src/product-cut.png","$src/timeline.json" -Destination $inputDir
+```
+
+Ví dụ giả định dự án đầu tiên có mã `coc-01`. Khi chạy lại, dùng mã mới mà Studio in ra. Với sản phẩm riêng, dùng thư mục đầu vào khác và thay `--name coc`. Bỏ timeline mẫu khi đổi giọng đọc để Studio căn lời lại.
+
+<a id="papercraft"></a>
+## 01 · Papercraft 7
+
+[![Ba cảnh Papercraft gồm nhân vật rót vào cốc, mở tủ lạnh trong bếp tối và thêm đá vào cốc](docs/readme/papercraft.jpg)](docs/readme/papercraft.mp4)
+
+[▶ Xem video giấy](docs/readme/papercraft.mp4) · [Hướng dẫn skill](.agents/skills/papercraft-product-video/SKILL.md) · [Kịch bản mẫu](papercraft/examples/mau-7-coc-giu-nhiet/story.json)
+
+**Dùng khi** câu chuyện cần nhân vật, đạo cụ và chuyển động máy trong một sân khấu giấy 3D. Để ý ánh sáng đổi từ ngày sang đêm khi nhân vật cất cốc vào tủ.
+
+**Chạy thử trọn quy trình** với bộ cốc ở trên. Hai tệp `story.json` và `pieces.js` chỉ phù hợp với lời đọc và đạo cụ của bộ mẫu. Chép chúng vào thư mục phim mới trước khi kiểm tra.
+
+```powershell
+& $py -B studio.py prepare papercraft --input $inputDir --name coc
+$film = "papercraft/films/coc-01"
+Copy-Item -LiteralPath "$src/story.json","$src/pieces.js" -Destination $film
+& $py -B papercraft/scripts/story.py "$film/story.json" "projects/papercraft/coc-01/timeline.json" "$film/film.json"
+& $py -B papercraft/scripts/check.py coc-01
+& $py -B papercraft/scripts/sheet.py coc-01
+```
+
+Nếu máy thiếu bộ nhớ khi kiểm tra, thêm `--serial` vào cuối lệnh `check.py`. Mở `papercraft/films/coc-01/frames/sheet.jpg`. Kiểm tra bàn tay có chạm đúng cốc, biển chữ có che mặt và nhãn sản phẩm có đọc được không. Khi cảnh đã đạt, chạy tiếp.
+
+```powershell
+& $py -B studio.py render papercraft coc-01
+& $py -B studio.py qa papercraft coc-01
+```
+
+**Với lời đọc mới**, thay bước chép kịch bản bằng yêu cầu sau trong Codex.
 
 ```text
 $papercraft-product-video
-
-Voice: C:\DuLieu\SanPham\voice.wav
-Ảnh sản phẩm: C:\DuLieu\SanPham\san-pham.png
-Tên sản phẩm: ten-san-pham
-Chủ đề bìa: auto
-Bàn giao: bìa
+Dùng dự án projects/papercraft/coc-01 đã chuẩn bị trong Studio.
+Đọc timeline, viết story.json trong papercraft/films/coc-01 theo từng câu.
+Cho nhân vật thao tác với cốc, giữ rõ nhãn. Biên dịch và kiểm tra cảnh,
+sau đó gửi bảng ảnh để tôi duyệt trước khi xuất.
 ```
 
-Để dựng theo lô, điền đường dẫn thư mục voice. Mỗi tệp giữ một dự án riêng, chẳng hạn `ten-san-pham-01` và `ten-san-pham-02`. Chủ đề bìa `auto` chọn theo ngày đăng hoặc ngày hiện tại tại Việt Nam. Đặt `Bàn giao: SRT` nếu cần phụ đề rời. Xem [skill](.agents/skills/papercraft-product-video/SKILL.md) và [prompt mẫu](.agents/skills/papercraft-product-video/references/PROMPT-MAU.md).
+Để dựng nhiều voice, thay chủ đề bìa hoặc chọn SRT, xem [quy trình dựng trực tiếp](docs/direct-render.md#papercraft).
 
-### Bản giao và cấu trúc thư mục Papercraft
+<a id="realtoon"></a>
+## 02 · Realtoon V3
 
-| Chế độ | Hai tệp trong bản giao |
-| --- | --- |
-| Bìa, mặc định | `video-giay.mp4` và `anh-bia.jpg`. Bìa dọc có vùng chữ an toàn theo khung 3:4. |
-| SRT | `video-giay.mp4` và `phu-de.srt`. SRT có nội dung và mốc hiện chữ theo timeline, MP4 vẫn có phụ đề pill. |
+[![Nhân vật phát hiện nắp kênh, máy tiến sát khe hở và thẻ xanh xác nhận nắp đã khít](docs/readme/realtoon.jpg)](docs/readme/realtoon.mp4)
+
+[▶ Xem video Realtoon](docs/readme/realtoon.mp4) · [Hướng dẫn skill](.agents/skills/realtoon-product-video/SKILL.md) · [Hiệu ứng bám vật thể](.agents/skills/realtoon-product-video/references/direction.md)
+
+**Dùng khi** người xem cần nhìn rõ vị trí có vấn đề và cách xử lý. Trong clip, vòng xung bám vào mép cốc khi máy tiến gần. Nhãn đổi trạng thái sau khi nắp được đóng.
+
+```powershell
+& $py -B studio.py prepare realtoon --input $inputDir --name coc
+```
+
+1. Mở `projects/realtoon/coc-01/storyboard/shots.json`. Đối chiếu các mốc với lời đọc, đặc biệt là câu phủ định, số lượng và chỉ dẫn sử dụng.
+2. Biên tập `plan.json` và `story.js` trong dự án. Chọn một chi tiết làm điểm nhìn. Gắn vòng xung vào chính vật thể và cho tay chạm vật trước khi trạng thái thay đổi. Dùng ảnh cận thật cho cảnh Show Texture khi có nguồn.
+3. Dựng lại bảng cảnh. Nếu chữ che mặt hoặc điểm đánh dấu trượt khỏi vật, sửa rồi xem lại trước khi xuất. Bộ dựng chặn xuất khi `story.js` vẫn là mẫu khởi tạo.
 
 ```text
-papercraft-shorts/
-├── .agents/skills/papercraft-product-video/
-│   ├── SKILL.md
-│   └── references/
-├── assets/
-│   ├── bia-mua/                        # Khung bìa theo chủ đề
-│   ├── packs/                          # Nhân vật Chibi cho bìa
-│   └── sfx/                            # Tiếng động cho phim V2 cũ
-├── pipeline/                           # Nhận dạng voice và xử lý ảnh đầu vào
-├── papercraft/
-│   ├── examples/
-│   │   ├── mau-7-coc-giu-nhiet/        # Phim mẫu 7.0 đầy đủ
-│   │   ├── pho-nang/                   # Hướng dẫn đạo diễn
-│   │   └── inputs/                     # Voice, ảnh và timeline cho demo và kiểm thử
-│   ├── films/
-│   │   └── ten-san-pham-01/
-│   │       ├── story.json              # Kịch bản dựng
-│   │       ├── film.json               # Cảnh đã biên dịch
-│   │       ├── product-cut.png
-│   │       └── frames/render-LUOT/     # Thư mục tạm trong lúc dựng
-│   ├── kit/                            # Bộ dựng 3D, âm nhạc và font
-│   ├── scripts/                        # Lệnh của quy trình dựng
-│   ├── demos/                          # Tạo phim thử cho từng tính năng
-│   └── tests/                          # Kiểm thử (cần trình duyệt)
-└── projects/
-    └── ten-san-pham-01/
-        ├── voice.wav
-        ├── product.png
-        ├── timeline.json
-        └── outputs/
-            ├── video-giay.mp4
-            └── anh-bia.jpg             # Hoặc phu-de.srt
+$realtoon-product-video
+Biên tập projects/realtoon/coc-01 theo lời đọc thực tế. Chọn một tình huống
+có trong voice, cho nhân vật phản ứng, chuyển sang cận cảnh và ghim thẻ chữ
+đúng vị trí. Dùng âm thanh ở lúc tiếp xúc. Gửi bảng cảnh trước khi render.
 ```
-
-Bản đầu nằm trong `projects/<ten>/outputs/`. Lần xuất tiếp theo tạo `outputs-2/`, `outputs-3/` trong cùng dự án. Git bỏ qua dự án cục bộ, tệp tạm và bản giao. Thư mục `projects/` xuất hiện khi tạo dự án đầu tiên.
-
-Skill xem thử cảnh trước khi dựng, biên dịch phụ đề, trộn tiếng động và nhạc theo voice, rồi kiểm tra MP4 và tệp đi kèm. Sau khi giao thành công, script dọn thư mục tạm của lượt dựng, gồm ảnh xem thử, ASS và MP4 trung gian. Voice, ảnh, timeline và kịch bản được giữ để chỉnh sửa. Lượt lỗi giữ tệp tạm để chẩn đoán.
-
-## Cài đặt trên Windows
-
-Cần Python, Chrome hoặc Chromium, và FFmpeg. Kiểm tra cả `ffmpeg` lẫn `ffprobe` có trong PATH trước khi dựng.
 
 ```powershell
-git clone https://github.com/NDLong1601/papercraft-shorts.git
-Set-Location papercraft-shorts
-python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install sherpa-onnx numpy scipy playwright pillow rembg
-.\.venv\Scripts\python.exe -m playwright install chromium
-ffmpeg -version
-ffprobe -version
+& $py -B studio.py preview realtoon coc-01
+# Sau khi duyệt bảng cảnh
+& $py -B studio.py render realtoon coc-01
+& $py -B studio.py qa realtoon coc-01
 ```
 
-Trong các lệnh dựng, dùng Python của môi trường ảo. Có thể kích hoạt môi trường bằng `.\.venv\Scripts\Activate.ps1`. Lệnh nhận dạng voice tải mô hình tiếng Việt ở lần đầu nếu máy chưa có.
+<a id="science"></a>
+## 03 · Science V4
 
-## Dựng Realtoon bằng PowerShell
+[![Nhân vật thả viên đá, mặt cắt cốc phân biệt phần trên và dưới mặt nước, rồi máy trở lại căn phòng](docs/readme/science.jpg)](docs/readme/science.mp4)
 
-Chạy tại thư mục gốc. Chuẩn bị voice, ảnh PNG tách nền và `timeline.json` có thời lượng cùng các từ được đánh dấu thời gian. Xem [cách chuẩn bị đầu vào](.agents/skills/realtoon-product-video/SKILL.md) nếu chỉ có voice và ảnh.
+[▶ Xem video Science](docs/readme/science.mp4) · [Hướng dẫn skill](.agents/skills/science-product-video/SKILL.md) · [Kiểm chứng thao tác](.agents/skills/science-product-video/references/verification.md)
+
+**Dùng khi** cần giải thích cơ chế, điểm tiếp xúc hoặc thay đổi trên bề mặt. Clip đi từ căn phòng vào mặt cắt minh họa, chỉ phần đá nổi và phần chìm rồi trở về chiếc cốc ban đầu.
 
 ```powershell
-$env:PYTHONUTF8 = '1'
-$py = '.venv/Scripts/python.exe'
-$run = '.agents/skills/realtoon-product-video/scripts/studio.py'
-$src = 'C:\DuLieu\SanPham'
-$job = 'realtoon/projects/ten-san-pham'
-
-& $py -B $run new $job --voice "$src/voice.wav" --timeline "$src/timeline.json" --product "$src/product-cut.png"
-& $py -B $run direct $job --out nhap
-& $py -B $run stills $job --out nhap
+& $py -B studio.py prepare science --input $inputDir --name coc
 ```
 
-Đọc `nhap/shots.json` và xem `nhap/review.jpg`. Chỉnh mốc lời, chữ, âm thanh trong `plan.json` và dựng hành động trong `story.js`. Chạy lại `direct` và `stills` sau khi chỉnh. Lệnh `inspect` giữ góc máy cố định và ẩn chữ để kiểm tra diễn xuất.
+1. Mở `projects/science/coc-01/plan.json` và `story.js`. Chọn một câu hỏi trong lời đọc. Xác định chi tiết người xem cần nhìn trước, trong và sau thao tác.
+2. Giữ vật thể ở cùng vị trí khi chuyển sang cảnh phóng đại. Gắn nhãn **Minh họa** cho mặt cắt tự vẽ. Chỉ nêu cấu tạo hoặc số đo có tư liệu hỗ trợ.
+3. Dựng thử một khoảng ngắn nằm trong giọng đọc. Ví dụ `5.2:8.2` là từ giây 5,2 đến giây 8,2. Kiểm tra đường viền, tay, điểm chạm và diễn biến bề mặt ở tốc độ chậm.
+
+```text
+$science-product-video
+Mở projects/science/coc-01. Chọn một thao tác có trong voice, dựng cảnh
+nhân vật quan sát rồi chuyển cận vào đúng chi tiết đó. Phân biệt hình
+minh họa với ảnh thật. Dựng thử đoạn trọng tâm và báo lỗi trước khi xuất.
+```
 
 ```powershell
-& $py -B $run inspect $job --out dien-xuat --width 360
-& $py -B $run render $job --out ban-01
-& $py -B $run qa $job --out ban-01
+& $py -B studio.py preview science coc-01
+# Sau khi đã biên tập cảnh riêng
+& $py -B studio.py preview science coc-01 --range 5.2:8.2
+# Sau khi duyệt đoạn thử
+& $py -B studio.py render science coc-01
+& $py -B studio.py qa science coc-01
 ```
 
-Mở `ban-01/realtoon.mp4`, `anh-bia.jpg` và `qa.json`. Lần chỉnh tiếp theo dùng tên mới như `ban-02` để giữ bản trước. Nếu tệp nguồn đã thay đổi, `qa` sẽ báo sai khác so với bản xuất.
+Đoạn thử nằm ở `preview/preview.mp4` trong phiên bản vừa tạo. Xem [quy tắc biên tập](.agents/skills/science-product-video/references/direction.md) trước khi diễn giải một kết quả mô phỏng.
 
-## Dựng Papercraft từ dòng lệnh
+<a id="reference"></a>
+## 04 · Video Reference Analysis
 
-Một voice hay cả thư mục voice đi cùng một chuỗi lệnh. Thay `ten-san-pham` và đường dẫn đầu vào.
+[![Clip phân tích hiển thị cảnh đang phát, bốn ảnh chính, mốc thời gian và chỉ số khung hình](docs/readme/reference.jpg)](docs/readme/reference.mp4)
+
+[▶ Xem cách đọc kết quả](docs/readme/reference.mp4) · [Hướng dẫn skill](.agents/skills/video-reference-analysis/SKILL.md) · [Quy trình kiểm chứng](.agents/skills/video-reference-analysis/references/review.md)
+
+**Dùng khi** cần tách cảnh, xem kỹ một chuyển động hoặc so sánh hai bản dựng. Video trên trực quan hóa dữ liệu đo từ [clip Papercraft](docs/readme/papercraft.mp4). Skill xuất báo cáo, bảng ảnh và dữ liệu khung hình. Tên cảnh trong clip được đặt thủ công.
+
+**Cài một lần** trong môi trường riêng. Studio trên Windows tìm Python theo đường dẫn dưới đây. Mã phân tích dùng [phiên bản rea-video đã kiểm thử](https://github.com/JuneYaooo/rea-video/tree/80deb2b46c09242aa3bf20fcd2ba65beb84c0345).
 
 ```powershell
-# 1. Mỗi voice thành projects/ten-san-pham-NN (voice gốc, timeline, ảnh) và papercraft/films/ten-san-pham-NN
-python papercraft/scripts/batch.py prep C:\DuLieu\SanPham --name ten-san-pham --image C:\DuLieu\SanPham\san-pham.png
-# 2. Viết papercraft/films/ten-san-pham-NN/story.json, biên dịch và kiểm tra theo SKILL.md
-# 3. Render, ghép phụ đề, tiếng động, nhạc, giao MP4 và bìa
-python papercraft/scripts/batch.py render C:\DuLieu\SanPham --name ten-san-pham --theme auto
+$envRef = "$HOME/.codex/tools/rea-video/venv"
+python -m venv $envRef
+$ref = "$envRef/Scripts/python.exe"
+& $ref -m pip install "git+https://github.com/JuneYaooo/rea-video.git@80deb2b46c09242aa3bf20fcd2ba65beb84c0345"
 ```
 
-- `--theme noel`, `--theme sale-12.12`: chọn chủ đề bìa. Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
-- `--srt`: giao phụ đề rời thay cho bìa.
-- `--start 21`: tiếp số khi thêm voice vào lô cũ. Batch dừng nếu thư mục voice không còn khớp các dự án đã tạo.
-- `--full`: render 1080p gốc trên máy không có GPU (chậm hơn).
-- Từng lệnh lẻ (render lại một phim, đổi nhạc, chỉ chuẩn hoá âm lượng) có trong [FAST-PATH](.agents/skills/papercraft-product-video/references/FAST-PATH.md).
+**Chạy trên panel** bằng cách chọn **Reference**, thả `docs/readme/papercraft.mp4` và bấm **Phân tích video**. Mở `review/report.md` cùng thư mục ảnh và `review/analysis.json` trong phiên bản vừa tạo.
 
-Video giao ở -14 LUFS. Âm thanh trung gian giữ dạng ALAC và chỉ nén AAC một lần ở bước nhạc.
-
-## Dữ liệu cục bộ
-
-Lưu voice, ảnh, kịch bản và bản xuất trong thư mục dự án. Git bỏ qua các dự án mới ở `projects/`, `realtoon/projects/`, kết quả thử ở `realtoon/tests/`, `output/`, `tmp/` và tệp MP4. Giữ thư mục skill cho mã, tài liệu và kiểm thử. Chạy `git diff --cached --name-only` để rà danh sách tệp trước khi đẩy lên GitHub. Các tệp mẫu đã được Git theo dõi từ trước vẫn được giữ nguyên.
-
-## Kiểm thử
-
-**Realtoon** có bộ kiểm thử quy tắc chọn cảnh chạy độc lập với trình duyệt và dữ liệu sản phẩm.
+**Kiểm tra đúng ba lần chuyển cảnh trong clip** bằng lệnh trực tiếp sau. Chọn tên thư mục mới nếu đã chạy một lần.
 
 ```powershell
-.\.venv\Scripts\python.exe -B .agents/skills/realtoon-product-video/tests/intent_test.py
+$ref = "$HOME/.codex/tools/rea-video/venv/Scripts/python.exe"
+$lib = ".agents/skills/video-reference-analysis/scripts"
+& $ref -B "$lib/audit.py" docs/readme/papercraft.mp4 -o tmp/audit-coc --frames 42 78 110 --peaks 0
 ```
 
-**Papercraft** có các kiểm thử trong `papercraft/tests/` và cần Chromium của Playwright. Chạy từng tệp từ thư mục đó, ví dụ `python -m unittest test_world`. Phim `papercraft/films/xsport-bao-tay-gym` là dữ liệu kiểm thử, không xoá.
+| Mốc đo được | Khung bắt đầu, tính từ 0 | Nội dung cần đối chiếu |
+|---|---:|---|
+| 1,68 giây | 42 | Bếp sáng chuyển sang tủ lạnh ban đêm |
+| 3,12 giây | 78 | Trở về bàn bếp và mở nắp |
+| 4,40 giây | 110 | Chuyển sang động tác thêm đá |
 
-Nền tảng 3D dựa trên [xikhar/papercraft](https://github.com/xikhar/papercraft) theo giấy phép MIT.
+Mở `tmp/audit-coc/audit.md` để đọc kết quả. Xem `board-1.jpg` để hiểu nhịp dựng và `check-42.jpg` để xem sát lần cắt đầu tiên. Công cụ đề xuất mốc thay đổi hình ảnh. Hãy kiểm chứng bằng khung hình trước khi kết luận.
+
+```text
+$video-reference-analysis
+Phân tích docs/readme/papercraft.mp4. Đối chiếu ba mốc đổi cảnh với
+khung hình ngay trước và sau. Nêu lỗi quan sát được, tách riêng giả thuyết
+về nguyên nhân và đề xuất cách kiểm tra sau khi sửa.
+```
+
+<a id="dau-ra"></a>
+## Tìm bản xuất và so sánh
+
+| Vị trí | Nội dung |
+|---|---|
+| `inputs/products/<sản-phẩm>/` | Giọng đọc, ảnh gốc, ảnh tách nền và timeline |
+| `projects/<skill>/<mã>/` | Dự án đang biên tập và bảng cảnh |
+| `output/<skill>/<mã>/vNNN/` | Video, bìa, siêu dữ liệu và thư mục kiểm tra tùy loại kết quả |
+| `output/index.html` | Thư viện ngoại tuyến, mở trực tiếp bằng trình duyệt |
+
+Các ID dùng trong Studio là `papercraft`, `realtoon`, `science` và `reference-analysis`. Số `vNNN` tăng theo lần xuất, độc lập với phiên bản skill. Lệnh `qa` của Studio kiểm tra thông số MP4 hoàn chỉnh mới nhất. Duyệt thêm nội dung, lời, nhãn và âm thanh trước khi giao.
+
+```powershell
+& $py -B studio.py gallery
+& $py -B studio.py compare coc-01 --skills realtoon science
+```
+
+**Dữ liệu riêng** được lưu trên máy. Quy tắc Git bỏ qua đầu vào, dự án mới, đầu ra và thư mục tạm. Các clip trong `docs/readme/` được dựng riêng cho tài liệu bằng bộ dựng, nhân vật, nhạc và ví dụ công khai của repo. Không dùng giọng đọc của dự án riêng trong các clip này.
+
+[Hướng dẫn Studio và cách thêm skill](docs/studio.md) · [Dựng trực tiếp và theo lô](docs/direct-render.md) · [Kiểm thử Studio](tests/test_studio.py) · [Nền tảng Papercraft gốc](https://github.com/xikhar/papercraft)

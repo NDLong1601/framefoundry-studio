@@ -1,0 +1,8 @@
+---
+name: {name}
+description: Điền mục đích, đầu vào và điều kiện chọn skill trước khi kích hoạt.
+---
+
+# {name}
+
+Ghi rõ bước chuẩn bị, biên tập, dựng thử, kiểm tra và xuất theo docs/studio.md.

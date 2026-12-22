@@ -433,6 +433,8 @@ for (const p of FILM.props) {
     const node = imageCard(image, {
       height: p.height || FILM.product.height || 7.2,
       paper: H.paper,
+      maxPx: Infinity,
+      maxTextureSize: H.renderer.capabilities.maxTextureSize,
       rim: p.rim ?? 0.055,
       tooth: p.tooth ?? FILM.product.tooth ?? 0.28,
       contact: p.contact ?? FILM.product.contact ?? 0.14,

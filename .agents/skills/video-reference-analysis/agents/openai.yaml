@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video Reference Analysis"
+  short_description: "Phân tích cảnh, chuyển động và âm thanh của video mẫu"
+  default_prompt: "Dùng $video-reference-analysis để phân tích video mẫu và so sánh các cảnh tương ứng, kèm bằng chứng theo khung hình."

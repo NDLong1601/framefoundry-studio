@@ -1,0 +1,17 @@
+{
+  "id": "realtoon",
+  "name": "realtoon-product-video",
+  "version": "3.0.0",
+  "type": "product-video",
+  "renderer": "threejs",
+  "adapter": "canvas",
+  "output": "realtoon",
+  "label": "Realtoon",
+  "description": "Minh họa vấn đề",
+  "capabilities": [
+    "prepare",
+    "render",
+    "qa",
+    "stills"
+  ]
+}

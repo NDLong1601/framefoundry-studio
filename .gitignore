@@ -29,3 +29,10 @@ projects/*
 !projects/.character-history.json
 projects/*/outputs/
 projects/*/outputs-*/
+
+# Studio local data
+/inputs/
+/archive/
+/references/
+/projects/
+/.studio/

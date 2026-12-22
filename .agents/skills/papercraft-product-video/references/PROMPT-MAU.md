@@ -6,7 +6,7 @@
 $papercraft-product-video
 
 Voice: <đường dẫn tệp voice hoặc thư mục voice>
-Ảnh sản phẩm: <đường dẫn tệp ảnh hoặc thư mục ảnh cùng sản phẩm>
+Ảnh sản phẩm: <đường dẫn PNG đã tách nền ở độ phân giải gốc, hoặc ảnh gốc để skill tách nền>
 Tên sản phẩm: <tên ngắn không dấu, ví dụ coc-giu-nhiet>
 Chủ đề bìa: <mã chủ đề, tùy chọn>
 Bàn giao: <bìa hoặc SRT, mặc định bìa>

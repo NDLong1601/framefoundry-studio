@@ -7,10 +7,58 @@ Cách dùng:
 from __future__ import annotations
 
 import argparse
+from io import BytesIO
 from pathlib import Path
+from shutil import copyfile
 
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter
+
+
+def has_transparency(image: Image.Image) -> bool:
+    if "A" in image.getbands():
+        alpha = image.getchannel("A")
+    elif "transparency" in image.info:
+        alpha = image.convert("RGBA").getchannel("A")
+    else:
+        return False
+    low, high = alpha.getextrema()
+    return low < 255 and high > 0
+
+
+def remove_background(rgba: Image.Image) -> Image.Image:
+    from rembg import remove
+
+    result = remove(rgba)
+    if isinstance(result, Image.Image):
+        return result.convert("RGBA")
+    with Image.open(BytesIO(result)) as image:
+        return image.convert("RGBA")
+
+
+def prepare_video_cutout(source: Path, target: Path) -> None:
+    """Use the supplied cutout as-is, or remove the background at source resolution."""
+    with Image.open(source) as image:
+        transparent = has_transparency(image)
+        if transparent and image.format == "PNG":
+            copyfile(source, target)
+            return
+        rgba = image.convert("RGBA")
+
+    if not transparent:
+        source_size = rgba.size
+        rgba = remove_background(rgba)
+        if rgba.size != source_size:
+            raise ValueError("ảnh tách nền bị đổi độ phân giải, hãy dùng ảnh PNG nền trong suốt ở độ phân giải gốc")
+        alpha = rgba.getchannel("A")
+        bbox = alpha.getbbox()
+        if bbox is None or alpha.getextrema()[0] == 255:
+            raise ValueError("không tách được nền, hãy dùng ảnh PNG nền trong suốt")
+        # Crop only the empty border, keeping every foreground pixel at its original scale.
+        left, top, right, bottom = bbox
+        rgba = rgba.crop((max(0, left - 8), max(0, top - 8),
+                          min(rgba.width, right + 8), min(rgba.height, bottom + 8)))
+    rgba.save(target)
 
 
 def has_meaningful_alpha(im: Image.Image) -> bool:
@@ -93,14 +141,7 @@ def process_project(proj_dir: Path, force: bool = False) -> tuple[Path, Path]:
         rgba = im.convert("RGBA")
 
     if not has_meaningful_alpha(rgba):
-        from rembg import remove
-
-        removed = remove(rgba)
-        if not isinstance(removed, Image.Image):
-            import io
-
-            removed = Image.open(io.BytesIO(removed)).convert("RGBA")
-        rgba = removed.convert("RGBA")
+        rgba = remove_background(rgba)
 
     cutout = clean_cutout(rgba)
     cutout.save(cut_path)

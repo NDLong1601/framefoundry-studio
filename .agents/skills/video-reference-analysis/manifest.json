@@ -1,0 +1,14 @@
+{
+  "id": "reference-analysis",
+  "name": "video-reference-analysis",
+  "version": "1.0.0",
+  "type": "analysis",
+  "renderer": "rea-video",
+  "adapter": "audit",
+  "output": "reference-analysis",
+  "label": "Reference",
+  "description": "Phân tích video mẫu",
+  "capabilities": [
+    "audit"
+  ]
+}

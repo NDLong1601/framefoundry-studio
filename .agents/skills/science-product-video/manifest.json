@@ -1,0 +1,18 @@
+{
+  "id": "science",
+  "name": "science-product-video",
+  "version": "4.0.0",
+  "type": "product-video",
+  "renderer": "canvas-2.5d",
+  "adapter": "canvas",
+  "output": "science",
+  "label": "Science",
+  "description": "Diễn giải cơ chế",
+  "capabilities": [
+    "prepare",
+    "render",
+    "qa",
+    "stills",
+    "pilot"
+  ]
+}

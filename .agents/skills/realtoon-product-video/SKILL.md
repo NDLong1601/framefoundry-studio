@@ -1,13 +1,13 @@
 ---
 name: realtoon-product-video
-description: Dựng và kiểm tra video dọc Realtoon V3 theo voice tiếng Việt và ảnh sản phẩm. Chọn cảnh theo lời thoại, diễn tả vấn đề bằng hành động, vòng xung và nhãn bám vật thể, chèn ảnh hoặc mô phỏng Show Texture, thẻ chữ chuyển động, tiếng động và nhạc Papercraft. Dùng cho video 3D Three.js với nhân vật hoạt hình, bối cảnh bán thực, minh họa cách dùng, phụ đề và âm thanh bám từng từ trong workspace papercraft-shorts. Chọn khi người dùng gọi Realtoon hoặc muốn video sản phẩm kiểu hoạt hình 3D bán thực. Giữ riêng với quy trình Papercraft.
+description: Dựng và kiểm tra video dọc Realtoon V3 theo voice tiếng Việt và ảnh sản phẩm. Chọn cảnh theo lời thoại, diễn tả vấn đề bằng hành động, vòng xung và nhãn bám vật thể, chèn ảnh hoặc mô phỏng Show Texture, thẻ chữ chuyển động, tiếng động và nhạc Papercraft. Dùng cho video 3D Three.js với nhân vật hoạt hình, bối cảnh bán thực, minh họa cách dùng, phụ đề và âm thanh bám từng từ trong workspace framefoundry-studio. Chọn khi người dùng gọi Realtoon hoặc muốn video sản phẩm kiểu hoạt hình 3D bán thực. Giữ riêng với quy trình Papercraft.
 ---
 
 # Realtoon Product Video V3
 
 ## Chuẩn bị dự án
 
-- Làm việc tại gốc workspace papercraft-shorts. Giữ nguyên nguồn, các dự án khác và skill Papercraft. Đọc Three.js, font, nhạc trong papercraft/kit và dùng bộ phối papercraft/scripts/music.py ở chế độ chỉ đọc mã nguồn. Nếu đứng ở thư mục khác, truyền --root kèm đường dẫn tới gốc này.
+- Làm việc tại gốc workspace framefoundry-studio. Giữ nguyên nguồn, các dự án khác và skill Papercraft. Đọc Three.js, font, nhạc trong papercraft/kit và dùng bộ phối papercraft/scripts/music.py ở chế độ chỉ đọc mã nguồn. Nếu đứng ở thư mục khác, truyền --root kèm đường dẫn tới gốc này.
 - Tìm cặp voice và ảnh đúng mã hàng trong projects hoặc thư mục được chỉ định. Nghe voice, xem ảnh thật, đối chiếu tên, dung tích, biến thể, combo, giá và chỉ dẫn sử dụng. Ghi nhận thông tin chỉ có trong lời thoại. Không tự bổ sung chứng nhận hay kết quả thực nghiệm.
 - Dùng timeline có words gồm các trường w, s, e tính theo giây và duration khớp voice. Nếu thiếu, sao chép voice.wav, voice.mp3 hoặc voice.m4a vào thư mục chuẩn bị mới rồi chạy pipeline/transcribe.py với đường dẫn thư mục. Kiểm tra lại tên riêng, số tiền, phủ định và khoảng lặng bằng tai.
 - Ưu tiên ảnh gốc PNG RGBA đã tách nền. Nếu cần, đặt bản sao product.png vào thư mục chuẩn bị và chạy pipeline/prepare_product.py với đường dẫn thư mục. Kiểm tra mép ảnh product-cutout.png, màu và chữ dưới nắp. Bảo toàn nhãn, không dựng thêm mặt sau không có tư liệu.
@@ -75,3 +75,7 @@ Lệnh new tạo bản sao đầu vào và mã SHA-256 trong sources.json, kèm 
 - Render ghép âm và kiểm tra. render.json gắn bản xuất với mã nguồn, tài nguyên, lịch cảnh, bìa và phim. Lệnh qa kiểm tra dấu vết trước khi đọc phim. V3 dùng thư mục --out mới cho mọi thay đổi kể cả âm thanh. Không dùng mux với V3.
 - Kiểm tra qa.json, review-final.jpg và nghe hết MP4. Mục tiêu bàn giao 1080 × 1920, 30 fps, H.264, AAC, lệch thời lượng tối đa 80 ms, −14 ± 0,5 LUFS, đỉnh thực tối đa −1,5 dBTP. Rà sai chính tả, xuyên vật, nhãn lệch, vật trôi, cảnh đứng, chữ che động tác và nhạc lấn giọng. Sửa lỗi rồi kiểm tra lại.
 - Giao liên kết MP4, ảnh bìa, kiểm tra và thư mục nguồn. Nêu rõ phần dựng ước lượng, nguồn voice và các thông tin thương mại cần xác nhận. Giữ mọi tệp ngoài dự án mới nguyên trạng.
+
+## Tích hợp Studio
+
+Khi làm việc trong kho có `studio.py`, theo [quy trình Studio](../../../docs/studio.md) để nhận nguồn, kiểm tra và ghi phiên bản mới vào `output/realtoon/<dự-án>/vNNN/`. Dùng mã dựng riêng của skill cho các bước biên tập và kiểm tra chuyên sâu. Giữ nguyên các bản xuất cũ. Chạy `python studio.py gallery` sau khi cập nhật thư viện ngoài panel.

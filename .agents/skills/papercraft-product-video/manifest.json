@@ -1,0 +1,16 @@
+{
+  "id": "papercraft",
+  "name": "papercraft-product-video",
+  "version": "7.0.0",
+  "type": "product-video",
+  "renderer": "threejs",
+  "adapter": "paper",
+  "output": "papercraft",
+  "label": "Papercraft",
+  "description": "Mô hình giấy 3D",
+  "capabilities": [
+    "prepare",
+    "render",
+    "qa"
+  ]
+}
