@@ -6,7 +6,7 @@ Dựng video sản phẩm dọc từ giọng đọc tiếng Việt và ảnh s�
   <img src="docs/readme/styles.gif" width="633" alt="Ba đoạn phim chạy song song. Từ trái sang phải là căn bếp giấy, nắp cốc 3D và mặt cắt viên đá trong nước.">
 </p>
 
-<p align="center"><a href="#papercraft">Papercraft 7</a> · <a href="#realtoon">Realtoon 3</a> · <a href="#science">Science 4</a> · <a href="#reference">Reference Analysis</a></p>
+<p align="center"><a href="#papercraft">Papercraft 7</a> · <a href="#realtoon">Realtoon 3</a> · <a href="#science">Science 5</a> · <a href="#reference">Reference Analysis</a></p>
 
 | Bạn muốn cho người xem thấy gì? | Chọn skill | Clip có âm thanh |
 |---|---|---|
@@ -135,13 +135,52 @@ có trong voice, cho nhân vật phản ứng, chuyển sang cận cảnh và gh
 ```
 
 <a id="science"></a>
-## 03 · Science V4
+## 03 · Science V5
 
 [![Nhân vật thả viên đá, mặt cắt cốc phân biệt phần trên và dưới mặt nước, rồi máy trở lại căn phòng](docs/readme/science.jpg)](docs/readme/science.mp4)
 
 [▶ Xem video Science](docs/readme/science.mp4) · [Hướng dẫn skill](.agents/skills/science-product-video/SKILL.md) · [Kiểm chứng thao tác](.agents/skills/science-product-video/references/verification.md)
 
 **Dùng khi** cần giải thích cơ chế, điểm tiếp xúc hoặc thay đổi trên bề mặt. Clip đi từ căn phòng vào mặt cắt minh họa, chỉ phần đá nổi và phần chìm rồi trở về chiếc cốc ban đầu.
+
+### Dựng nhiều voice từ một ảnh
+
+Đặt **một ảnh sản phẩm** (PNG, JPG, JPEG hoặc WebP) và **một hoặc nhiều bản thu** (WAV, MP3, M4A hoặc FLAC) ngay trong cùng thư mục. Mỗi tệp âm thanh tạo một dự án riêng. Science xử lý ảnh một lần, căn lời tiếng Việt cho từng bản thu rồi phân vai trước khi dựng.
+
+**Prompt dùng với Codex**
+
+```text
+Dùng $science-product-video V5 với thư mục "D:\Source-Video\Ten-san-pham".
+Mỗi voice dựng một video từ ảnh chung. Xoay đủ 10 nhân vật trước khi lặp.
+Biên đạo riêng theo lời, kiểm tra trùng lặp, dựng thử và sửa lỗi.
+Xuất 1080 × 1920, 30 fps. Bỏ qua bản đã hoàn thành nếu nguồn không đổi.
+Báo cáo từng video kèm đường dẫn phim và bìa.
+```
+
+**Chạy bằng PowerShell** tại thư mục gốc sau khi [cài đặt](#cai-dat). Thay `$src` bằng đường dẫn của bạn.
+
+```powershell
+$py = ".\.venv\Scripts\python.exe"
+$kit = ".agents/skills/science-product-video"
+$src = "D:\Source-Video\Ten-san-pham"
+
+# Chuẩn bị từng dự án và xem storyboard
+& $py -B "$kit/scripts/batch.py" $src --prepare-only
+
+# Sau khi rà lời, biên tập plan.json và story.js trong từng dự án
+& $py -B "$kit/scripts/batch.py" $src
+```
+
+- **Phân vai.** Mỗi ảnh sản phẩm có một vòng [10 nhân vật](.agents/skills/science-product-video/assets/cast.json). Lượt 11 quay lại vai đầu. Giữ thư mục `projects/science/.v5/` để tiếp tục lịch sử giữa các lô.
+- **Kiểm tra trùng lặp.** Xem cảnh báo âm thanh trùng, lời gần giống và bố cục lặp trong `output/science/_batches/`. Đối chiếu hình thực tế trong `projects/science/<tên>/storyboard/review.jpg`. Các cảnh mô phỏng tiếp xúc hoặc biến đổi vật liệu cần biên đạo riêng.
+- **Tốc độ.** Các phim chạy lần lượt. Mỗi phim tự chọn 1–3 luồng vẽ khung hình. Thêm `--workers 1` khi muốn giảm tải.
+- **Chạy tiếp.** Giữ tên thư mục hoặc dùng cùng `--name` cho mỗi lần chạy. Lệnh kiểm tra nguồn dự án và các tệp đã xuất trước khi bỏ qua bản hợp lệ. Bản mới được lưu ở `output/science/<tên>/vNNN/`.
+
+Xem [hướng dẫn sản xuất theo lô](.agents/skills/science-product-video/references/batch.md) để tạo bảng chân dung, xử lý lỗi từng voice và xuất lại phiên bản mới.
+
+### Biên đạo một phim với bộ cốc mẫu
+
+Dùng `$inputDir` đã chuẩn bị ở mục [Thử ngay với bộ mẫu](#thu-ngay).
 
 ```powershell
 & $py -B studio.py prepare science --input $inputDir --name coc

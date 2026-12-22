@@ -29,7 +29,7 @@ class TestDirection(unittest.TestCase):
     def test_v2_direction(self):
         w=words('Không nên xịt lên vải')
         p=draft(w)
-        self.assertEqual(p['version'],4)
+        self.assertEqual(p['version'],5)
         shot=compile_plan(p,w,2)[0]
         self.assertEqual((shot['view'],shot['stage'],shot['mood']),('caution','actor','stop'))
         self.assertEqual(suggest('Da không đều màu'),'context')

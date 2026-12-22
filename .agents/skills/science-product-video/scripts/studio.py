@@ -3,6 +3,8 @@ import argparse,base64,hashlib,json,math,shutil,subprocess as sp,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from sequence import draft,compile_plan
+from contextlib import contextmanager
+from frames import ordered_frames, worker_count
 from PIL import Image,ImageDraw
 
 HERE=Path(__file__).resolve().parents[1]
@@ -43,6 +45,7 @@ def main():
     ap.add_argument('--at');ap.add_argument('--out',default='v1')
     ap.add_argument('--window',help='Pilot interval START,END in original seconds, exclusive end')
     ap.add_argument('--clean',action='store_true',help='Hide on-screen labels in review copies')
+    ap.add_argument('--workers',type=int,choices=range(5),default=0,help='Parallel frame lanes, 0 for auto, 1 for serial')
     a=ap.parse_args()
     if a.window and a.op!='render':ap.error('--window requires render')
     if a.clean and not (a.op=='stills' or a.window):ap.error('Use clean only for stills or pilots')
@@ -56,7 +59,7 @@ def main():
     voice=d/next(k for k in manifest if k.startswith('voice.'))
     timeline=read(d/'timeline.json');words=timeline['words'];plan=read(d/'plan.json')
     fps=30;frames=math.ceil((audio_seconds(voice)+plan.get('tail',.40))*fps)
-    if plan.get('version') not in (1,2,3,4):raise ValueError('Expected Science plan v1–v4')
+    if plan.get('version') not in (1,2,3,4,5):raise ValueError('Expected Science plan v1–v5')
     lo,hi=0,frames
     if a.window:
         left,right=map(float,a.window.split(','))
@@ -69,6 +72,7 @@ def main():
         paths.extend(d/v['photo'] for v in plan['scenes'] if v.get('photo'))
         hashes={'project/'+p.name:digest(p) for p in paths if p.parent==d}
         hashes.update({p.relative_to(HERE).as_posix():digest(p) for pat in ('assets/*.js','scripts/*.py') for p in HERE.glob(pat)})
+        if plan['version']==5:hashes['assets/cast.json']=digest(HERE/'assets/cast.json')
         track=plan.get('music',{}).get('track')
         common=[kit/'fonts/BVPSub.ttf',kit/'fonts/Baloo2-ExtraBold.ttf']
         if track in ('energetic','melodic'):common.extend([kit/'music'/(track+'.mp3'),kit.parent/'scripts/music.py'])
@@ -126,13 +130,24 @@ def main():
         k=url.removeprefix(origin)
         if k not in files:return route.abort()
         route.fulfill(path=files[k],content_type='text/javascript' if k.endswith('.js') else ('font/ttf' if k.endswith('.ttf') else 'image/jpeg' if k.endswith(('.jpg','.jpeg')) else 'image/webp' if k.endswith('.webp') else 'image/png'))
-    with sync_playwright() as pw:
+    @contextmanager
+    def open_page():
+      with sync_playwright() as pw:
         path=Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
         browser=pw.chromium.launch(headless=True,args=['--force-high-performance-gpu','--enable-gpu','--disable-background-timer-throttling'],**({'executable_path':str(path)} if path.exists() else {}))
         page=browser.new_page(service_workers='block')
         page.on('console',lambda m:print(m.text[:850]) if m.type=='error' else None)
         page.route('**/*',serve);page.goto(origin+'/')
-        print(page.evaluate("async opt=>(await import('/stage.js')).init(opt)",dict(width=w,plan=plan,words=words)),flush=True)
+        try:
+            page.evaluate("async opt=>(await import('/stage.js')).init(opt)",dict(width=w,plan=plan,words=words))
+            yield page
+        finally:
+            browser.close()
+    def draw(page,index):
+        data,events=page.evaluate('([t,h])=>[window.shot(t,.957,false,h),window.trace]',[index/fps,a.clean])
+        return base64.b64decode(data),events
+    with open_page() as page:
+        print(f'Science • {w} × {w*16//9} • {len(shots)} scenes',flush=True)
         trace={}
         def frame(t,cover=False):
             data,events=page.evaluate('([t,c,h])=>[window.shot(t,c?.986:.957,c,h),window.trace]',[t,cover,a.clean])
@@ -162,13 +177,16 @@ def main():
             start=time.monotonic()
             proc=sp.Popen(['ffmpeg','-loglevel','error','-n','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','-','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-threads','5','-crf','16','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',video],stdin=sp.PIPE)
             try:
-                for i in range(lo,hi):
-                    proc.stdin.write(frame(i/fps))
-                    if i%90==0:print(f'{i}/{frames}   {time.monotonic()-start:.1f}s',flush=True)
+                workers=worker_count(a.workers,w,hi-lo)
+                print(f'{workers} render workers',flush=True)
+                with ordered_frames(open_page,draw,page,lo,hi,workers) as stream:
+                    for i,(data,events) in stream:
+                        proc.stdin.write(data)
+                        if events: trace[i]=events
+                        if (i-lo)%90==0:print(f'{i}/{frames}   {time.monotonic()-start:.1f}s',flush=True)
             finally:
                 proc.stdin.close()
                 if proc.wait():raise RuntimeError('Picture encoding failed')
-        browser.close()
     if a.op=='render':
         from sound import finish,qa
         put(out/'trace.json',trace)
@@ -183,7 +201,7 @@ def main():
                 run(['-i',video,'-ss',str(lo/fps),'-t',str((hi-lo)/fps),'-i',bed/'science.mp4','-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','192k','-movflags','+faststart',out/'science.mp4'])
         else:finish(out,voice,plan,words,frames)
         if before!=state():raise ValueError('Source changed during render')
-        put(keyfile,dict(version=plan['version'],hashes=before,cover=digest(out/'anh-bia.jpg'),movie=digest(out/'science.mp4'),shots=digest(out/'shots.json'),width=w,frames=hi-lo,window=a.window,proof=plan.get('proof'),first=lo,clean=a.clean,trace=digest(out/'trace.json'),cues=plan.get('cues',[])))
+        put(keyfile,dict(version=plan['version'],workers=workers,hashes=before,cover=digest(out/'anh-bia.jpg'),movie=digest(out/'science.mp4'),shots=digest(out/'shots.json'),width=w,frames=hi-lo,window=a.window,proof=plan.get('proof'),first=lo,clean=a.clean,trace=digest(out/'trace.json'),cues=plan.get('cues',[])))
         if not a.window:qa(out,frames)
         if plan.get('proof'):
             from verify_surface import verify

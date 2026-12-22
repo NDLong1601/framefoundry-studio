@@ -1,5 +1,7 @@
 import {ink,white,mint,orange,hot,cyan,navy,sin,cos,PI,tau,abs,sqrt,sat,mix,step,arc,pop,rng,group,shadow,grad,fill,path,box,oval,circle,stroke,glow,fade,txt,capsule,spark,leader,lens,drop,arrow,photo,section,ripple,bubble} from './lab.js'
 
+import {palette,wardrobe,portrait} from './ensemble.js'
+
 // Rig in face-relative units. A held object supplies its own stage-space wrist targets.
 const deep='#271849',skin='#ffb26e',cheek='#fc765b',sun='#ffe28c'
 export const cast={
@@ -89,6 +91,7 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
  },tilt)
 }
 function torso(q,p){
+ if(p.profile)return wardrobe(q,p)
  path(q,'M-224 332Q-312 206 -181 164Q-73 124 127 148Q290 158 235 301Z',p.shade)
  path(q,'M-244 245Q-245 152 -110 155L110 156Q207 142 243 206Q263 245 228 272L94 205L-117 209Z',p.light)
  path(q,'M-236 751L-218 341Q-234 255 -89 221L67 219Q220 229 223 338L253 751Z',grad(q,-218,419,221,314,p.shade,p.coat,p.coat,p.light))
@@ -103,7 +106,8 @@ function torso(q,p){
  }
  circle(q,147,467,42,p.shirt);circle(q,147,467,32,null,p.trim,6);spark(q,147,467,23,white,.4)
 }
-export function hand(q,x,y,k,side=1,mode='hold',angle=0){
+export function hand(q,x,y,k,side=1,mode='hold',angle=0,tone=null){
+ const skin=tone||'#ffb26e'
  group(q,x,y,k,()=>{
   q.scale(side,1)
   if(mode==='support'){
@@ -111,33 +115,33 @@ export function hand(q,x,y,k,side=1,mode='hold',angle=0){
    for(let i=0;i<4;i++){
     group(q,-75+i*31,-38+4*abs(i-1.5),1,()=>{
      box(q,-15,-33,33,60,15,'#e5694c')
-     box(q,-14,-34,31,51,15,'#ffc076')
-     oval(q,0,-19,10,8,'#ffdeb1')
+     box(q,-14,-34,31,51,15,(tone||'#ffc076'))
+     oval(q,0,-19,10,8,(tone||'#ffdeb1'))
     },-.15)
    }
    return
   }
   if(mode==='point'||mode==='up'){
    oval(q,0,1,60,57,skin)
-   box(q,-38,-135,38,148,19,'#ffbf79')
+   box(q,-38,-135,38,148,19,(tone||'#ffbf79'))
    for(let i=0;i<3;i++){
-    box(q,-4+i*21,-57+i*7,33,66,16,'#e76e52')
+    box(q,-4+i*21,-57+i*7,33,66,16,(tone||'#e76e52'))
     box(q,-4+i*21,-60+i*7,32,52,15,skin)
    }
-   stroke(q,[[-41,14],[-9,-25],[25,-23]],'#d9694c',36)
-   stroke(q,[[-42,9],[-10,-30],[24,-26]],'#ffbe79',33)
+   stroke(q,[[-41,14],[-9,-25],[25,-23]],(tone||'#d9694c'),36)
+   stroke(q,[[-42,9],[-10,-30],[24,-26]],(tone||'#ffbe79'),33)
   }else if(mode==='open'){
    for(let j=0;j<4;j++){
     const a=(j-1.5)*.32
-    stroke(q,[[18*j-29,-2],[98*sin(a),-95*cos(a)]],j===0?'#ffcb80':skin,30)
+    stroke(q,[[18*j-29,-2],[98*sin(a),-95*cos(a)]],j===0?(tone||'#ffcb80'):skin,30)
    }
-   stroke(q,[[-39,12],[-91,-23]],'#ffcb80',34)
+   stroke(q,[[-39,12],[-91,-23]],(tone||'#ffcb80'),34)
    oval(q,0,0,58,61,skin)
   }else{
-   oval(q,-5,-4,66,52,'#dc624d')
+   oval(q,-5,-4,66,52,(tone||'#dc624d'))
    for(let i=0;i<4;i++){
-    box(q,-62+29*i,-56-9*sin(i),34,73,17,'#cf5a4a')
-    box(q,-62+29*i,-55-9*sin(i),32,65,15,'#ffbd73')
+    box(q,-62+29*i,-56-9*sin(i),34,73,17,(tone||'#cf5a4a'))
+    box(q,-62+29*i,-55-9*sin(i),32,65,15,(tone||'#ffbd73'))
    }
    stroke(q,[[38,29],[57,-25]],skin,36)
   }
@@ -158,27 +162,28 @@ export function actor(q,t,o={}){
    ;[o.startle,o.joy,o.frown]=moods[s.mood]
   }
  }
- const {x=540,y=600,k=1,lean=0,coat='amber',style='tuft',left,right}=o,p=cast[coat]||cast.amber
+ const {x=540,y=600,k=1,lean=0,coat='amber',style='tuft',left,right}=o,profile=q.sceneDirection?.cast?.profile, p=profile?palette(profile):(cast[coat]||cast.amber),body=profile?.body??1
+ const glove=profile?.hair==='robot'?p.coat:profile?.hair==='panda'?p.shirt:null
  const wrists=[],turn=o.turn||0,nod=o.nod||0
  group(q,x,y,k,()=>{
-  group(q,0,0,1,()=>torso(q,p),lean)
+  group(q,0,0,body,()=>torso(q,p),lean,1)
   for(const [s,opt] of [[-1,left],[1,right]]){
-   const A=transform(0,0,1,lean,191*s,324)
+   const A=transform(0,0,1,lean,191*s*body,324)
    const W=opt?[(opt.x-x)/k,(opt.y-y)/k]:[s*235,626]
    const E=opt?.elbow?[(opt.elbow[0]-x)/k,(opt.elbow[1]-y)/k]:elbow(A,W,s)
    const d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,ux=(W[0]-E[0])/d,uy=(W[1]-E[1])/d
    const tip=[W[0]-ux*68,W[1]-uy*68]
    stroke(q,[A,E],p.shade,151);stroke(q,[A,[E[0]+7,E[1]-12]],p.coat,129)
    stroke(q,[[E[0]+s*53,E[1]-23],[A[0]+s*55,A[1]-15]],s===1?sun:p.light,14)
-   stroke(q,[E,W],'#e56247',79);stroke(q,[E,[W[0]+2,W[1]-5]],skin,65)
+   stroke(q,[E,W],'#e56247',79);stroke(q,[E,[W[0]+2,W[1]-5]],glove||skin,65)
    stroke(q,[E,tip],p.shade,126)
    stroke(q,[[E[0]+4,E[1]-15],[tip[0]+4,tip[1]-12]],p.coat,103)
    group(q,tip[0],tip[1],1,()=>{
     box(q,-24,-68,62,136,21,p.shirt);box(q,9,-66,14,131,6,p.trim)
    },Math.atan2(uy,ux))
-   if(opt)wrists.push([q,opt.x,opt.y,k*(opt.scale||1),s,opt.mode,opt.angle])
+   if(opt)wrists.push([q,opt.x,opt.y,k*(opt.scale||1),s,opt.mode,opt.angle,glove])
   }
-  group(q,turn*15,nod*21,1,()=>face(q,p,t,o))
+  group(q,turn*15,nod*21,1,()=>profile?portrait(q,p,t,o):face(q,p,t,o))
  })
  const front=()=>wrists.forEach(a=>hand(...a))
  if(!o.defer)front()

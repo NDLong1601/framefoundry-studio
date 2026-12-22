@@ -1,5 +1,14 @@
 """Build a cue sheet from voice words. A visual inference must be explicit."""
-import re,unicodedata
+import re,unicodedata,json
+from pathlib import Path
+
+def library():
+    profiles=json.loads((Path(__file__).resolve().parents[1]/'assets/cast.json').read_bytes())
+    for field in ('id','hair','suit','style'):
+        if not profiles or len({p[field] for p in profiles})!=len(profiles):
+            raise ValueError(f'Empty or duplicated character {field}')
+    return {p['id']:p for p in profiles}
+
 
 def norm(s):
     return re.findall(r'\w+',unicodedata.normalize('NFC',s).casefold())
@@ -94,7 +103,7 @@ def draft(words):
         elif re.search(r'(?i)là xong|hoàn tất',context) and re.search(r'(?i)chỉ cần|bàn chải|lưu ý',s):role='reminder'
         elif suggest(s)=='caution':role='warning'
         shots.append(dict(at=i,view=suggest(s),intent=role,focus='',change='',basis='review'))
-    return dict(version=4,character=dict(coat="amber",style="tuft"),grain=True,disclosureY=1408,captionY=1512,anchors={},captions=cap,scenes=shots,tail=.42,cover=round(words[-1]['e']*.42,3),
+    return dict(version=5,character=dict(id='mai'),grain=True,disclosureY=1408,captionY=1512,anchors={},captions=cap,scenes=shots,tail=.42,cover=round(words[-1]['e']*.42,3),
                 music=dict(track='energetic',db=-11),cues=[],fxGain=.38)
 
 views={'problem','locate','action','macro','section','compare','context','caution','pack','offer','result'}
@@ -105,6 +114,12 @@ def compile_plan(plan,words,seconds,final=False):
         cast=plan.setdefault('character',dict(coat='amber',style='tuft'))
         if not isinstance(cast,dict) or cast.get('coat','amber') not in ('amber','marine','berry') or cast.get('style','tuft') not in ('tuft','clip'):
             raise ValueError("Unknown character palette or hairstyle")
+        if plan.get('version')==5:
+            profiles=library()
+            cid=cast.get('id')
+            if cid is not None and cid not in profiles:raise ValueError('Unknown cast id')
+            if cid is not None:cast['profile']=profiles[cid]
+            else:cast.pop('profile',None)
     marks=plan['marks']=locate(words,plan.get('anchors',{}))
     def ix(i):
         if isinstance(i,str):i=marks[i]

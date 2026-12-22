@@ -1,7 +1,7 @@
 {
   "id": "science",
   "name": "science-product-video",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "type": "product-video",
   "renderer": "canvas-2.5d",
   "adapter": "canvas",
@@ -13,6 +13,8 @@
     "render",
     "qa",
     "stills",
-    "pilot"
+    "pilot",
+    "batch",
+    "cast"
   ]
 }

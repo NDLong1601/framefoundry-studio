@@ -1,12 +1,18 @@
 ---
 name: science-product-video
-description: Dựng và kiểm tra video sản phẩm dọc Science V4 theo giọng đọc tiếng Việt và ảnh sản phẩm trong framefoundry-studio. Dùng khi muốn hoạt hình nhân vật 2.5D có diễn xuất trong bối cảnh đời thường, chuyển vào phóng đại vật liệu, mô tả tiếp xúc, hình cắt lớp khoa học hoặc so sánh các lựa chọn. Phân biệt quan sát, mô phỏng và thông tin người bán. Giữ Papercraft và Realtoon làm các phong cách riêng.
+description: Dựng và kiểm tra video dọc Science V5 trong FrameFoundry Studio từ một ảnh và một hoặc nhiều voice tiếng Việt. Dùng cho sản xuất hàng loạt theo thư mục, mỗi voice một phim, xoay 10 nhân vật, kiểm tra trùng lặp và render song song. Dùng khi muốn hoạt hình nhân vật 2.5D có diễn xuất trong bối cảnh đời thường, chuyển vào phóng đại vật liệu, mô tả tiếp xúc, hình cắt lớp khoa học hoặc so sánh các lựa chọn. Phân biệt quan sát, mô phỏng và thông tin người bán. Giữ Papercraft và Realtoon làm các phong cách riêng.
 ---
 
-# Science Product Video V4
+# Science Product Video V5
 
 Để người xem thấy vấn đề trước khi nghe lời giải. Bắt đầu từ một sinh hoạt cụ thể. Cho nhân vật nhìn, phản ứng rồi thao tác với vật. Khi cần soi chi tiết, dẫn mắt từ cử chỉ đến đúng điểm tiếp xúc. Kết bằng hệ quả nhìn thấy được ở bối cảnh đầu. Chọn nhân vật, đạo cụ, màu và không gian riêng cho từng câu chuyện.
 
+
+## Chọn quy trình
+
+Với thư mục nguồn kể cả chỉ có một voice, đọc [quy trình theo lô V5](references/batch.md). Chạy scripts/batch.py với --prepare-only, biên tập riêng từng dự án rồi chạy lại bỏ --prepare-only để xuất. Dùng lại cùng thư mục để tiếp tục khi gián đoạn. Rà các cảnh báo trùng lời và bố cục, kiểm tra hình trước khi giao. Ưu tiên tự xử lý cả lô. Chỉ hỏi khi không xác định được nguồn hay cần quyết định của người dùng.
+
+Với dự án đang có hoặc một cảnh tùy biến, dùng quy trình chi tiết bên dưới. V5 mặc định tự chọn số luồng vẽ. Dùng --workers 1 để dựng tuần tự. Với plan V5, character.id chọn hồ sơ trong assets/cast.json. Đặt id theo phân vai của lô, không đổi giữa các cảnh. Chế độ new lẻ dùng Mai mặc định và không tham gia lịch sử lô.
 
 ## Từ lời đọc đến hình ảnh
 
@@ -19,17 +25,17 @@ $env:PYTHONUTF8='1'
 $py='.venv/Scripts/python.exe'
 $skill='.agents/skills/science-product-video'
 $run="$skill/scripts/studio.py"
-$job='realtoon/projects/science-ma-san-pham'
+$job='projects/science/ma-san-pham-01'
 $src='C:\DuLieu\SanPham'
 & $py -B $run new $job --voice "$src/voice.wav" --timeline "$src/timeline.json" --product "$src/product-cut.png"
 & $py -B $run direct $job --out nhap
 & $py -B $run stills $job --out nhap
 ```
 
-## Biên đạo V4
+## Biên đạo V5
 
 - Đọc [hướng dẫn diễn xuất và máy quay](references/acting.md) khi dựng cảnh. Chọn kiểu tóc và bảng màu trong character. Khóa nhận diện, tay thuận, hướng sáng và đặc điểm vật xuyên suốt. Dùng [nhân vật](assets/character.js), [căn phòng](assets/room2d.js) và [hiệu ứng](assets/cinema.js) làm điểm xuất phát. Tạo không gian khác nếu câu chuyện đòi hỏi.
-- Bản mới mặc định version 4. Mở trực tiếp dự án V1, V2 hoặc V3 bằng plan cũ khi cần dựng thử vào thư mục mới. Dùng đúng gói skill đã lưu cùng phim để kiểm tra bản khóa trước đây.
+- Bản mới mặc định version 5. Mở trực tiếp dự án V1, V2, V3 hoặc V4 bằng plan cũ khi cần dựng thử vào thư mục mới. Dùng đúng gói skill đã lưu cùng phim để kiểm tra bản khóa trước đây.
 - Đọc lại danh sách do direct xuất. view là ý nghĩa của lời, stage là cách dàn hình, mood là cảm xúc. Tự động phân loại chỉ giúp dựng nháp. Sửa các câu nói giá, thành phần, chỉ dẫn và phủ định trước khi biên đạo. Nhóm các câu cùng hành động để tránh đổi cảnh theo từng dòng phụ đề. Khi thiếu vật chứng, chọn mô hình có chú thích hoặc chỉ quay thao tác quan sát được.
 
 
@@ -67,4 +73,4 @@ Xem review.jpg và các bảng pose-*.jpg. Xem lại các cú cắt nhanh trư�
 
 ## Tích hợp Studio
 
-Khi làm việc trong kho có `studio.py`, theo [quy trình Studio](../../../docs/studio.md) để nhận nguồn, kiểm tra và ghi phiên bản mới vào `output/science/<dự-án>/vNNN/`. Dùng mã dựng riêng của skill cho các bước biên tập và kiểm tra chuyên sâu. Giữ nguyên các bản xuất cũ. Chạy `python studio.py gallery` sau khi cập nhật thư viện ngoài panel.
+Đối với luồng thủ công ngoài batch.py, khi làm việc trong kho có `studio.py`, theo [quy trình Studio](../../../docs/studio.md) để nhận nguồn, kiểm tra và ghi phiên bản mới vào `output/science/<dự-án>/vNNN/`. Dùng mã dựng riêng của skill cho các bước biên tập và kiểm tra chuyên sâu. Giữ nguyên các bản xuất cũ. Chạy `python studio.py gallery` sau khi cập nhật thư viện ngoài panel.
