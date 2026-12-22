@@ -1,4 +1,9 @@
 /.venv/
+/output/
+/tmp/
+/realtoon/projects/
+/realtoon/tests/
+*.mp4
 node_modules/
 out/
 _luu-tru/
