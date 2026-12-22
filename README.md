@@ -10,6 +10,12 @@ Dựng video sản phẩm dạng mô hình giấy 3D từ voice tiếng Việt v
 
 *Minh họa từ dự án mẫu X-Sport. Hai hình đầu là khung dựng giấy, hình cuối là bìa Chibi.*
 
+## Realtoon Product Video V3
+
+Dùng [`$realtoon-product-video`](.agents/skills/realtoon-product-video/SKILL.md) để dựng video hoạt hình Three.js theo voice tiếng Việt. Skill đề xuất cảnh theo lời thoại, hỗ trợ cận chất liệu, thẻ chữ và hiệu ứng bám vật thể. Người dựng điều chỉnh diễn xuất và thao tác trong `story.js` trước khi xuất phim.
+
+Xem [hướng dẫn đạo diễn](.agents/skills/realtoon-product-video/references/direction.md), [mẫu bố cục](.agents/skills/realtoon-product-video/assets/starter.js) và [thư viện hiệu ứng](.agents/skills/realtoon-product-video/assets/signals.js).
+
 ## Tạo video trong Codex
 
 1. Mở checkout `papercraft-shorts` và gọi skill `$papercraft-product-video`.
