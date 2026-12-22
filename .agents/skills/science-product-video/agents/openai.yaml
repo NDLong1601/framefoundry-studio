@@ -1,0 +1,4 @@
+interface:
+  display_name: "Science Product Video V4"
+  short_description: "Hoạt hình 2.5D có kiểm tra tiếp xúc trên phim xuất"
+  default_prompt: "Dùng $science-product-video dựng phim dọc V4 từ giọng đọc và ảnh, thử hành động chính và kiểm tra phim đã mã hóa trước khi dựng đủ."
