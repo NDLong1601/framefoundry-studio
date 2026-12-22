@@ -1,0 +1,4 @@
+interface:
+  display_name: "Realtoon Product Video V3"
+  short_description: "Video 3D theo voice, diễn xuất và hiệu ứng bám vật thể"
+  default_prompt: "Dùng $realtoon-product-video dựng video sản phẩm V3 theo voice, diễn tả vấn đề bằng hành động và hiệu ứng bám vật, cận chất liệu, thẻ chữ và nhạc Papercraft."
