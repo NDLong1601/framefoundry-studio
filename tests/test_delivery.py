@@ -64,6 +64,41 @@ class Folders(unittest.TestCase):
             self.assertIsNone(ws.deliver("science", "x-01", "missing"))
 
 
+class OneCopy(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(dir=ws.ROOT / "tmp")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        for target in (patch.object(ws, "OUTPUT", self.root / "output"), patch.object(ws, "PROJECTS", self.root / "projects"), patch("panel.server.gallery")):
+            target.start()
+            self.addCleanup(target.stop)
+
+    def job(self, folder):
+        run = self.root / folder / "v1"
+        run.mkdir(parents=True)
+        for name in ("realtoon.mp4", "dry.mp4", "picture.mp4", "pre.wav", "anh-bia.jpg", "shots.json"):
+            (run / name).write_bytes(name.encode())
+        return run
+
+    def test_movie_stays_in_output_only(self):
+        run = self.job("projects/realtoon/x-01")
+        out = ws.deliver("realtoon", "x-01", run)
+        self.assertEqual((out / "video.mp4").read_bytes(), b"realtoon.mp4")
+        self.assertEqual(sorted(p.name for p in run.iterdir()), ["anh-bia.jpg", "da-giao.json", "shots.json"])
+
+    def test_a_different_movie_is_never_removed(self):
+        run = self.job("projects/realtoon/x-01")
+        out = ws.publish("realtoon", "x-01", run)
+        (run / "realtoon.mp4").write_bytes(b"newer cut!!!")
+        self.assertEqual(ws.tidy(run, out), 0)
+        self.assertTrue((run / "dry.mp4").exists())
+
+    def test_sources_outside_projects_are_untouched(self):
+        run = self.job("elsewhere")
+        ws.deliver("realtoon", "x-01", run)
+        self.assertTrue((run / "realtoon.mp4").exists())
+
+
 class PaperDelivery(unittest.TestCase):
     def test_cover_from_prep_and_versions_in_output(self):
         with tempfile.TemporaryDirectory(dir=ws.ROOT / "tmp") as d:

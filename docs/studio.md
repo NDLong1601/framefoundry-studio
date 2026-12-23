@@ -19,7 +19,7 @@ Với **Reference**, chỉ thả một video MP4, MOV, MKV hoặc WebM. Xem bả
 
 ## Quy ước lưu trữ
 
-**Một nơi giao duy nhất.** Dù chạy bằng panel, `studio.py` hay lệnh riêng của từng skill, bản hoàn thiện đều nằm ở `output/<skill>/<sản-phẩm>-NN/vNNN/` với cùng tên tệp: `video.mp4`, `cover.jpg` (hoặc `subtitles.srt`), `metadata.json`. Các bộ dựng gọi chung hàm `core.workspace.deliver`, hàm này cấp số bản mới, không ghi đè bản cũ và làm mới `output/index.html`. Thư mục như `ban-NN`, `run-…`, `v3` trong `projects/` là bản làm việc, không phải nơi lấy video.
+**Một nơi giao duy nhất.** Dù chạy bằng panel, `studio.py` hay lệnh riêng của từng skill, bản hoàn thiện đều nằm ở `output/<skill>/<sản-phẩm>-NN/vNNN/` với cùng tên tệp: `video.mp4`, `cover.jpg` (hoặc `subtitles.srt`), `metadata.json`. Các bộ dựng gọi chung hàm `core.workspace.deliver`, hàm này cấp số bản mới, không ghi đè bản cũ và làm mới `output/index.html`. Thư mục như `ban-NN`, `run-…`, `v3` trong `projects/` là bản làm việc, không phải nơi lấy video. Sau khi giao, lệnh tự bỏ bản video trùng và tệp dựng trung gian ở đó, chỉ giữ nguồn, mã cảnh, ảnh soát và báo cáo. Tệp `da-giao.json` ghi video đã giao ở đâu.
 
 **Loại bìa chọn khi tạo dự án.** Một danh sách mã cho mọi skill: `co-ban` `xuan` `he` `thu` `dong` `tet` `valentine` `8-3` `30-4` `1-6` `trung-thu` `20-10` `halloween` `noel` `sale` `sale-luong-ve` `flash-sale` `black-friday` `sale-12.12` và `auto`. Viết có dấu như "Tết", "8/3" cũng nhận. Mã lạ thì lệnh dừng, không tự đổi sang loại khác.
 

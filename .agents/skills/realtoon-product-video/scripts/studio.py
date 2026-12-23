@@ -62,6 +62,7 @@ def main():
     fps=30;frames=math.ceil((audio_seconds(voice)+plan.get('tail',.40))*fps)
     v3=plan.get('version',1)>=3
     keyfile=out/'render.json'
+    if a.op=='qa' and (out/'da-giao.json').exists():return print('Đã soát lúc render. Video đã giao ở',read(out/'da-giao.json')['video'])
     def state():
         paths=[*d.glob('*.js'),d/'plan.json',d/'sources.json',*(d/k for k in manifest)]
         paths.extend(d/v['photo'] for v in plan.get('direction',{}).values() if v.get('photo'))

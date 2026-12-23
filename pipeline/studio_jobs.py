@@ -26,6 +26,7 @@ from core.workspace import (
     record,
     registry,
     slug,
+    tidy,
     write,
 )
 
@@ -299,4 +300,6 @@ def execute(i, name, op, update, files=None, interval=None, *, cover=None):
         if not technical["passed"]:
             raise ValueError("Chưa đạt chuẩn kỹ thuật · " + str(out.relative_to(ROOT)))
     update(95, "Ghi phiên bản mới", name)
-    return publish(i, name, out, pilot=op == "pilot")
+    result = publish(i, name, out, pilot=op == "pilot")
+    tidy(out, result)
+    return result
