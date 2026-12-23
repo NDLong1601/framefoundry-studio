@@ -148,7 +148,7 @@ function jacket(q,p){
 // Palm targets are given in camera space; bones, elbow and hand angle come from arm.js.
 // Upper arms sit behind the head, forearms and hands are returned so props can go between them.
 export function actor(q,t,o={}){
- const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p=LOOKS[o.look]||cast[coat],sh=p.sh||191,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
+ const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
  for(const [s,opt] of [[-1,left],[1,right]]){
   const A=transform(0,0,1,lean,sh*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
   globalThis.__arm?.push({s,A:j.A,E:j.E,W:j.W,ang:j.th,bend:j.bend,over:j.over,mode:opt.pose[2]>.5?opt.pose[1]:opt.pose[0]})

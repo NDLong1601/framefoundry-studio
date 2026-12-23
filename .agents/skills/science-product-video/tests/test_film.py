@@ -94,6 +94,20 @@ class Project(TestCase):
         try: return self.story(ok, ('const END=D-3.2', "const END=at('giỏ hàng')"))
         except SystemExit as e: return str(e)
 
+    def test_cover(self):
+        f = json.loads((self.job/'film.json').read_text('utf-8')); before = film.digest(self.job)
+        f['cover'] = dict(title='CỔ TAY TRỐNG TRƠN\nĐEO GÌ CHO HỢP', sub='Đồng hồ', theme='1/6'); (self.job/'film.json').write_text(json.dumps(f, ensure_ascii=False, indent=1), 'utf-8')
+        self.assertEqual(film.digest(self.job), before)
+        plan, note = film.cover_plan(self.job, f); self.assertEqual((plan['theme'], note), ('1-6', []))
+        keys = [*film.COVERS, 'sale-11.11']; pictures = set()
+        for p, r, b in film.make_covers(self.job, [{**plan, 'theme': k} for k in keys]):
+            self.assertEqual(Image.open(__import__('io').BytesIO(b)).size, (1080, 1920)); self.assertLess(r['titleBottom'], 760); self.assertGreater(r['titleSize'], 120); pictures.add(b)
+        self.assertEqual(len(pictures), len(keys))
+        for day, key in (('2027-01-27', 'tet'), ('2026-12-24', 'noel'), ('2027-07-10', 'he'), ('2026-11-11', 'sale-11.11')):
+            f['cover'].update(theme='auto', date=day); self.assertEqual(film.cover_plan(self.job, f)[0]['theme'], key)
+        with self.assertRaises(SystemExit): film.cover_plan(self.job, f, 'khong-co')
+        self.assertTrue(film.cover_plan(self.job, {**f, 'cover': {}})[1])
+
     def test_effect_level_follows_voice(self):
         S = film.load(KIT/'film/lib/sound.py', 'sound_test'); S.SFX = film.ROOT/'assets/sfx'; music = film.ROOT/'papercraft/kit/music/energetic.mp3'
         low = S.mix(self.job/'voice.wav', music, [(i*.4, 'pop', -9, 0) for i in range(14)], 6, None, self.tmp/'a.wav')

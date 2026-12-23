@@ -7,6 +7,7 @@
   check JOB                      khớp tay, độ giật, chữ tràn, mũi tên giỏ hàng, lỗi mã
   render JOB [--parts N ...] [--window A B]                           dựng hình
   mix JOB                        trộn tiếng, báo số cue và khoảng trống
+  cover JOB [--theme MÃ] [--title 'DẪN|NHẤN'] [--sheet]                 làm ảnh bìa, hoặc vẽ thử đủ 19 loại
   finish JOB [--no-publish]      soát, ghép, kiểm tra tệp cuối, đưa vào thư viện
 """
 import argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,tempfile,threading,time
@@ -89,6 +90,45 @@ def write_words(job):
     if not script.exists():print('Chưa có script.txt: phụ đề đang lấy từ máy nghe nên có thể sai tên hàng và thiếu dấu câu. Chép kịch bản vào script.txt rồi chạy lại words.')
     for a,v in cap:print(f'  {a:6.2f}  {v}')
     print('Khoảng nghỉ (chỗ đặt cú nhấn lớn):',' '.join(f'{a}-{b}' for a,b in P if b-a>=.2) or 'không có')
+# ---------- ảnh bìa: 19 loại cùng mã với Papercraft, tự chọn theo ngày đăng
+COVERS='co-ban xuan he thu dong tet valentine 8-3 30-4 1-6 trung-thu 20-10 halloween black-friday noel sale sale-luong-ve flash-sale'.split()
+def cover_plan(job,f,theme=None):
+    c=f.get('cover') or {};P=load(ROOT/'papercraft/scripts/cover.py','paper_cover');day=__import__('datetime').date.fromisoformat(c['date']) if c.get('date') else P.today();k=P.normalize_theme((theme or c.get('theme') or 'auto').replace('/','-'))
+    if k=='auto':k=P.auto_theme(day)
+    if k not in COVERS and not re.fullmatch(r'sale-\d{1,2}\.\d{1,2}',k):raise SystemExit(f'Không có loại bìa {k}. Có: '+', '.join(COVERS)+', sale-12.12, auto')
+    title=c.get('title') or '';note=[]
+    if not title.strip():
+        s=job/'script.txt';w=(s.read_text('utf-8') if s.exists() else ' '.join(x['w'] for x in json.loads((job/'timeline.json').read_text('utf-8'))['words'])).split()[:7];title=' '.join(w[:3]).strip(' ,.!?')+'\n'+' '.join(w[3:]).strip(' ,.!?');note.append('chưa viết tiêu đề bìa, đang lấy tạm câu mở đầu. Đặt cover.title trong film.json.')
+    if re.match('sale|flash|black',k):note.append(f'bìa {k} ghi khuyến mãi, chỉ giữ khi sản phẩm đang giảm giá thật. Không có thì đổi --theme.')
+    other=P.theme_conflict(title,k)
+    if other:note.append(f'tiêu đề nhắc dịp {other} nhưng bìa là {k}.')
+    photo=c.get('photo') or next(iter(f['photos']));return dict(theme=k,title=title.replace('|','\n'),sub=c.get('sub',''),badge=c.get('badge'),look=c.get('look') or f.get('look') or 'nam-o-nha',photo=photo),note
+def make_covers(job,plans):
+    f=film(job)
+    with tempfile.TemporaryDirectory() as t:                       # vẽ trong thư mục tạm nên dự án làm từ bản cũ cũng có bìa
+        d=Path(t)
+        for x in [*(FILM/'lib').glob('*.js'),FILM/'lib/page.html']:shutil.copy2(job/x.name if (job/'cover.js').exists() and (job/x.name).exists() else x,d/x.name)
+        (d/'story.js').write_text("export * from './cover.js'",'utf-8');L={}
+        for i,(k,v) in enumerate(f['photos'].items()):L[k]=f'anh{i}'+Path(v).suffix;shutil.copy2(job/v,d/L[k])
+        (d/'film.json').write_text(json.dumps({'photos':L}),'utf-8')
+        with Page(d) as pg:
+            for p in plans:
+                r=pg.evaluate("p=>{const r=lib.cover(q,{...p,badge:p.badge??undefined,img:photos[p.photo]});return [r,c.toDataURL('image/jpeg',.95)]}",p);yield p,r[0],base64.b64decode(r[1].split(',')[1])
+def cover(o):
+    f=film(o.job)
+    if o.title or o.sub or o.theme:
+        c=f.setdefault('cover',{})
+        for k in ('title','sub','theme'):
+            if getattr(o,k):c[k]=getattr(o,k).replace('|','\n')
+        cover_plan(o.job,f);(o.job/'film.json').write_text(json.dumps(f,ensure_ascii=False,indent=1),'utf-8')
+    p,note=cover_plan(o.job,f);d=o.job/'xem';d.mkdir(exist_ok=True)
+    if o.sheet:
+        w=390;h=w*16//9;K=[*COVERS,'sale-12.12'];S=Image.new('RGB',(5*w,4*h),'#171226')
+        for i,(q,_,b) in enumerate(make_covers(o.job,[{**p,'theme':k} for k in K])):S.paste(Image.open(io.BytesIO(b)).resize((w,h),1),(i%5*w,i//5*h));ImageDraw.Draw(S).text((i%5*w+8,i//5*h+6),q['theme'],fill='white',stroke_width=2,stroke_fill='black',font_size=20)
+        S.save(d/'bia-19-loai.jpg',quality=90);print(d/'bia-19-loai.jpg');return
+    (_,r,b),=make_covers(o.job,[p]);(d/'bia.jpg').write_bytes(b);print(d/'bia.jpg',f"loại {p['theme']}, vai {p['look']}")
+    if r['titleSize']<120:note.append('tiêu đề dài nên chữ nhỏ, rút cụm nhấn còn dưới 20 ký tự.')
+    for n in note:print('XEM ',n)
 # ---------- chọn vai: nam và nữ thay phiên, một sản phẩm không lặp phong cách
 CAST=json.loads((FILM/'cast.json').read_text('utf-8'));HISTORY='.cast-v9.json'   # nằm cạnh các dự án
 def past(d):return json.loads((d/HISTORY).read_text('utf-8')) if (d/HISTORY).exists() else []
@@ -249,7 +289,11 @@ def join(job,names,target):
     lst=job/'parts'/'list.txt';lst.write_text(''.join(f"file '{n}.mp4'\n" for n in names),'utf-8');run('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c','copy',target)
 def digest(job):
     h=hashlib.sha256()
-    for f in sorted([*job.glob('*.js'),*job.glob('*.png'),job/'film.json']):h.update(f.name.encode()+f.read_bytes())
+    for f in sorted([*job.glob('*.js'),*job.glob('*.png'),job/'film.json']):   # đổi bìa không bắt dựng lại hình
+        if f.name=='cover.js':continue
+        b=f.read_bytes()
+        if f.name=='film.json' and 'cover' in (d:=json.loads(b)):d.pop('cover');b=json.dumps(d,ensure_ascii=False,indent=1).encode()
+        h.update(f.name.encode()+b)
     return h.hexdigest()
 def render(o):
     job=o.job;F=film(job)['frames'];(job/'parts').mkdir(exist_ok=True);t=time.time();n=o.workers or lanes()
@@ -298,10 +342,15 @@ def finish(o):
     times=[round(D*(i+.5)/24,2) for i in range(24)];L=[]
     for t in times:L.append((t,out('ffmpeg','-v','error','-ss',t,'-i',mp4,'-frames:v','1','-vf','scale=330:-2','-c:v','mjpeg','-q:v','3','-f','image2pipe','-').stdout))
     tile([(t,b) for t,b in L],d/'review-final.jpg',330)
-    with Page(job) as pg:cover=float(pg.evaluate('lib.COVER??1'));jpg=frame(pg,cover,'clean' if f.get('poster') else 'draw')
-    if f.get('poster'):
+    old=f.get('poster') or {}                                      # cách cũ: bìa Chibi của Papercraft, hoặc một khung hình trong phim
+    if old:
+        with Page(job) as pg:jpg=frame(pg,float(pg.evaluate('lib.COVER??1')),'draw' if old.get('style')=='frame' else 'clean')
+    if old and old.get('style')!='frame':
         first=next(iter(f['photos'].values()));load(SKILL/'scripts/poster.py','science_poster').compose(d/'anh-bia.jpg',jpg,{'version':9,'poster':f['poster'],'title':f['poster'].get('title')},job/first,ROOT)
-    else:(d/'anh-bia.jpg').write_bytes(jpg)
+    elif old:(d/'anh-bia.jpg').write_bytes(jpg)
+    else:
+        p,note=cover_plan(job,f);(_,_,b),=make_covers(job,[p]);(d/'anh-bia.jpg').write_bytes(b);q['cover']={**p,'note':note};(d/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=1),'utf-8')
+        for n in note:print('BÌA ',n)
     print(json.dumps(q,ensure_ascii=False,indent=1))
     if wrong:raise SystemExit('CHƯA ĐẠT: '+', '.join(wrong))
     if not o.no_publish:
@@ -317,5 +366,6 @@ if __name__=='__main__':
     cmd('words',lambda o:write_words(o.job))
     c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')
     cmd('check',check);c=cmd('render',render);c.add_argument('--parts',nargs='+',type=int);c.add_argument('--window',nargs=2,type=float);c.add_argument('--workers',type=int)
+    c=cmd('cover',cover);c.add_argument('--theme');c.add_argument('--title');c.add_argument('--sub');c.add_argument('--sheet',action='store_true')
     cmd('mix',mix);c=cmd('finish',finish);c.add_argument('--no-publish',action='store_true');c.add_argument('--stale',action='store_true')
     o=p.parse_args();o.fn(o)
