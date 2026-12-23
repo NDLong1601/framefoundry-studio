@@ -55,7 +55,7 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
   const mask=path(q,p.fem?JAW:d,grad(q,-198,58,196,-31,'#eb6356','#ff985f','#ffb870','#ffdb89'))
   q.save();q.clip(mask)
   path(q,'M-248 -113L-97 -133Q-194 10 -117 113Q-53 197 72 173Q190 158 213 80L234 252H-274Z','#cf455252')
-  if(!p.fem)path(q,'M-218 -155Q-179 -58 -120 -60Q-81 -42 -47 -76Q-38 -62 -67 -43Q31 -21 83 -71Q143 -62 166 -110L175 -182Z','#bd364643')
+  if(!p.fem&&!p.front)path(q,'M-218 -155Q-179 -58 -120 -60Q-81 -42 -47 -76Q-38 -62 -67 -43Q31 -21 83 -71Q143 -62 166 -110L175 -182Z','#bd364643')
   path(q,'M160 -142Q207 -12 194 57Q181 126 132 168Q243 139 244 -20L234 -211Z','#fff099')
   q.restore()
   group(q,u,v,1,()=>{
@@ -98,6 +98,7 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
     if(p.fem)lips(q,joy,frown,startle)
    },-.075*joy)
   })
+  if(p.specs)group(q,u,v,1,()=>p.specs(q))
   if(over)group(q,u*.7,v*.7,1,()=>over(q))
   const w=.04*turn+.017*sin(4.2*t)+wave;if(p.front)group(q,0,0,1,()=>p.front(q,p,sway),w*.5);else hair(q,p,w,style)
   p.over?.(q,t)
