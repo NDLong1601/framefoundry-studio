@@ -30,6 +30,32 @@ class Words(TestCase):
         self.assertTrue(all(len(c[1].split()) > 1 for c in cap))
 
 
+class Casting(TestCase):
+    def pick(self, text, product='sp', history=(), **k): return film.choose(text, product, list(history), **k)[0]
+
+    def test_people_alternate_unless_script_names_one(self):
+        man = dict(job='a', product='x', look='nam-polo'); woman = dict(job='b', product='y', look='nu-bep')
+        self.assertTrue(self.pick('Cái quạt này mát lắm', history=[man]).startswith('nu-'))
+        self.assertTrue(self.pick('Cái quạt này mát lắm', history=[man, woman]).startswith('nam-'))
+        self.assertTrue(self.pick('Nhiều ông ngại mua', history=[woman, man]).startswith('nam-'))
+        self.assertTrue(self.pick('Chị em nào hay trôi son', history=[man, woman]).startswith('nu-'))
+        self.assertTrue(self.pick('Đi êm chân', '46_Giay_Mary_Jane_Nu', [woman]).startswith('nu-'))
+        self.assertEqual(self.pick('Hàng Việt Nam, ví dụ vậy', history=[man])[:3], 'nu-')
+
+    def test_look_fits_and_never_repeats_for_one_product(self):
+        self.assertEqual(self.pick('Sữa rửa mặt nam sạch mụn, làn da mềm'), 'nam-o-nha')
+        self.assertEqual(self.pick('Bình nước cho phòng tập', who='nu'), 'nu-the-thao')
+        self.assertTrue(film.CAST['looks'][self.pick('Quyển sách này hay')].get('plain'))
+        H = []
+        for i in range(6): H.append(dict(job=str(i), product='dh', look=self.pick('Đồng hồ cho nam giới', 'dh', H)))
+        self.assertEqual(len({h['look'] for h in H}), 6)
+        with self.assertRaises(SystemExit): self.pick('x', look='nam-khong-co')
+
+    def test_registry_matches_drawings(self):
+        drawn = set(__import__('re').findall(r"^ '((?:nam|nu)-[a-z-]+)':", (KIT/'film/lib/cast.js').read_text('utf-8'), 8))
+        self.assertEqual(drawn, set(film.CAST['looks']))
+
+
 class Project(TestCase):
     @classmethod
     def setUpClass(cls):
@@ -55,6 +81,9 @@ class Project(TestCase):
         ok = ('export const DRAFT=true\n', '')
         self.assertIn('DRAFT', self.story())
         self.assertEqual(self.story(ok), '')
+        first = json.loads((self.job/'film.json').read_text('utf-8'))['look']
+        subprocess.run([sys.executable, str(KIT/'scripts/film.py'), 'cast', str(self.job), '--look', 'nu-dao-pho'], check=True, capture_output=True)
+        self.assertNotEqual(first, 'nu-dao-pho'); self.assertEqual(self.story(ok), '')
         self.assertIn('với quá tầm', self.story(ok, ('[200,1080,130]', '[-400,300,130]')))
         self.assertIn('giỏ hàng', self.story(ok, ('cart(q,t,END+.4)', 'cart(q,t,END+.4,112,1500)')))
         self.assertIn('ra ngoài khung', self.story(ok, ('cart(q,t,END+.4)', "cart(q,t,END+.4);pin(q,[500,700],[1000,700],'Nhãn dài quá khung hình',t,1,3,mint)")))

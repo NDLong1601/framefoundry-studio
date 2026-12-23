@@ -1,0 +1,21 @@
+{
+ "_": "Vai và phong cách của Science V9. Hình vẽ ở lib/cast.js, cùng mã. for: từ trong kịch bản hoặc tên thư mục gợi tới phong cách này. plain: mặc được cho mọi sản phẩm khi không từ nào khớp. folder: từ trong tên thư mục sản phẩm. Chỉ là gợi ý, người dựng đọc kịch bản rồi quyết định.",
+ "people": {
+  "nam": {"name": "Nhân vật nam", "folder": ["nam", "men", "nam giới"], "only": ["nam giới", "cho nam", "của nam", "anh em", "các ông", "nhiều ông", "mấy ông", "cạo râu", "râu", "cà vạt", "đồng hồ nam", "dong ho nam", "rửa mặt nam", "rua mat nam", "ví nam", "vi nam", "áo polo nam", "dành cho nam"]},
+  "nu": {"name": "Nhân vật nữ", "folder": ["nu", "nữ", "femme", "women"], "only": ["chị em", "các chị", "các bà", "mấy bà", "nhiều bà", "các nàng", "vùng kín", "kỳ kinh", "kinh nguyệt", "cho nữ", "phụ nữ", "son môi", "thỏi son", "cây son", "kẻ mắt", "mascara", "váy", "đầm", "băng vệ sinh", "mẹ bầu", "tẩy trang", "đồng hồ nữ", "dong ho nu", "túi xách nữ", "dành cho nữ"]}
+ },
+ "looks": {
+  "nam-o-nha": {"name": "Ở nhà, áo choàng tắm", "for": ["rửa mặt", "sữa tắm", "dầu gội", "đi tắm", "phòng tắm", "làn da", "da mặt", "da dầu", "mụn", "kem dưỡng", "ngủ", "đánh răng", "khăn tắm", "khăn mặt", "cạo râu"]},
+  "nam-cong-so": {"plain": 1, "name": "Công sở, sơ mi gi-lê", "for": ["đồng hồ", "sơ mi", "khách hàng", "văn phòng", "tiệc", "ví da", "cái ví", "giày da", "thắt lưng", "đi làm", "laptop"]},
+  "nam-polo": {"plain": 1, "name": "Áo polo, hằng ngày", "for": ["áo polo", "gia đình", "xe máy", "ô tô", "điện thoại", "sạc", "quạt", "dụng cụ", "bàn phím"]},
+  "nam-the-thao": {"name": "Thể thao, băng đô", "for": ["tập luyện", "phòng tập", "tập gym", "gym", "chạy bộ", "thể thao", "protein", "whey", "creatine", "mồ hôi", "bình nước", "giày thể thao", "đá bóng", "cơ bắp"]},
+  "nam-duong-pho": {"plain": 1, "name": "Đường phố, hoodie và mũ", "for": ["tai nghe", "balo", "ba lô", "sinh viên", "đi học", "chơi game", "đi chơi", "du lịch", "mũ", "loa", "giới trẻ", "áo khoác", "áo hoodie"]},
+  "nam-bep": {"name": "Vào bếp, tạp dề", "for": ["nấu", "bếp", "chảo", "nồi", "gia vị", "con dao", "món ăn", "bữa", "cà phê", "cốc", "hộp cơm", "rửa chén", "rửa bát", "lau nhà"]},
+  "nu-o-nha": {"name": "Ở nhà, băng đô nơ", "for": ["rửa mặt", "sữa tắm", "dầu gội", "tẩy trang", "làn da", "da mặt", "da dầu", "mụn", "kem dưỡng", "serum", "mặt nạ", "dưỡng", "ngủ", "khăn tắm", "khăn mặt"]},
+  "nu-cong-so": {"plain": 1, "name": "Công sở, blazer tím", "for": ["văn phòng", "đi làm", "sơ mi", "đồng hồ", "laptop", "khách hàng", "cốc", "cà phê", "sổ tay", "điện thoại", "sạc"]},
+  "nu-dao-pho": {"plain": 1, "name": "Dạo phố, mũ nồi", "for": ["son", "túi xách", "du lịch", "chống nắng", "áo khoác", "chụp ảnh", "đi chơi", "dạo phố", "mùa đông", "balo", "ba lô", "tai nghe"]},
+  "nu-the-thao": {"name": "Thể thao, tóc đuôi ngựa", "for": ["tập luyện", "phòng tập", "yoga", "gym", "chạy bộ", "giảm cân", "mồ hôi", "bình nước", "giày thể thao", "protein", "whey", "vitamin"]},
+  "nu-bep": {"name": "Vào bếp, tóc búi", "for": ["nấu", "bếp", "chảo", "nồi", "gia vị", "món ăn", "bữa", "hộp cơm", "rửa chén", "rửa bát", "lau nhà", "gia đình", "cho con", "các con"]},
+  "nu-da-tiec": {"name": "Dạ tiệc, váy ngọc trai", "for": ["tiệc", "nước hoa", "trang sức", "son", "váy", "đầm", "quà", "hẹn hò", "tết", "giáng sinh"]}
+ }
+}

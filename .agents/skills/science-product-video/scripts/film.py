@@ -1,6 +1,7 @@
 """Phim vẽ tay theo voice (Science V9).
 
   new JOB --voice V --script T --product anh.png [ten=anh2.png ...]   tạo dự án, mốc từng từ, phụ đề
+  cast [JOB] [--who nam|nu] [--look MÃ] [--sheet]                      xem lịch sử vai, đổi vai, hoặc vẽ bảng 12 phong cách
   words JOB                      làm lại words.js sau khi sửa script.txt hoặc timeline.json
   sheet JOB [giây ...] [--every S] [--range A B] [--guide]            bảng khung hình để soát
   check JOB                      khớp tay, độ giật, chữ tràn, mũi tên giỏ hàng, lỗi mã
@@ -8,7 +9,7 @@
   mix JOB                        trộn tiếng, báo số cue và khoảng trống
   finish JOB [--no-publish]      soát, ghép, kiểm tra tệp cuối, đưa vào thư viện
 """
-import argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,threading,time
+import argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,tempfile,threading,time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
@@ -88,6 +89,45 @@ def write_words(job):
     if not script.exists():print('Chưa có script.txt: phụ đề đang lấy từ máy nghe nên có thể sai tên hàng và thiếu dấu câu. Chép kịch bản vào script.txt rồi chạy lại words.')
     for a,v in cap:print(f'  {a:6.2f}  {v}')
     print('Khoảng nghỉ (chỗ đặt cú nhấn lớn):',' '.join(f'{a}-{b}' for a,b in P if b-a>=.2) or 'không có')
+# ---------- chọn vai: nam và nữ thay phiên, một sản phẩm không lặp phong cách
+CAST=json.loads((FILM/'cast.json').read_text('utf-8'));HISTORY='.cast-v9.json'   # nằm cạnh các dự án
+def past(d):return json.loads((d/HISTORY).read_text('utf-8')) if (d/HISTORY).exists() else []
+def count(text,words):t=' '.join(re.findall(r'\w+',text.lower().replace('_',' ')));return sum(len(re.findall(rf'(?<!\w){re.escape(w.replace("_"," "))}(?!\w)',t)) for w in words)
+def choose(text,product,history,who=None,look=None):
+    """Trả về mã phong cách và lý do. Giới tính theo sản phẩm nếu lời nói rõ, còn lại đổi vai so với phim gần nhất."""
+    L=CAST['looks']
+    if look:
+        if look not in L:raise SystemExit(f'Không có phong cách {look}. Có: '+', '.join(L))
+        return look,'chỉ định'
+    if who:why='chỉ định vai'
+    else:
+        folder=product.lower().replace('_',' ').replace('viet nam','').replace('việt nam','')   # tên thư mục hay không dấu: Giay_Nu, Sua_Rua_Mat_Nam
+        n={k:count(text,v['only'])+5*bool(count(folder,v['folder'])) for k,v in CAST['people'].items()}
+        if n['nam']!=n['nu']:who=max(n,key=n.get);why='lời đọc nhắm tới '+('nam' if who=='nam' else 'nữ')
+        else:who='nu' if history and history[-1]['look'].startswith('nam') else 'nam';why='đổi vai so với phim gần nhất' if history else 'phim đầu tiên'
+    mine=[k for k in L if k.startswith(who+'-')];same=[h['look'] for h in history if h['product']==product];recent=[h['look'] for h in history if h['look'] in mine]
+    fit={k:count(text,L[k]['for']) for k in mine};last=lambda k:max((i for i,x in enumerate(recent) if x==k),default=-1)
+    return min(mine,key=lambda k:(same.count(k),not fit[k] and not L[k].get('plain'),recent[-1:]==[k],-min(fit[k],3),last(k))),why
+def assign(job,product,who=None,look=None):
+    if not (job/'cast.js').exists():raise SystemExit('Dự án này làm từ bộ khung cũ, chưa có hai nhân vật. Tạo dự án mới bằng film.py new.')
+    H=[h for h in past(job.parent) if h['job']!=job.name];s=job/'script.txt';text=s.read_text('utf-8') if s.exists() else ' '.join(w['w'] for w in json.loads((job/'timeline.json').read_text('utf-8'))['words'])
+    pick,why=choose(text+' '+product,product,H,who,look);f=film(job);f.update(look=pick,product=product);(job/'film.json').write_text(json.dumps(f,ensure_ascii=False,indent=1),'utf-8')
+    (job.parent/HISTORY).write_text(json.dumps(H+[{'job':job.name,'product':product,'look':pick}],ensure_ascii=False,indent=1),'utf-8');print(f"Vai: {pick} ({CAST['looks'][pick]['name']}), {why}. Đổi bằng: film.py cast JOB --look MÃ")
+    before=[h for h in H if h['product']==product]
+    if before:print('Cùng sản phẩm đã có:',', '.join(f"{h['job']} ({h['look']})" for h in before),'- bối cảnh và cảnh mở đầu phải khác các phim này.')
+def cast(o):
+    if o.sheet:
+        with tempfile.TemporaryDirectory() as t:
+            d=Path(t)
+            for f in [*(FILM/'lib').glob('*.js'),FILM/'lib/page.html']:shutil.copy2(f,d/f.name)
+            shutil.copy2(FILM/'looks.js',d/'story.js');(d/'film.json').write_text('{"photos":{}}','utf-8')
+            with Page(d) as pg:L=[(k,frame(pg,i+.5)) for i,k in enumerate(pg.evaluate('lib.IDS'))]
+        w=330;h=430;S=Image.new('RGB',(6*w,-(-len(L)//6)*h))
+        for i,(k,b) in enumerate(L):S.paste(Image.open(io.BytesIO(b)).crop((0,260,1080,1667)).resize((w,h),1),(i%6*w,i//6*h))
+        out_=ROOT/'output/comparisons/science-v9-nhan-vat.jpg';out_.parent.mkdir(parents=True,exist_ok=True);S.save(out_,quality=90);print(out_);return
+    if o.job:assign(o.job,film(o.job).get('product') or o.job.name,o.who,o.look)
+    else:
+        for h in past(ROOT/'projects/science')[-20:]:print(f"{h['look']:14} {h['job']}  [{h['product']}]")
 def new(o):
     job=o.job;voice=o.voice.resolve()
     if job.exists() and any(job.iterdir()):raise SystemExit(f'{job} đã có tệp. Chọn tên khác.')
@@ -107,7 +147,7 @@ def new(o):
     (job/'sources.json').write_text(json.dumps({k:{'path':str(v),'sha256':hashlib.sha256(Path(v).read_bytes()).hexdigest()} for k,v in src.items()},ensure_ascii=False,indent=1),'utf-8')
     if o.timeline:shutil.copy2(o.timeline,job/'timeline.json')
     else:run(sys.executable,ROOT/'pipeline/transcribe.py',job,'--summary-only')
-    write_words(job);print('Dự án:',job)
+    write_words(job);assign(job,o.product_id or voice.parent.name,o.who,o.look);print('Dự án:',job)
 
 # ---------- trình duyệt
 class Page:
@@ -272,7 +312,8 @@ def finish(o):
 if __name__=='__main__':
     sys.stdout.reconfigure(encoding='utf-8',errors='replace');p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);s=p.add_subparsers(dest='cmd',required=True);job=lambda v:Path(v).resolve()
     def cmd(name,fn):c=s.add_parser(name);c.add_argument('job',type=job);c.set_defaults(fn=fn);return c
-    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path)
+    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id')
+    c=s.add_parser('cast');c.add_argument('job',type=job,nargs='?');c.set_defaults(fn=cast);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--sheet',action='store_true')
     cmd('words',lambda o:write_words(o.job))
     c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')
     cmd('check',check);c=cmd('render',render);c.add_argument('--parts',nargs='+',type=int);c.add_argument('--window',nargs=2,type=float);c.add_argument('--workers',type=int)

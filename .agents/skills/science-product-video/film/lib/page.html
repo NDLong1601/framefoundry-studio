@@ -2,7 +2,7 @@
 <script type=module>
 try{
 await document.fonts.load('40px Viet');await document.fonts.load('40px Display')
-const film=await (await fetch('film.json')).json();window.photos={}
+const film=await (await fetch('film.json')).json();window.film=film;window.photos={}
 for(const [k,f] of Object.entries(film.photos)){const i=new Image();i.src=f;await i.decode();photos[k]=i}
 window.q=c.getContext('2d',{alpha:false})
 window.lib=await import('./story.js');window.ready=1

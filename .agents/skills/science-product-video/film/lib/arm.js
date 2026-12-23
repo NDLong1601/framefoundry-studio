@@ -33,19 +33,20 @@ export function hull(q,p,r,e,f,c){
  const a=Math.atan2(dy,dx),b=Math.acos((r-f)/d)
  q.arc(p[0],p[1],r,a+b,a+2*PI-b);q.arc(e[0],e[1],f,a-b,a+b);q.closePath();q.fill()
 }
+const round=hull
 const lerp=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u)]
 export function upperArm(q,j,p,s){
- const {A,E}=j
+ const {A,E}=j,m=p.slim||1,hull=(q,a,r,b,f,c)=>round(q,a,r*m,b,f*m,c)
  if(p.short){const M=lerp(A,E,.74),d=Math.hypot(E[0]-A[0],E[1]-A[1])||1,ux=(E[0]-A[0])/d,uy=(E[1]-A[1])/d
   hull(q,A,50,E,45,'#d9694c');hull(q,A,48,E,41,'#ffb26e');hull(q,A,76,M,74,p.shade);hull(q,A,76,M,66,p.coat)
-  if(d>90)group(q,M[0]+ux*44,M[1]+uy*44,1,()=>{box(q,-13,-66,26,132,12,p.trim);box(q,-13,-66,9,132,4,p.shirt)},Math.atan2(uy,ux));return}
+  if(d>90)group(q,M[0]+ux*44,M[1]+uy*44,m,()=>{box(q,-13,-66,26,132,12,p.trim);box(q,-13,-66,9,132,4,p.shirt)},Math.atan2(uy,ux));return}
  hull(q,A,75,E,74,p.shade);hull(q,A,76,E,64,p.coat)
  const n=[E[1]-A[1],A[0]-E[0]],l=Math.hypot(...n)||1,o=n[0]*s>0?1:-1,nx=n[0]/l*o,ny=n[1]/l*o
  if(l>70)stroke(q,[[A[0]+nx*52,A[1]+ny*52],[E[0]+nx*44,E[1]+ny*44]],s===1?'#ffe9a8':p.light,12)
 }
 // `wear` paints whatever sits on the wrist: local x runs along the arm to the hand, y across it. `slide` bares the wrist.
 export function foreArm(q,j,p,s,skin,wear,slide=0){
- const {A,E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,ux=(W[0]-E[0])/d,uy=(W[1]-E[1])/d,z=1+clamp(W[2],-100,400)/1700,ang=Math.atan2(uy,ux)
+ const {A,E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,ux=(W[0]-E[0])/d,uy=(W[1]-E[1])/d,z=1+clamp(W[2],-100,400)/1700,ang=Math.atan2(uy,ux),m=p.slim||1,hull=(q,a,r,b,f,c)=>round(q,a,r*m,b,f*m,c)
  const cut=Math.min(mix(38,146,slide),d*.68),C=[W[0]-ux*cut,W[1]-uy*cut],n=[-uy,ux],o=n[0]*s>0?1:-1
  if(p.short){hull(q,E,49,W,37*z,'#d9694c');hull(q,E,45,W,32*z,skin);if(d>120)stroke(q,[[E[0]+n[0]*o*28,E[1]+n[1]*o*28],[W[0]-ux*30+n[0]*o*20*z,W[1]-uy*30+n[1]*o*20*z]],'#ffd9a0',9)}
  else{
@@ -55,7 +56,7 @@ export function foreArm(q,j,p,s,skin,wear,slide=0){
   hull(q,E,63.5,lerp(E,A,.34),65,p.coat)
   if(d>120)stroke(q,[[E[0]+n[0]*o*42,E[1]+n[1]*o*42],[C[0]-ux*20+n[0]*o*36*z,C[1]-uy*20+n[1]*o*36*z]],p.light,10)
   for(let i=0;i<3;i++){const c=lerp(E,C,.16+i*.17);if(d>150)stroke(q,[[c[0]-n[0]*o*48,c[1]-n[1]*o*48],[c[0]-n[0]*o*22+ux*12,c[1]-n[1]*o*22+uy*12]],p.fold||'#00000018',7)}
-  group(q,C[0],C[1],z,()=>{box(q,-30,-62,60,124,17,p.shade);box(q,-27,-60,54,118,15,p.shirt);box(q,14,-56,6,110,3,p.trim);oval(q,-6,-o*36,8,8,'#ffd36a','#a8702a',2.5)},ang)
+  group(q,C[0],C[1],z*m,()=>{box(q,-30,-62,60,124,17,p.shade);box(q,-27,-60,54,118,15,p.shirt);box(q,14,-56,6,110,3,p.trim);oval(q,-6,-o*36,8,8,'#ffd36a','#a8702a',2.5)},ang)
  }
  if(wear)group(q,W[0]-ux*68*z,W[1]-uy*68*z,z,()=>wear(q,Math.cos(ang)<-.05),ang)
 }

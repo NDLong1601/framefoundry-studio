@@ -1,4 +1,5 @@
 import {solve,upperArm,foreArm,drawHand,wristPoint,HAND} from './arm.js'
+import {LOOKS,wrapTorso,lashes,lips,pearl} from './cast.js'
 import {white,mint,orange,sin,cos,group,grad,path,oval,circle,stroke,spark} from './lab.js'
 
 
@@ -32,7 +33,8 @@ function hair(q,p,wave,style){
   }
  },wave)
 }
-export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown=0,close=0,style='tuft',wave=0,over,after,smirk=0}={}){
+const JAW='M-202 -64C-195 -179 -116 -201 2 -203C159 -203 205 -130 211 -4C226 118 128 196 14 212C-132 210 -214 126 -202 -64Z'
+export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown=0,close=0,style='tuft',wave=0,over,after,smirk=0,sway=0}={}){
  const u=turn*27,v=nod*16
  group(q,0,0,1,()=>{
   if(style==='clip'){
@@ -41,17 +43,19 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
    path(q,'M-195 -254Q-130 -315 -53 -280',null,'#d77891',13)
    path(q,'M-164 -220L-46 -230',null,mint,24)
   }
+  p.back?.(q,p,sway)
   oval(q,-5,-46,222,219,deep)
-  for(let s of [-1,1]){
+  if(!p.ear)for(let s of [-1,1]){
    oval(q,s*196,37,52,63,s>0?sun:'#e76558')
    oval(q,s*198,40,39,45,s>0?skin:cheek)
    path(q,'M'+(s*218)+' 33 q'+(-s*18)+' -19 '+(-s*23)+' 8',null,'#de574f',9)
   }
+  if(p.pearl)pearl(q,1)
   const d='M-204 -64C-197 -179 -116 -201 2 -203C159 -203 207 -130 214 1C234 132 135 203 19 211C-142 216 -220 137 -204 -64Z'
-  const mask=path(q,d,grad(q,-198,58,196,-31,'#eb6356','#ff985f','#ffb870','#ffdb89'))
+  const mask=path(q,p.fem?JAW:d,grad(q,-198,58,196,-31,'#eb6356','#ff985f','#ffb870','#ffdb89'))
   q.save();q.clip(mask)
   path(q,'M-248 -113L-97 -133Q-194 10 -117 113Q-53 197 72 173Q190 158 213 80L234 252H-274Z','#cf455252')
-  path(q,'M-218 -155Q-179 -58 -120 -60Q-81 -42 -47 -76Q-38 -62 -67 -43Q31 -21 83 -71Q143 -62 166 -110L175 -182Z','#bd364643')
+  if(!p.fem)path(q,'M-218 -155Q-179 -58 -120 -60Q-81 -42 -47 -76Q-38 -62 -67 -43Q31 -21 83 -71Q143 -62 166 -110L175 -182Z','#bd364643')
   path(q,'M160 -142Q207 -12 194 57Q181 126 132 168Q243 139 244 -20L234 -211Z','#fff099')
   q.restore()
   group(q,u,v,1,()=>{
@@ -59,7 +63,7 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
    for(let s of [-1,1]){
     const x=s*84+3*turn,y=11+6*nod,r=1+.137*startle
     oval(q,s*131,73,39,18,'#ff6855b5',null,0,s*.137)
-    for(let n=0;n<3;n++)circle(q,s*(118+n*13),66-(n%2)*7,3.6,'#d84b48')
+    if(!p.fem)for(let n=0;n<3;n++)circle(q,s*(118+n*13),66-(n%2)*7,3.6,'#d84b48')
     group(q,x,y,r,()=>{
      if(shut<.88){
       const h=(1-shut)*(49+9*startle-10*joy)
@@ -70,12 +74,14 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
       oval(q,xx,yy,24,31,'#854069');oval(q,xx,yy-3,23,28,deep);circle(q,xx+7,yy-13,8,white)
       circle(q,xx-9,yy+9,4,'#87c8e5');q.restore()
       path(q,'M-42 '+(-h*.41)+'Q-3 '+(-h*1.55)+' 39 '+(-h*.54),null,deep,6)
+      if(p.fem)lashes(q,s,h)
      }else{
       const bend=joy>.3?-32:25
       path(q,'M-36 3Q0 '+bend+' 36 0',null,deep,11)
+      if(p.fem)lashes(q,s,0,1)
      }
-     group(q,0,-73-24*startle+13*frown,1,()=>{
-      path(q,'M-35 2 Q0 -18 34 3',null,deep,15)
+     group(q,0,-73-(p.fem?13:24)*startle+13*frown,1,()=>{
+      path(q,p.fem?'M-34 4Q-4 -24 34 1':'M-35 2 Q0 -18 34 3',null,p.fem?p.hair:deep,p.fem?10:15)
      },s*(.39*frown-.06+.075*sin(t*2)))
     })
    }
@@ -88,11 +94,13 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
      path(q,'M-52 -7Q0 1 54 -17Q37 44 0 39Q-39 38 -52 -7Z','#672046')
      path(q,'M-46 -6Q0 0 48 -14L41 0Q-3 17 -40 5Z',white)
      path(q,'M-20 31Q-1 13 26 25Q3 46 -20 31Z','#ff5367')
-    }else path(q,'M-31 3Q0 '+(22-48*frown)+' 34 -2',null,'#762444',9)
+    }else if(!p.fem)path(q,'M-31 3Q0 '+(22-48*frown)+' 34 -2',null,'#762444',9)
+    if(p.fem)lips(q,joy,frown,startle)
    },-.075*joy)
   })
   if(over)group(q,u*.7,v*.7,1,()=>over(q))
-  hair(q,p,.04*turn+.017*sin(4.2*t)+wave,style)
+  const w=.04*turn+.017*sin(4.2*t)+wave;if(p.front)group(q,0,0,1,()=>p.front(q,p,sway),w*.5);else hair(q,p,w,style)
+  p.over?.(q,t)
   if(after)after(q)
  },tilt)
 }
@@ -119,7 +127,8 @@ function polo(q,p,o){
  path(q,'M-232 560Q0 606 238 552L241 606Q0 662 -236 616Z','#fff2d4');path(q,'M-236 616Q0 662 241 606L243 634Q0 690 -238 644Z','#ffb03d')
  circle(q,124,372,19,'#fff2d4');spark(q,124,372,15,'#ffb03d')
 }
-function torso(q,p,o){(p===cast.polo?polo:p===cast.robe?robe:p===cast.suit?shirt:jacket)(q,p,o)}
+const BASE={robe,shirt,polo}
+function torso(q,p,o){if(p.torso)return typeof p.torso==='string'?BASE[p.torso](q,p,o):wrapTorso(q,p,o);(p===cast.polo?polo:p===cast.robe?robe:p===cast.suit?shirt:jacket)(q,p,o)}
 function jacket(q,p){
  path(q,'M-224 332Q-312 206 -181 164Q-73 124 127 148Q290 158 235 301Z',p.shade)
  path(q,'M-244 245Q-245 152 -110 155L110 156Q207 142 243 206Q263 245 228 272L94 205L-117 209Z',p.light)
@@ -138,25 +147,26 @@ function jacket(q,p){
 // Palm targets are given in camera space; bones, elbow and hand angle come from arm.js.
 // Upper arms sit behind the head, forearms and hands are returned so props can go between them.
 export function actor(q,t,o={}){
- const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p=cast[coat],turn=o.turn||0,nod=o.nod||0,arms={}
+ const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p=LOOKS[o.look]||cast[coat],sh=p.sh||191,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
  for(const [s,opt] of [[-1,left],[1,right]]){
-  const A=transform(0,0,1,lean,191*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
+  const A=transform(0,0,1,lean,sh*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
   globalThis.__arm?.push({s,A:j.A,E:j.E,W:j.W,ang:j.th,bend:j.bend,over:j.over,mode:opt.pose[2]>.5?opt.pose[1]:opt.pose[0]})
-  const size=k*1.05*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
+  const size=k*1.05*(p.hand||1)*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
   arms[s<0?'L':'R']={j,upper:()=>upperArm(q,j,p,s),
    fore:()=>group(q,x,y,k,()=>foreArm(q,j,p,s,skin,opt.wear,opt.slide)),
    hand:part=>drawHand(q,hx,hy,size,s,j.th,opt.pose,part,opt.turn??1)}
  }
  group(q,x,y,k,()=>{
+  if(p.behind)group(q,turn*15,nod*21,1,()=>p.behind(q,p,sway),tilt*.6)
   group(q,0,0,1,()=>torso(q,p,{...o,t}),lean,1)
   arms.L.upper();arms.R.upper()
-  group(q,turn*15,nod*21,1,()=>face(q,p,t,o),0,1)
+  group(q,turn*15,nod*21,1,()=>face(q,p,t,{...o,sway}),0,1)
  })
  return arms
 }
 // where the wrist is on stage, without drawing anything
-export function wristOn(o,s,opt){const {x,y,k,lean=0}=o,A=transform(0,0,1,lean,191*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt),w=wristPoint(j);return {x:x+k*w[0],y:y+k*w[1],a:w[2],k:k*w[3]}}
+export function wristOn(o,s,opt){const {x,y,k,lean=0}=o,A=transform(0,0,1,lean,(LOOKS[o.look]?.sh||191)*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt),w=wristPoint(j);return {x:x+k*w[0],y:y+k*w[1],a:w[2],k:k*w[3]}}
 function robe(q,p){
  path(q,'M-240 800L-214 345Q-228 236 -86 196L78 194Q226 226 220 345L250 800Z',grad(q,-226,430,226,330,p.shade,'#f0cfc0',p.coat,p.light))
  path(q,'M-76 128H70L78 214L22 470L-70 232Z',grad(q,-60,140,60,260,'#c9485a','#f58a5c','#ffb56f'))

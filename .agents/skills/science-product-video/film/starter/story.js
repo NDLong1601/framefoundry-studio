@@ -13,7 +13,7 @@ const END=D-3.2                                    // cảnh mời bấm giỏ
 // ---------- diễn: mắt đi trước, đầu theo sau, thân theo cuối
 export function pose(t){
  const b=sin(t*2.6),h=HIT,e=END
- return {k:.92,coat:'robe',style:'tuft',
+ return {k:.92,look:film.look,                    // vai và phong cách, film.py cast đã chọn; đổi trang phục giữa phim thì đổi mã ở đây
   x:540+K(t,[0,24],[2,-10],[h-.4,0],[h,-10],[h+.18,-150],[h+1,-140],[D,-140]),
   y:800+6*b+K(t,[0,0],[h-.3,10],[h,4],[h+.12,-44],[h+.32,14],[h+.5,0],[D,0]),
   lean:K(t,[0,-.03],[2,.04],[h,0],[h+.1,-.1],[h+.5,.03],[D,0]),
