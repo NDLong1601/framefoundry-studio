@@ -26,7 +26,7 @@ Nền tảng: [xikhar/papercraft](https://github.com/xikhar/papercraft) 0.7.0 (M
 
 [Máy quay theo hành động](examples/pho-nang/CAMERA.md) hỗ trợ bám nhân vật, chuyển nét, đổi góc khi trao đồ và căn mốc máy theo cụm từ trong timeline. Chạy `python -B papercraft/demos/camera_demos.py` để tạo bốn đoạn thử.
 
-[Thư viện không gian giấy](examples/pho-nang/README.md) có 8 bản đồ, 35 địa điểm, nhân vật phụ và xe cộ. Chạy `python papercraft/scripts/world_plan.py <ten> --timeline projects/<ten>/timeline.json` trước khi viết phim để gợi ý bản đồ theo lời thoại và lịch sử cục bộ. Các phim bỏ qua `world` vẫn dùng sân khấu V2.
+[Thư viện không gian giấy](examples/pho-nang/README.md) có 8 bản đồ, 35 địa điểm, nhân vật phụ và xe cộ. Chạy `python papercraft/scripts/world_plan.py <ten> --timeline projects/papercraft/<ten>/timeline.json` trước khi viết phim để gợi ý bản đồ theo lời thoại và lịch sử cục bộ. Các phim bỏ qua `world` vẫn dùng sân khấu V2.
 
 ## Cấu trúc
 
@@ -69,12 +69,12 @@ papercraft/
 $env:PYTHONUTF8 = '1'
 python -B papercraft/scripts/check.py <ten>     # story.py + validate_film --require-world + camera/sign/clip audit, chỉ in lỗi
 python -B papercraft/scripts/sheet.py <ten>     # 9 khung chính ghép vào films/<ten>/frames/sheet.jpg
-python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --no-paper-audio --require-world --subtitles projects/<ten>/timeline.json
+python papercraft/scripts/fast.py papercraft/films/<ten> projects/papercraft/<ten>/voice.wav papercraft/films/<ten>/frames/<luot>/film.mp4 --no-paper-audio --require-world --subtitles projects/papercraft/<ten>/timeline.json
 python papercraft/scripts/sfx.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/film.mp4 papercraft/films/<ten>/frames/<luot>/sfx.mp4
 python papercraft/scripts/music.py papercraft/films/<ten>/frames/<luot>/sfx.mp4 papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4
-python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4 projects/<ten>/timeline.json --clean-render
+python papercraft/scripts/deliver.py papercraft/films/<ten>/film.json papercraft/films/<ten>/frames/<luot>/video-giay-nhac.mp4 projects/papercraft/<ten>/timeline.json --clean-render
 ```
 
-Bản giao nằm trong `projects/<ten>/outputs/`. `deliver.py` chọn dự án chứa timeline và dùng tên thư mục phim nếu timeline ở ngoài `projects/`. Mỗi lần xuất lại tạo `outputs-2/`, `outputs-3/`, … trong cùng dự án. Khi chạy `batch.py render`, mỗi voice có một dự án `<ten>-NN` với thư mục `outputs/` và log `batch.log`.
+Bản giao nằm trong `output/papercraft/<ten>/vNNN/`, mỗi lần xuất lại tăng một số. `deliver.py` lấy tên theo dự án chứa timeline, hoặc theo thư mục phim nếu timeline ở ngoài `projects/`. Khi chạy `batch.py`, mỗi voice có một dự án `projects/papercraft/<ten>-NN` với log `batch.log`.
 
-Mặc định mỗi thư mục bản giao có `video-giay.mp4` và `anh-bia.jpg`. Thêm `--srt` vào `deliver.py` hoặc `batch.py render` để giao `phu-de.srt` thay bìa.
+Mặc định mỗi thư mục bản giao có `video.mp4` và `cover.jpg`. Thêm `--srt` vào `deliver.py` hoặc `batch.py render` để giao `subtitles.srt` thay bìa. Chọn loại bìa bằng `--cover` khi `prep`.

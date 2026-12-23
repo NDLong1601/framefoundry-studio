@@ -5,16 +5,21 @@ Input: one voice file or a folder of N voices (.wav/.mp3/.m4a, any names), and a
 with --image or found next to the voices. Voices are taken in file-name order and become projects <ten>-NN, numbered
 from --start (default 1). A single voice is a batch of one.
 
-  # 1. prepare: voice -> projects/<ten>-NN/voice.wav (original quality) + timeline.json + source.json + product.png,
+  # 1. prepare: voice -> projects/papercraft/<ten>-NN/voice.wav (original quality) + timeline.json + source.json +
+  #    product.png,
   #    papercraft/films/<ten>-NN/index.html + product-cut.png (background removed with rembg when needed)
-  python papercraft/scripts/batch.py prep <voice-hoac-thu-muc> --name <ten> [--image <anh>] [--start 1]
+  python papercraft/scripts/batch.py prep <voice-hoac-thu-muc> --name <ten> [--image <anh>] [--start 1] \
+      [--cover tet] [--cover-title "DẪN|NHẤN"] [--cover-sub "Tên sản phẩm"]
   # 2. write papercraft/films/<ten>-NN/story.json, compile film.json with story.py (see SKILL.md), then render all:
-  python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <ten> [--start 1] [--full] [--jobs N] [--theme auto] [--srt]
+  python papercraft/scripts/batch.py render <voice-hoac-thu-muc> --name <ten> [--start 1] [--full] [--jobs N] [--cover auto] [--srt]
+
+The cover type given at prep is kept in project.json and used by render. Pass --cover to render to override it.
+Every finished video becomes a new version: output/papercraft/<ten>-NN/vNNN/video.mp4 + cover.jpg.
 
 Render follows the same 7.0 chain as a single film: validate_film.py --require-world --timeline, fast.py with
 --no-paper-audio and burned pill subtitles, sfx.py (natural foley), music.py (music bed + -14 LUFS), deliver.py.
 
-Each project remembers the voice it was made from (projects/<ten>-NN/source.json: file name, size, SHA-256).
+Each project remembers the voice it was made from (source.json: file name, size, SHA-256).
 prep and render stop when the input folder no longer matches, for example after a voice was added in the middle,
 so a video can never be rendered with another voice's timeline or film.
 """
@@ -31,11 +36,12 @@ from tempfile import TemporaryDirectory, mkdtemp
 
 from PIL import Image
 
-from delivery_paths import PROJECTS_ROOT
+from delivery_paths import PAPER, job_dir
 
 HERE = Path(__file__).resolve().parent
 PC = HERE.parent
 REPO = PC.parent
+sys.path.insert(0, str(REPO))
 AUDIO = ('.wav', '.mp3', '.m4a', '.aac', '.ogg', '.flac')
 IMAGE = ('.png', '.webp', '.jpg', '.jpeg')
 
@@ -137,19 +143,38 @@ def run(cmd, log, *, show_output=False):
         print(result.stdout.strip(), flush=True)
 
 
+def remember(project, key, a):
+    """Register the project for Studio and keep the cover asked for."""
+    from core import workspace as ws
+
+    cover = covers.request(a.theme, a.cover_title, a.cover_sub)
+    record = project / 'project.json'
+    if record.is_file():
+        info = ws.read(record)
+    elif project.parent.name == PAPER:
+        ws.record('papercraft', key, product=a.name, take=key.removeprefix(a.name + '-'))
+        info = ws.read(record)
+    else:
+        info = {'skill': 'papercraft', 'name': key}
+    if cover:
+        info['cover'] = {**info.get('cover', {}), **cover}
+        ws.write(record, info)
+
+
 def prep(a):
     sys.path.insert(0, str(REPO / 'pipeline'))
     img = product(a.src, a.image)
     plan = items(a.src, a.name, a.start)
-    clashes = [(key, why) for key, voice in plan if (why := check_source(PROJECTS_ROOT / key, voice))]
+    clashes = [(key, why) for key, voice in plan if (why := check_source(job_dir(key), voice))]
     if clashes:
         for key, why in clashes:
             print(f'{key}: {why}', file=sys.stderr)
         sys.exit('batch: the voices no longer match these projects. Use another --name or --start, '
                  'or move the old projects away first.')
     for key, voice in plan:
-        pj = PROJECTS_ROOT / key
+        pj = job_dir(key)
         pj.mkdir(parents=True, exist_ok=True)
+        remember(pj, key, a)
         # Keep the original sample rate and channels; transcribe.py makes its own 16 kHz copy for recognition.
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', voice, '-map', '0:a:0', '-c:a', 'pcm_s16le',
                         pj / 'voice.wav'], check=True)
@@ -166,7 +191,8 @@ def prep(a):
         T = json.loads((pj / 'timeline.json').read_text(encoding='utf-8-sig'))
         dur = T.get('duration') or (T['words'][-1]['e'] if T.get('words') else 0)
         has_film = 'có' if (fd / 'film.json').exists() else 'chưa có'
-        print(f'{key}: {voice.name} ({dur:.1f} s) -> projects/{key}/timeline.json, papercraft/films/{key}/ (film.json: {has_film})')
+        print(f'{key}: {voice.name} ({dur:.1f} s) -> {pj.relative_to(REPO).as_posix()}/timeline.json, '
+              f'papercraft/films/{key}/ (film.json: {has_film})')
 
 
 def render(a):
@@ -174,7 +200,7 @@ def render(a):
     cut = next((p for key, _ in plan if (p := PC / 'films' / key / 'product-cut.png').exists()), None)
     done, failed, t_all = 0, [], time.time()
     for key, voice in plan:
-        fd, pj = PC / 'films' / key, PROJECTS_ROOT / key
+        fd, pj = PC / 'films' / key, job_dir(key)
         film_json, wav, tl = fd / 'film.json', pj / 'voice.wav', pj / 'timeline.json'
         why = check_source(pj, voice) or (None if tl.exists() else 'no timeline.json, run prep first')
         if why:
@@ -219,7 +245,7 @@ def render(a):
             continue
         done += 1
         print(f'{key}: xong {time.time() - t0:.0f} s', flush=True)
-    print(f'batch: {done} video trong {(time.time() - t_all) / 60:.1f} phút -> {PROJECTS_ROOT}')
+    print(f'batch: {done} video trong {(time.time() - t_all) / 60:.1f} phút -> output/papercraft/')
     if failed:
         sys.exit(f'batch: lỗi ở {", ".join(failed)}')
 
@@ -234,8 +260,16 @@ ap.add_argument('--full', action='store_true', help='render natively at 1080x192
 ap.add_argument('--fps', type=int, default=30)
 ap.add_argument('--jobs', type=int, help='parallel render segments for fast.py (default: 3 on GPU, 4 on CPU)')
 ap.add_argument('--fast', action='store_true', help=argparse.SUPPRESS)  # old flag: render is always fast.py now
-ap.add_argument('--theme')
+ap.add_argument('--cover', '--theme', dest='theme', help='cover type: tet, noel, 8-3, sale-12.12, ... or auto')
+ap.add_argument('--cover-title', help='prep only: cover title, LEAD|PUNCH')
+ap.add_argument('--cover-sub', help='prep only: product name on the cover')
 ap.add_argument('--srt', action='store_true', help='deliver plain-text subtitles instead of a cover')
 ap.add_argument('--date')
 a = ap.parse_args()
+from core import covers  # noqa: E402 - needs the repo on sys.path
+
+try:
+    a.theme = a.theme and covers.theme(a.theme)
+except ValueError as error:
+    ap.error(str(error))
 prep(a) if a.step == 'prep' else render(a)

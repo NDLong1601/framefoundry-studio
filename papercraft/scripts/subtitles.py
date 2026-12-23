@@ -1,6 +1,6 @@
 """timeline.json (pipeline/transcribe.py) -> fixed-position 1-line karaoke ASS subtitles for a 1080x1920 TikTok paper film.
 
-    python papercraft/scripts/subtitles.py projects/<ten>/timeline.json out.ass|out.srt [--style pill|outline] [--y 0.76]
+    python papercraft/scripts/subtitles.py projects/papercraft/<ten>/timeline.json out.ass|out.srt [--style pill|outline] [--y 0.76]
 
 - The pill stays at a fixed vertical center of 76% (1459px by default).
 - The 76px font uses a box up to 94px tall before the border. Preview the

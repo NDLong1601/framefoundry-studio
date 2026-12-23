@@ -1,6 +1,7 @@
 """Phim vẽ tay theo voice (Science V9).
 
   new JOB --voice V --script T --product anh.png [ten=anh2.png ...]   tạo dự án, mốc từng từ, phụ đề
+      [--cover tet] [--cover-title 'DẪN|NHẤN'] [--cover-sub 'Tên hàng']   chọn luôn loại bìa. JOB chỉ là tên thì dự án nằm trong projects/science
   cast [JOB] [--who nam|nu] [--look MÃ] [--sheet]                      xem lịch sử vai, đổi vai, hoặc vẽ bảng 12 phong cách
   words JOB                      làm lại words.js sau khi sửa script.txt hoặc timeline.json
   sheet JOB [giây ...] [--every S] [--range A B] [--guide]            bảng khung hình để soát
@@ -24,6 +25,9 @@ def find_root():
 ROOT=find_root();sys.path.insert(0,str(ROOT))
 def run(*a,**k):return sp.run([str(x) for x in a],check=True,**k)
 def out(*a):return sp.run([str(x) for x in a],capture_output=True,check=True)
+def jobdir(v):
+    from core.workspace import home
+    return home('science',v)
 def film(job):
     if not (job/'film.json').exists():raise SystemExit(f'{job} chưa phải dự án V9. Tạo bằng film.py new.')
     return json.loads((job/'film.json').read_text('utf-8'))
@@ -169,7 +173,10 @@ def cast(o):
     else:
         for h in past(ROOT/'projects/science')[-20:]:print(f"{h['look']:14} {h['job']}  [{h['product']}]")
 def new(o):
+    from core.covers import request
     job=o.job;voice=o.voice.resolve()
+    try:card=request(o.cover,o.cover_title,o.cover_sub)            # sai mã loại bìa thì dừng trước khi tạo gì
+    except ValueError as e:raise SystemExit(str(e))
     if job.exists() and any(job.iterdir()):raise SystemExit(f'{job} đã có tệp. Chọn tên khác.')
     items=[(m[1],Path(m[2])) if (m:=re.match(r'([a-z][a-z0-9]*)=(.+)',p)) else ('product' if i==0 else f'product{i+1}',Path(p)) for i,p in enumerate(o.product)]
     for f in [voice,*(f for _,f in items),*(x for x in (o.script,o.timeline) if x)]:
@@ -183,11 +190,12 @@ def new(o):
     for name,path in items:
         src[name]=path;prepare_video_cutout(path,job/f'{name}.png');photos[name]=f'{name}.png'
     x=pcm(job/'voice.wav');n=math.ceil((len(x)/16000+.15)*FPS)
-    (job/'film.json').write_text(json.dumps({'version':9,'name':job.name,'duration':round(n/FPS,3),'frames':n,'voice':'voice.wav','music':'papercraft/kit/music/energetic.mp3','photos':photos},ensure_ascii=False,indent=1),'utf-8')
+    (job/'film.json').write_text(json.dumps({'version':9,'name':job.name,'duration':round(n/FPS,3),'frames':n,'voice':'voice.wav','music':'papercraft/kit/music/energetic.mp3','photos':photos,**({'cover':card} if card else {})},ensure_ascii=False,indent=1),'utf-8')
     (job/'sources.json').write_text(json.dumps({k:{'path':str(v),'sha256':hashlib.sha256(Path(v).read_bytes()).hexdigest()} for k,v in src.items()},ensure_ascii=False,indent=1),'utf-8')
     if o.timeline:shutil.copy2(o.timeline,job/'timeline.json')
     else:run(sys.executable,ROOT/'pipeline/transcribe.py',job,'--summary-only')
     write_words(job);assign(job,o.product_id or voice.parent.name,o.who,o.look);print('Dự án:',job)
+    print('Bìa:',f"loại {card['theme']}" if card.get('theme') else 'chưa chọn loại, sẽ tự chọn theo ngày đăng (đổi bằng film.py cover JOB --theme MÃ)')
 
 # ---------- trình duyệt
 class Page:
@@ -354,14 +362,14 @@ def finish(o):
     print(json.dumps(q,ensure_ascii=False,indent=1))
     if wrong:raise SystemExit('CHƯA ĐẠT: '+', '.join(wrong))
     if not o.no_publish:
-        from core.workspace import publish
-        print('Đã đưa vào thư viện:',publish('science',job.name,d))
+        from core.workspace import deliver
+        deliver('science',job.name,d)
     else:print('ĐẠT:',mp4)
 
 if __name__=='__main__':
-    sys.stdout.reconfigure(encoding='utf-8',errors='replace');p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);s=p.add_subparsers(dest='cmd',required=True);job=lambda v:Path(v).resolve()
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace');p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);s=p.add_subparsers(dest='cmd',required=True);job=jobdir
     def cmd(name,fn):c=s.add_parser(name);c.add_argument('job',type=job);c.set_defaults(fn=fn);return c
-    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id')
+    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id');c.add_argument('--cover','--theme');c.add_argument('--cover-title');c.add_argument('--cover-sub')
     c=s.add_parser('cast');c.add_argument('job',type=job,nargs='?');c.set_defaults(fn=cast);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--sheet',action='store_true')
     cmd('words',lambda o:write_words(o.job))
     c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')

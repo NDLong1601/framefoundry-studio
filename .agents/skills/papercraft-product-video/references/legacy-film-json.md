@@ -4,7 +4,7 @@ Chỉ dùng khi sửa hoặc render lại phim cũ không có `world`. Phim mớ
 
 ## Trường chính
 
-- **timeline**: đường dẫn tương đối tới `timeline.json` (ví dụ `"../../../projects/<ten>/timeline.json"`) để nhân vật nhép miệng theo biên độ giọng `env`.
+- **timeline**: đường dẫn tương đối tới `timeline.json` (ví dụ `"timeline.json"` cạnh phim, hoặc `"../../../projects/papercraft/<ten>/timeline.json"`) để nhân vật nhép miệng theo biên độ giọng `env`.
 - **duration**: độ dài phim, khớp `timeline.duration` trong 0,6 s (`validate_film` báo lỗi khi lệch với `--require-world`).
 - **product**: `{ "image": "product-cut.png" }`.
 - **stations**: 3–5 sân khấu cách nhau từ 26 đơn vị, `"time": "day" | "night"`. Các `kind`: `gym`, `date`/`street`, `workbench`/`closeup`, `hero`/`stage`, `room`/`bedroom`/`clinic`/`bathroom`/`pool`/`meadow`.

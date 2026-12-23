@@ -1,4 +1,8 @@
-"""Package the MP4 with one cover, or a plain-text SRT when --srt is set."""
+"""Package the MP4 with one cover, or a plain-text SRT when --srt is set.
+
+Without an explicit output folder the result becomes a new version in output/papercraft/<project>/vNNN/
+(video.mp4, cover.jpg or subtitles.srt, review/contact-sheet.jpg), the same place as every other skill.
+"""
 import argparse
 import json
 import os
@@ -10,7 +14,16 @@ import zlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from delivery_paths import PROJECTS_ROOT, project_dir, reserve_delivery_dir
+from delivery_paths import project_dir
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO))
+
+
+def chosen_cover(a):
+    """The cover type given when the project was created (batch.py prep --cover)."""
+    record = project_dir(a.film, a.timeline) / 'project.json'
+    return json.loads(record.read_text(encoding='utf-8-sig')).get('cover', {}) if record.is_file() else {}
 
 
 def make_cover(a, F, destination):
@@ -20,7 +33,7 @@ def make_cover(a, F, destination):
     downs = {p: e['t'] for e in F['events'] for p in e.get('down', [])}
     big_prod_ids = [p['id'] for p in F['props'] if p['type'] == 'product' and p.get('height', 8) > 5]
     prod = [ups[pid] for pid in big_prod_ids if pid in ups]
-    cv = F.get('cover', {})
+    cv = {**F.get('cover', {}), **chosen_cover(a)}
     ct = cv.get('t', (prod[0] + 1.6) if prod else F['duration'] * 0.45)
 
 
@@ -163,33 +176,60 @@ def package(a, output):
     return companion
 
 
+def contact_sheet(video, target):
+    """Twelve frames spread over the finished file, for the last look before handing over."""
+    probe = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', video],
+                           check=True, capture_output=True, text=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', video, '-vf',
+                    f'fps=12/{float(probe.stdout):.3f},scale=270:480,tile=4x3', '-frames:v', '1', target], check=True)
+
+
+def publish(a, staged):
+    """Hand the staged files to the shared library."""
+    from core.quality import probe
+    from core.workspace import deliver, write
+
+    contact_sheet(staged / 'video-giay.mp4', staged / 'review-final.jpg')
+    technical = probe(staged / 'video-giay.mp4')
+    write(staged / 'technical.json', technical)
+    if not technical['passed']:
+        print('cảnh báo: thông số video lệch chuẩn giao, xem review/technical.json', file=sys.stderr)
+    project = project_dir(a.film, a.timeline)
+    return deliver('papercraft', project.name, staged, origin=project)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('film')
     ap.add_argument('video')
     ap.add_argument('timeline')
-    ap.add_argument('out', nargs='?', help=f'explicit output directory (default: {PROJECTS_ROOT}/<project>/outputs)')
+    ap.add_argument('out', nargs='?', help='explicit output directory (default: a new version in output/papercraft/<project>)')
     ap.add_argument('--srt', action='store_true', help='deliver plain-text subtitles instead of a cover')
     ap.add_argument('--clean-render', action='store_true', help='remove the dedicated frames/render-* folder after successful delivery')
-    ap.add_argument('--theme', help='cover theme (cover.py --list), default film.json cover.theme or auto')
+    ap.add_argument('--theme', '--cover', dest='theme',
+                    help='cover type (cover.py --list), default: the one given at prep, film.json cover.theme, or auto')
     ap.add_argument('--date', help='posting date YYYY-MM-DD for theme auto')
     ap.add_argument('--cover-style', choices=['chibi', 'papercraft'], help='override cover visual style')
     a = ap.parse_args()
-    output = Path(a.out) if a.out else reserve_delivery_dir(project_dir(a.film, a.timeline))
-    try:
+    if a.theme:
+        from core.covers import theme
+        a.theme = theme(a.theme)
+    scratch = REPO / 'tmp/studio'
+    scratch.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix='paper-', dir=scratch) as temp:
+        output = Path(a.out) if a.out else Path(temp)
         render = cleanup_folder(a, output) if a.clean_render else None
         companion = package(a, output)
-    except BaseException:
         if a.out is None:
-            shutil.rmtree(output)
-        raise
+            publish(a, output)
 
     if render:
         try:
             shutil.rmtree(render)
         except OSError as error:
             print(f'cleanup pending: {render}: {error}', file=sys.stderr)
-    print(f'delivered -> {output}: video-giay.mp4, {companion}')
+    if a.out:
+        print(f'delivered -> {output}: video-giay.mp4, {companion}')
 
 
 if __name__ == '__main__':

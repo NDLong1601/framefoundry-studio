@@ -2,10 +2,10 @@
 """Bóc lời thoại tiếng Việt kèm mốc thời gian từng từ + đường biên độ giọng (để nhép miệng).
 
 Cách dùng:
-    python3 pipeline/transcribe.py projects/<ten-du-an>
+    python3 pipeline/transcribe.py projects/<skill>/<ten>
 
-Đầu vào : projects/<ten>/voice.(wav|mp3|m4a)
-Đầu ra  : projects/<ten>/timeline.json
+Đầu vào : projects/<skill>/<ten>/voice.(wav|mp3|m4a)
+Đầu ra  : projects/<skill>/<ten>/timeline.json
           { duration, fps, words:[{w,s,e}], lines:[{s,e,words:[i..]}], env:[0..1 mỗi khung hình] }
 
 Mô hình: sherpa-onnx zipformer tiếng Việt (tải tự động từ GitHub release lần đầu, ~250 MB).

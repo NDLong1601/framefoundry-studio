@@ -9,6 +9,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from core import covers
 from core.quality import probe
 from core.workspace import (
     INPUTS,
@@ -73,7 +74,7 @@ def available(i, name):
     return ops
 
 
-def execute(i, name, op, update, files=None, interval=None):
+def execute(i, name, op, update, files=None, interval=None, *, cover=None):
     m = registry()[i]
     adapter = m["adapter"]
     folder = SKILLS / m["name"] / "scripts"
@@ -91,7 +92,7 @@ def execute(i, name, op, update, files=None, interval=None):
                 stdout=out,
                 stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL,
-                env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"},
+                env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "FRAMEFOUNDRY_PUBLISH": "0"},
             )
         if r.returncode:
             raise RuntimeError(
@@ -101,6 +102,7 @@ def execute(i, name, op, update, files=None, interval=None):
             )
 
     if op == "prepare":
+        cover = covers.request(**(cover or {}))
         base = key(slug(name))
         seq = 1
         while True:
@@ -189,7 +191,10 @@ def execute(i, name, op, update, files=None, interval=None):
             write(p / "sources.json", {"film": str(film.relative_to(ROOT))})
         else:
             raise ValueError("Chưa có bộ điều hợp cho skill")
-        record(i, name, product=base, take=num)
+        if cover and adapter == "canvas":
+            plan = read(p / "plan.json")
+            write(p / "plan.json", dict(plan, poster={**plan.get("poster", {}), **cover}))
+        record(i, name, product=base, take=num, **({"cover": cover} if cover else {}))
         for sub in [
             "voices",
             "transcripts",

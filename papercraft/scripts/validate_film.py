@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pre-render validator for papercraft/films/<ten>/film.json (Diorama V2).
 
-    python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json [--timeline projects/<ten>/timeline.json]
+    python papercraft/scripts/validate_film.py papercraft/films/<ten>/film.json [--timeline projects/papercraft/<ten>/timeline.json]
 
 Checks:
 1. Product cutout image exists & has non-empty alpha channel.
