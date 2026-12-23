@@ -1,0 +1,76 @@
+"""V9 film route: words, sound levels, and the checks that must refuse a bad film."""
+import importlib.util, json, shutil, subprocess, sys, tempfile, wave
+from pathlib import Path
+from unittest import TestCase, main
+import numpy as np
+from PIL import Image
+KIT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(KIT/'scripts'))
+import film
+
+
+def heard(text, step=.3):
+    return [dict(w=w, s=round(i*step, 2), e=round((i+1)*step, 2)) for i, w in enumerate(text.split())]
+
+
+class Words(TestCase):
+    def test_script_spelling_keeps_heard_time(self):
+        got, ratio = film.align('Đồng hồ M40, đính đá!', heard('đồng hồ em bốn mươi đính đá'), 2.1)
+        self.assertEqual([w[2] for w in got], ['Đồng', 'hồ', 'M40,', 'đính', 'đá!'])
+        self.assertEqual([got[0][0], got[3][0], got[4][0]], [0, 1.5, 1.8])
+        self.assertTrue(all(a[0] <= b[0] for a, b in zip(got, got[1:])))
+        self.assertGreater(ratio, .6)
+
+    def test_captions_keep_every_word_and_fit(self):
+        text = 'Nhiều ông cứ ngại mua đồng hồ vì sợ hàng đắt tiền quá xót ví, còn mua mấy mẫu rẻ quá thì mặt nhựa ọp ẹp nhìn phát lộ ngay.'
+        words, _ = film.align(text, heard(text), 9)
+        cap = film.captions(words)
+        self.assertEqual(' '.join(c[1] for c in cap), text)
+        self.assertLessEqual(max(len(c[1]) for c in cap), 30)
+        self.assertTrue(all(len(c[1].split()) > 1 for c in cap))
+
+
+class Project(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = Path(tempfile.mkdtemp()); src = cls.tmp/'nguon'; src.mkdir(); cls.job = cls.tmp/'phim'
+        t = np.arange(6*16000)/16000; x = (.3*np.sin(2*np.pi*180*t)*((t % 1.5) < 1.1)*32767).astype('<i2')
+        with wave.open(str(src/'voice.wav'), 'wb') as w:
+            w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(x.tobytes())
+        im = Image.new('RGBA', (200, 400)); im.paste((200, 60, 60, 255), (20, 20, 180, 380)); im.save(src/'anh.png')
+        (src/'loi.txt').write_text('Cổ tay trống trơn, đeo thử cái này đi mày.', 'utf-8')
+        (src/'t.json').write_text(json.dumps(dict(duration=6, words=heard('cổ tay trống trơn đeo thử cái này đi mày', .5))), 'utf-8')
+        subprocess.run([sys.executable, str(KIT/'scripts/film.py'), 'new', str(cls.job), '--voice', str(src/'voice.wav'), '--script', str(src/'loi.txt'), '--product', str(src/'anh.png'), '--timeline', str(src/'t.json')], check=True, capture_output=True)
+
+    @classmethod
+    def tearDownClass(cls): shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def story(self, *swaps):
+        p = self.job/'story.js'; s = (KIT/'film/starter/story.js').read_text('utf-8')
+        for a, b in swaps:
+            self.assertIn(a, s); s = s.replace(a, b, 1)
+        p.write_text(s, 'utf-8'); return ' | '.join(film.audit(self.job)['fail'])
+
+    def test_checks(self):
+        ok = ('export const DRAFT=true\n', '')
+        self.assertIn('DRAFT', self.story())
+        self.assertEqual(self.story(ok), '')
+        self.assertIn('với quá tầm', self.story(ok, ('[200,1080,130]', '[-400,300,130]')))
+        self.assertIn('giỏ hàng', self.story(ok, ('cart(q,t,END+.4)', 'cart(q,t,END+.4,112,1500)')))
+        self.assertIn('ra ngoài khung', self.story(ok, ('cart(q,t,END+.4)', "cart(q,t,END+.4);pin(q,[500,700],[1000,700],'Nhãn dài quá khung hình',t,1,3,mint)")))
+        self.assertIn('khác', self.story(ok, ('const wall=(q,t)=>', "const wall=(q,t)=>{wall0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nconst wall0=(q,t)=>")))
+        self.assertIn('Không có trong lời đọc', self.broken(ok))
+
+    def broken(self, ok):
+        try: return self.story(ok, ('const END=D-3.2', "const END=at('giỏ hàng')"))
+        except SystemExit as e: return str(e)
+
+    def test_effect_level_follows_voice(self):
+        S = film.load(KIT/'film/lib/sound.py', 'sound_test'); S.SFX = film.ROOT/'assets/sfx'; music = film.ROOT/'papercraft/kit/music/energetic.mp3'
+        low = S.mix(self.job/'voice.wav', music, [(i*.4, 'pop', -9, 0) for i in range(14)], 6, None, self.tmp/'a.wav')
+        high = S.mix(self.job/'voice.wav', music, [(i*.4, 'pop', 3, 0) for i in range(14)], 6, None, self.tmp/'b.wav')
+        self.assertAlmostEqual(high['fxVsVoiceMedian']-low['fxVsVoiceMedian'], 12, delta=1.5)
+        with self.assertRaises(SystemExit): S.mix(self.job/'voice.wav', music, [(1, 'khong-co', 0, 0)], 6, None, self.tmp/'c.wav')
+
+
+if __name__ == '__main__': main()

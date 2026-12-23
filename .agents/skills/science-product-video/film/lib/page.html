@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><style>@font-face{font-family:Viet;src:url(/font.ttf)}@font-face{font-family:Display;src:url(/title.ttf)}</style><canvas id=c width=1080 height=1920></canvas>
+<script type=module>
+try{
+await document.fonts.load('40px Viet');await document.fonts.load('40px Display')
+const film=await (await fetch('film.json')).json();window.photos={}
+for(const [k,f] of Object.entries(film.photos)){const i=new Image();i.src=f;await i.decode();photos[k]=i}
+window.q=c.getContext('2d',{alpha:false})
+window.lib=await import('./story.js');window.ready=1
+}catch(e){window.failed=String(e.stack||e)}
+</script>

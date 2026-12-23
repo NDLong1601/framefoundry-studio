@@ -1,0 +1,280 @@
+"""Phim vẽ tay theo voice (Science V9).
+
+  new JOB --voice V --script T --product anh.png [ten=anh2.png ...]   tạo dự án, mốc từng từ, phụ đề
+  words JOB                      làm lại words.js sau khi sửa script.txt hoặc timeline.json
+  sheet JOB [giây ...] [--every S] [--range A B] [--guide]            bảng khung hình để soát
+  check JOB                      khớp tay, độ giật, chữ tràn, mũi tên giỏ hàng, lỗi mã
+  render JOB [--parts N ...] [--window A B]                           dựng hình
+  mix JOB                        trộn tiếng, báo số cue và khoảng trống
+  finish JOB [--no-publish]      soát, ghép, kiểm tra tệp cuối, đưa vào thư viện
+"""
+import argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,threading,time
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+import numpy as np
+from PIL import Image,ImageDraw
+
+SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5
+def find_root():
+    for d in [Path(os.environ['FRAMEFOUNDRY_ROOT'])] if os.environ.get('FRAMEFOUNDRY_ROOT') else SKILL.parents:
+        if (d/'pipeline/transcribe.py').exists() and (d/'papercraft/kit/fonts').exists():return d
+    raise SystemExit('Không thấy gốc framefoundry-studio. Đặt biến FRAMEFOUNDRY_ROOT.')
+ROOT=find_root();sys.path.insert(0,str(ROOT))
+def run(*a,**k):return sp.run([str(x) for x in a],check=True,**k)
+def out(*a):return sp.run([str(x) for x in a],capture_output=True,check=True)
+def film(job):
+    if not (job/'film.json').exists():raise SystemExit(f'{job} chưa phải dự án V9. Tạo bằng film.py new.')
+    return json.loads((job/'film.json').read_text('utf-8'))
+def load(path,name):
+    s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
+
+# ---------- lời đọc
+def plain(w):return re.sub(r'[^\w]','',w.lower())
+def pcm(path,rate=16000):return np.frombuffer(out('ffmpeg','-v','error','-i',path,'-ac','1','-ar',rate,'-f','f32le','-').stdout,'<f4')
+def pauses(x,rate=16000,least=.12):
+    h=rate//100;e=np.array([20*np.log10(np.sqrt((x[i:i+h]**2).mean())+1e-6) for i in range(0,len(x)-h,h)]);quiet=list(e<e.max()-38)+[False];a=None;L=[]
+    for i,q in enumerate(quiet):
+        if q and a is None:a=i
+        if not q and a is not None:
+            if i-a>=least*100:L.append([round(a/100,2),round(i/100,2)])
+            a=None
+    return L
+def align(script,heard,end):
+    """Chữ lấy từ kịch bản, thời gian lấy từ bản nghe. Trả về [[đầu, cuối, chữ]] và tỉ lệ khớp."""
+    toks=[w for w in script.split() if plain(w)];a=[plain(w) for w in toks];b=[plain(w['w']) for w in heard];m=difflib.SequenceMatcher(None,a,b,False);T=[None]*len(a)
+    for tag,i,j,k,l in m.get_opcodes():
+        if tag=='equal' or tag=='replace' and j-i==l-k:
+            for n in range(j-i):T[i+n]=heard[k+n]['s']
+        elif tag=='replace':
+            for n in range(j-i):T[i+n]=heard[k+int(n*(l-k)/(j-i))]['s'] if n==0 else None
+    known=[(i,t) for i,t in enumerate(T) if t is not None]
+    if not known:raise SystemExit('Kịch bản không khớp với voice.')
+    X,Y=zip(*known);t=[float(v) for v in np.interp(range(len(T)),X,Y)]
+    for i in range(known[-1][0]+1,len(T)):t[i]=t[i-1]+.2
+    return [[round(s,2),round(min(t[i+1] if i+1<len(t) else end,s+.45),2),w] for i,(s,w) in enumerate(zip(t,toks))],m.ratio()
+# Từ hay mở đầu một ý mới: ngắt trước chúng nghe thuận hơn ngắt theo độ dài
+JOIN=set('hay hoặc mà với vì nên thì còn để khi xem như rồi bên từ tới lại nhưng và nếu cho bằng trong lên không chứ là'.split())
+def captions(words,width=24):
+    """Ngắt theo dấu câu, rồi chia đều cụm dài. Không bao giờ để một chữ lẻ ở cuối."""
+    phrases,cur=[],[]
+    for w in words:
+        cur.append(w)
+        if re.search(r'[.,!?;:…]["”’)]*$',w[2]):phrases.append(cur);cur=[]
+    if cur:phrases.append(cur)
+    cap=[]
+    for p in phrases:
+        size=lambda i,j:sum(len(w[2])+1 for w in p[i:j])-1
+        n=len(p);best=[0]+[math.inf]*n;back=[0]*(n+1);goal=size(0,n)/math.ceil(size(0,n)/width)
+        for j in range(1,n+1):
+            for i in range(j):
+                s=size(i,j);gap=p[j][0]-p[j-1][0] if j<n else 0
+                c=best[i]+(s-goal)**2+(900 if s>width+3 else 0)+(120 if j-i==1 and n>1 else 0)-min(60,120*max(0,gap-.25))-(45 if j<n and plain(p[j][2]) in JOIN else 0)
+                if c<best[j]:best[j]=c;back[j]=i
+        cuts=[];j=n
+        while j:cuts.append((back[j],j));j=back[j]
+        cap+=[[p[i][0],' '.join(w[2] for w in p[i:j])] for i,j in reversed(cuts)]
+    return cap
+def write_words(job):
+    f=film(job);T=json.loads((job/'timeline.json').read_text('utf-8'));script=job/'script.txt'
+    text=script.read_text('utf-8-sig') if script.exists() else ' '.join(w['w'] for w in T['words'])
+    words,ratio=align(text,T['words'],T['duration']);cap=captions(words);P=pauses(pcm(job/f['voice']))
+    J=lambda v:json.dumps(v,ensure_ascii=False)
+    (job/'words.js').write_text('// Sinh bởi film.py words: chữ theo script.txt, giây theo timeline.json. Được sửa tay CAP để ngắt câu đẹp hơn.\n'
+      f"export const D={f['duration']}\nexport const WORDS={J(words)}\nexport const CAP=[\n"+',\n'.join(' '+J(c) for c in cap)+f'\n]\nexport const PAUSES={J(P)}\n'
+      "const plain=w=>w.toLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'')\n"
+      "// at('cổ tay') = giây bắt đầu của cụm từ; at('cổ tay',2) = lần thứ hai\n"
+      "export function at(v,n=1){const p=v.split(/\\s+/).map(plain);for(let i=0;i<=WORDS.length-p.length;i++)if(p.every((w,j)=>plain(WORDS[i+j][2])===w)&&--n===0)return WORDS[i][0];throw Error('Không có trong lời đọc: '+v)}\n",'utf-8')
+    print(f"{f['duration']} s, {len(words)} từ, kịch bản khớp voice {ratio:.0%}"+('  <- thấp, kiểm tra đúng cặp script và voice chưa' if ratio<.8 else ''))
+    if not script.exists():print('Chưa có script.txt: phụ đề đang lấy từ máy nghe nên có thể sai tên hàng và thiếu dấu câu. Chép kịch bản vào script.txt rồi chạy lại words.')
+    for a,v in cap:print(f'  {a:6.2f}  {v}')
+    print('Khoảng nghỉ (chỗ đặt cú nhấn lớn):',' '.join(f'{a}-{b}' for a,b in P if b-a>=.2) or 'không có')
+def new(o):
+    job=o.job;voice=o.voice.resolve()
+    if job.exists() and any(job.iterdir()):raise SystemExit(f'{job} đã có tệp. Chọn tên khác.')
+    items=[(m[1],Path(m[2])) if (m:=re.match(r'([a-z][a-z0-9]*)=(.+)',p)) else ('product' if i==0 else f'product{i+1}',Path(p)) for i,p in enumerate(o.product)]
+    for f in [voice,*(f for _,f in items),*(x for x in (o.script,o.timeline) if x)]:
+        if not f.is_file():raise SystemExit(f'Không thấy {f}')
+    job.mkdir(parents=True,exist_ok=True);photos={};src={'voice':voice}
+    for f in [*(FILM/'lib').glob('*.js'),FILM/'lib/page.html',FILM/'starter/story.js',FILM/'starter/cues.py']:shutil.copy2(f,job/f.name)
+    if voice.suffix.lower()=='.wav':shutil.copy2(voice,job/'voice.wav')
+    else:run('ffmpeg','-v','error','-y','-i',voice,'-c:a','pcm_s16le',job/'voice.wav')
+    if o.script:src['script']=o.script;(job/'script.txt').write_text(o.script.read_text('utf-8-sig').strip()+'\n','utf-8')
+    from pipeline.prepare_product import prepare_video_cutout
+    for name,path in items:
+        src[name]=path;prepare_video_cutout(path,job/f'{name}.png');photos[name]=f'{name}.png'
+    x=pcm(job/'voice.wav');n=math.ceil((len(x)/16000+.15)*FPS)
+    (job/'film.json').write_text(json.dumps({'version':9,'name':job.name,'duration':round(n/FPS,3),'frames':n,'voice':'voice.wav','music':'papercraft/kit/music/energetic.mp3','photos':photos},ensure_ascii=False,indent=1),'utf-8')
+    (job/'sources.json').write_text(json.dumps({k:{'path':str(v),'sha256':hashlib.sha256(Path(v).read_bytes()).hexdigest()} for k,v in src.items()},ensure_ascii=False,indent=1),'utf-8')
+    if o.timeline:shutil.copy2(o.timeline,job/'timeline.json')
+    else:run(sys.executable,ROOT/'pipeline/transcribe.py',job,'--summary-only')
+    write_words(job);print('Dự án:',job)
+
+# ---------- trình duyệt
+class Page:
+    def __init__(s,job):
+        fonts=ROOT/'papercraft/kit/fonts';extra={'/font.ttf':fonts/'BVPSub.ttf','/title.ttf':fonts/'Baloo2-ExtraBold.ttf'}
+        class H(http.server.SimpleHTTPRequestHandler):
+            extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.js':'text/javascript'}  # Windows registry may say text/plain
+            def log_message(self,*a):pass
+            def translate_path(self,p):return str(extra.get(p.split('?')[0]) or super().translate_path(p))
+        s.srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(H,directory=str(job)));threading.Thread(target=s.srv.serve_forever,daemon=True).start()
+    def __enter__(s):
+        from playwright.sync_api import sync_playwright
+        chrome=next((c for c in (os.environ.get('CHROME_PATH'),'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Google/Chrome/Application/chrome.exe','/opt/pw-browsers/chromium') if c and Path(c).exists()),None)
+        s.pw=sync_playwright().start();s.b=s.pw.chromium.launch(**({'executable_path':chrome} if chrome else {}));s.p=s.b.new_page();s.errors=[]
+        s.p.on('pageerror',lambda e:s.errors.append(str(e)));s.p.goto(f'http://127.0.0.1:{s.srv.server_port}/page.html')
+        try:s.p.wait_for_function('window.ready||window.failed',timeout=30000);bad=s.p.evaluate('window.failed')
+        except Exception as e:bad=s.errors or e
+        if bad:s.__exit__();raise SystemExit(f'story.js không chạy: {bad}')
+        return s.p
+    def __exit__(s,*a):s.b.close();s.pw.stop();s.srv.shutdown();s.srv.server_close()
+def frame(pg,t,mode='draw'):
+    call={'draw':'lib.draw(q,t)','clean':'lib.draw(q,t,true)','final':'lib.expose(q,t,4)'}[mode]
+    return base64.b64decode(pg.evaluate("t=>{"+call+";return c.toDataURL('image/jpeg',.95)}",t).split(',')[1])
+def lanes():return max(1,min(4,(os.cpu_count() or 2)//(1 if (os.cpu_count() or 2)<=4 else 2)))
+def _stills(a):
+    job,times,mode,w=a
+    with Page(job) as pg:
+        L=[]
+        for t in times:
+            b=io.BytesIO();Image.open(io.BytesIO(frame(pg,t,mode))).resize((w,w*16//9),1).save(b,'JPEG',quality=90);L.append((t,b.getvalue()))
+        return L
+def stills(job,times,mode='draw',w=330):
+    n=min(lanes(),max(1,len(times)//4))
+    with ProcessPoolExecutor(n) as p:return sorted((x for L in p.map(_stills,[(job,times[i::n],mode,w) for i in range(n)]) for x in L),key=lambda x:times.index(x[0]))
+def tile(items,path,w,guide=False):
+    cols=min(len(items),max(1,1980//w));h=w*16//9;S=Image.new('RGB',(cols*w,-(-len(items)//cols)*h));k=w/1080
+    for i,(t,b) in enumerate(items):
+        x,y=i%cols*w,i//cols*h;S.paste(Image.open(io.BytesIO(b)),(x,y));d=ImageDraw.Draw(S,'RGBA')
+        if guide:                                                   # vùng TikTok che khi có gắn giỏ hàng (một dòng mô tả)
+            for r in ((0,0,1080,252),(0,1108,1080,1920),(840,360,1080,1108)):d.rectangle((x+r[0]*k,y+r[1]*k,x+r[2]*k-1,y+r[3]*k-1),fill=(255,40,60,70))
+        d.rectangle((x,y,x+58,y+15),fill=(0,0,0,200));d.text((x+4,y+2),f'{t:.2f}s',fill='white')
+    path.parent.mkdir(exist_ok=True);S.save(path,quality=88);print(path)
+def sheet(o):
+    D=film(o.job)['duration'];a,b=o.range or (0,D);step=o.every or (max(.5,(b-a)/24) if not o.times else 0)
+    times=o.times or [round(min(D-.01,a+i*step),3) for i in range(int((b-a)/step+.001)+1)]
+    if len(times)>72:raise SystemExit('Tối đa 72 khung một bảng. Chia nhỏ bằng --range.')
+    w=o.width or (1080 if len(times)==1 else 495 if len(times)<=4 else 330 if len(times)<=24 else 220)
+    tile(stills(o.job,times,'final' if o.blur else 'draw',w),o.job/'xem'/(o.out+'.jpg'),w,o.guide)
+
+# ---------- soát
+PROBE="""async()=>{const F=__F__,fr=[],txt={},cart=[],cv=document.createElement('canvas');cv.width=cv.height=2;const g=cv.getContext('2d');globalThis.__cart=cart
+ const P=CanvasRenderingContext2D.prototype,f=P.fillText;let now=0,on=false
+ P.fillText=function(v,x,y,w){if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
+ try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];lib.draw(g,now,true);if(__arm.length)fr.push([i,__arm.slice(-2)]);on=true;lib.letters(g,now);on=false}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f}
+ const shot=t=>{lib.draw(q,t);const d=q.getImageData(0,0,1080,1920).data;let h=0;for(let i=0;i<d.length;i+=97)h=(h*31+d[i])|0;return h},A=[.13,.47,.81].map(u=>u*F/30),a=A.map(shot),b=[...A].reverse().map(shot).reverse()
+ return {fr,txt,cart,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+def audit(job):
+    F=film(job)['frames']
+    with Page(job) as pg:r=pg.evaluate(PROBE.replace('__F__',str(F)))
+    bad,note=[],[]
+    if r.get('error'):return {'fail':[r['error']],'note':[]}
+    if r['draft']:bad.append('story.js còn là bản mẫu (DRAFT). Vẽ cảnh riêng cho lời đọc này rồi xoá dòng DRAFT.')
+    if not r['same']:bad.append('Vẽ lại cùng một giây ra hình khác: có trạng thái tích luỹ hoặc Math.random.')
+    sec=lambda f:round(float(f)/FPS,2)
+    for s,who in((-1,'tay trái màn hình'),(1,'tay phải màn hình')):
+        rows=[(i,[x for x in a if x['s']==s][-1]) for i,a in r['fr'] if any(x['s']==s for x in a)]
+        if len(rows)<3:continue
+        f=np.array([i for i,_ in rows]);A,E,W=(np.array([x[k] for _,x in rows],float) for k in 'AEW');total=np.linalg.norm(E-A,axis=1)+np.linalg.norm(W-E,axis=1)
+        over=np.array([x['over'] or 0 for _,x in rows]);bend=np.abs([x['bend'] or 0 for _,x in rows])
+        if np.ptp(total)>2:bad.append(f'{who}: xương đổi độ dài {np.ptp(total):.0f} px')
+        if (over>1).any():bad.append(f'{who}: với quá tầm {int((over>1).sum())} khung, ở giây {sorted({sec(i//6*6) for i in f[over>1]})[:8]}')
+        run3=(np.diff(f,2)==0)&(np.diff(f)[1:]==1);acc=np.hypot(*np.diff(W[:,:2],2,axis=0).T)*run3
+        if (acc>60).any():note.append(f'{who}: giật ở giây {[(sec(f[i+1]),int(acc[i])) for i in np.argsort(-acc)[:5] if acc[i]>60]}. Thêm mốc hoặc giãn thời gian.')
+        if (bend>1.05).sum()>3:note.append(f'{who}: cổ tay gập hơn 60 độ {int((bend>1.05).sum())} khung, từ giây {sec(f[bend>1.05][0])}')
+    for v,b in r['txt'].items():
+        if b['x0']<24 or b['x1']>1056 or b['y0']<90 or b['y1']>1830:bad.append(f'Chữ "{v}" ra ngoài khung ở giây {b["t"]:.2f}')
+    if not r['cart']:note.append('Không có mũi tên giỏ hàng. Bỏ qua nếu video không gắn giỏ.')
+    else:
+        low=max(c['tip'] for c in r['cart']);x=r['cart'][0]['x']
+        if low>1108 or not 60<=x<=780:bad.append(f'Mũi tên giỏ hàng chạm vùng TikTok che (x {x}, đỉnh y {low:.0f}). Giữ x 112, đỉnh y tối đa 1108.')
+    return {'fail':bad,'note':note}
+def check(o):
+    t=time.time();r=audit(o.job)
+    for k,v in r.items():
+        for m in v:print('SỬA ' if k=='fail' else 'XEM ',m)
+    print(f"{'ĐẠT' if not r['fail'] else 'CHƯA ĐẠT'} ({time.time()-t:.0f} giây)");(o.job/'check.json').write_text(json.dumps(r,ensure_ascii=False,indent=1),'utf-8')
+    if r['fail']:raise SystemExit(1)
+
+# ---------- dựng
+def _part(a):
+    job,name,x,y=a;t=time.time();tmp=job/'parts'/f'{name}.tmp.mp4'
+    ff=sp.Popen(['ffmpeg','-v','error','-y','-f','mjpeg','-framerate','30','-i','-','-vf','scale=in_range=pc:out_range=tv:in_color_matrix=bt601:out_color_matrix=bt709,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','-preset','medium','-threads','1','-crf','16',str(tmp)],stdin=sp.PIPE)
+    with Page(job) as pg:
+        for i in range(x,y):ff.stdin.write(frame(pg,i/FPS,'final'))
+    ff.stdin.close()
+    if ff.wait():raise RuntimeError('ffmpeg lỗi ở phần '+name)
+    tmp.replace(job/'parts'/f'{name}.mp4');return f'{name}: {y-x} khung, {time.time()-t:.0f} giây'
+def join(job,names,target):
+    lst=job/'parts'/'list.txt';lst.write_text(''.join(f"file '{n}.mp4'\n" for n in names),'utf-8');run('ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',lst,'-c','copy',target)
+def digest(job):
+    h=hashlib.sha256()
+    for f in sorted([*job.glob('*.js'),*job.glob('*.png'),job/'film.json']):h.update(f.name.encode()+f.read_bytes())
+    return h.hexdigest()
+def render(o):
+    job=o.job;F=film(job)['frames'];(job/'parts').mkdir(exist_ok=True);t=time.time();n=o.workers or lanes()
+    if o.window:
+        a,b=(round(v*FPS) for v in o.window);b=min(b,F);k=min(n,b-a);c=[round(a+(b-a)*i/k) for i in range(k+1)];jobs=[(job,f'thu{i}',c[i],c[i+1]) for i in range(k)]
+    else:
+        # mười hai phần xen kẽ, để luồng nào cũng có cảnh nhanh và chậm
+        c=[round(F*i/PARTS) for i in range(PARTS+1)];state=job/'parts/state.json';done=json.loads(state.read_text()) if state.exists() else {};now=digest(job)
+        if o.parts and any(not 0<=k<PARTS for k in o.parts):raise SystemExit(f'Phần từ 0 đến {PARTS-1}, mỗi phần {F/PARTS/FPS:.2f} giây')
+        want=o.parts or [k for k in range(PARTS) if done.get(str(k))!=now or not (job/f'parts/{k:02}.mp4').exists()];jobs=[(job,f'{k:02}',c[k],c[k+1]) for k in want]
+    with ProcessPoolExecutor(n) as p:
+        for m in p.map(_part,jobs):print(m,flush=True)
+    if o.window:
+        join(job,[j[1] for j in jobs],job/'parts/thu.mp4');mix_file=job/'mix.wav'
+        run('ffmpeg','-v','error','-y','-i',job/'parts/thu.mp4','-ss',a/FPS,'-i',mix_file if mix_file.exists() else job/'voice.wav','-t',(b-a)/FPS,'-c:v','copy','-c:a','aac','-b:a','192k',job/'xem'/'thu.mp4' if (job/'xem').exists() else job/'thu.mp4')
+    else:
+        done.update({str(k):now for k in want});state.write_text(json.dumps(done));miss=[k for k in range(PARTS) if not (job/f'parts/{k:02}.mp4').exists()]
+        if miss:raise SystemExit(f'Còn thiếu phần {miss}')
+        join(job,[f'{k:02}' for k in range(PARTS)],job/'picture.mp4')
+    print(f'Xong trong {time.time()-t:.0f} giây')
+def mix(o):
+    job=o.job;f=film(job);S=load(FILM/'lib/sound.py','science_sound');S.SFX=ROOT/'assets/sfx';C=load(job/'cues.py','cues')
+    r=S.mix(job/f['voice'],ROOT/f['music'],C.C,f['frames']/FPS,C.HERO,job/'mix.wav');(job/'mix.json').write_text(json.dumps(r,indent=1));print(json.dumps(r,ensure_ascii=False));return r
+
+# ---------- giao
+def ear(paths):
+    from pipeline import transcribe as T
+    d=T.ensure_model();return [' '.join(w['w'] for w in T.recognize(T.load_16k(p),d)).lower().split() for p in paths]
+def finish(o):
+    job=o.job;f=film(job);F=f['frames'];D=F/FPS
+    for need,cmd in(('picture.mp4','render'),('mix.wav','mix')):
+        if not (job/need).exists():raise SystemExit(f'Chưa có {need}. Chạy film.py {cmd} trước.')
+    state=json.loads((job/'parts/state.json').read_text());now=digest(job);old=[k for k in range(PARTS) if state.get(str(k))!=now]
+    if old and not o.stale:raise SystemExit(f'Mã cảnh đã đổi sau khi dựng các phần {old}. Chạy lại render, hoặc thêm --stale nếu chắc các phần đó không đổi hình.')
+    if (job/'cues.py').stat().st_mtime>(job/'mix.wav').stat().st_mtime:raise SystemExit('cues.py mới hơn mix.wav. Chạy lại mix.')
+    a=audit(job)
+    if a['fail']:raise SystemExit('Chưa đạt phần soát:\n'+'\n'.join(a['fail']))
+    n=1+max([int(d.name[4:]) for d in job.glob('ban-*') if d.name[4:].isdigit()]+[0]);d=job/f'ban-{n:02}';d.mkdir();mp4=d/'science.mp4';rate=min(8000,int((LIMIT_MB*8000/D-256)*.97))
+    run('ffmpeg','-v','error','-y','-i',job/'picture.mp4','-i',job/'mix.wav','-c:v','libx264','-preset','medium','-crf','20','-maxrate',f'{rate}k','-bufsize',f'{rate*2}k','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-t',f'{D:.4f}','-movflags','+faststart',mp4)
+    info=json.loads(out('ffprobe','-v','error','-count_packets','-show_streams','-show_format','-of','json',mp4).stdout);v=next(s for s in info['streams'] if s['codec_type']=='video')
+    e=sp.run(['ffmpeg','-hide_banner','-i',str(mp4),'-af','ebur128=peak=true','-f','null','-'],capture_output=True).stderr.decode('utf-8','replace');lufs=float(re.findall(r'I:\s+(-?[\d.]+) LUFS',e)[-1]);peak=float(re.findall(r'Peak:\s+(-?[\d.]+) dBFS',e)[-1])
+    voice,mixed=ear([job/f['voice'],mp4]);m=difflib.SequenceMatcher(None,voice,mixed,False);lost=[(' '.join(voice[i:j]),' '.join(mixed[k:l])) for t,i,j,k,l in m.get_opcodes() if t!='equal']
+    q={'size':[v['width'],v['height']],'frames':int(v['nb_read_packets']),'expected':F,'seconds':round(float(info['format']['duration']),2),'MB':round(mp4.stat().st_size/1e6,1),'lufs':lufs,'peak':peak,'voiceStillReadable':round(m.ratio(),3),'misheard':lost[:12],'note':a['note'],'sound':json.loads((job/'mix.json').read_text())}
+    wrong=[t for t,ok in (('kích thước',q['size']==[1080,1920]),('số khung',q['frames']==F),('độ to',abs(lufs+14)<=1),('đỉnh tiếng',peak<=-1),('dung lượng',q['MB']<=25.5),('độ rõ lời',m.ratio()>=.85)) if not ok];q['passed']=not wrong;q['wrong']=wrong
+    (d/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=1),'utf-8')
+    times=[round(D*(i+.5)/24,2) for i in range(24)];L=[]
+    for t in times:L.append((t,out('ffmpeg','-v','error','-ss',t,'-i',mp4,'-frames:v','1','-vf','scale=330:-2','-c:v','mjpeg','-q:v','3','-f','image2pipe','-').stdout))
+    tile([(t,b) for t,b in L],d/'review-final.jpg',330)
+    with Page(job) as pg:cover=float(pg.evaluate('lib.COVER??1'));jpg=frame(pg,cover,'clean' if f.get('poster') else 'draw')
+    if f.get('poster'):
+        first=next(iter(f['photos'].values()));load(SKILL/'scripts/poster.py','science_poster').compose(d/'anh-bia.jpg',jpg,{'version':9,'poster':f['poster'],'title':f['poster'].get('title')},job/first,ROOT)
+    else:(d/'anh-bia.jpg').write_bytes(jpg)
+    print(json.dumps(q,ensure_ascii=False,indent=1))
+    if wrong:raise SystemExit('CHƯA ĐẠT: '+', '.join(wrong))
+    if not o.no_publish:
+        from core.workspace import publish
+        print('Đã đưa vào thư viện:',publish('science',job.name,d))
+    else:print('ĐẠT:',mp4)
+
+if __name__=='__main__':
+    sys.stdout.reconfigure(encoding='utf-8',errors='replace');p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);s=p.add_subparsers(dest='cmd',required=True);job=lambda v:Path(v).resolve()
+    def cmd(name,fn):c=s.add_parser(name);c.add_argument('job',type=job);c.set_defaults(fn=fn);return c
+    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path)
+    cmd('words',lambda o:write_words(o.job))
+    c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')
+    cmd('check',check);c=cmd('render',render);c.add_argument('--parts',nargs='+',type=int);c.add_argument('--window',nargs=2,type=float);c.add_argument('--workers',type=int)
+    cmd('mix',mix);c=cmd('finish',finish);c.add_argument('--no-publish',action='store_true');c.add_argument('--stale',action='store_true')
+    o=p.parse_args();o.fn(o)
