@@ -131,11 +131,11 @@ export const LOOKS={
  'nam-the-thao':nam({coat:'#ff6b3d',shade:'#a82f4f',light:'#ffb14a',shirt:white,trim:'#fff2d4',side:'#3a1f5c',side2:'#5a3390',short:1,torso:sport,front:crew,over:q=>headband(q,'#ff6b3d','#a82f4f')}),
  'nam-duong-pho':nam({coat:'#ffc247',shade:'#c4632f',light:'#fff08a',shirt:'#3f44a6',trim:'#3f44a6',torso:hoodie,front:curtain,over:headphones}),
  'nam-bep':nam({coat:'#f4f1ff',shade:'#9087c4',light:white,shirt:'#ff8b5a',trim:'#b9b0dc',torso:chef,front:fringe,over:toque}),
- 'nu-o-nha':nu({coat:'#ffe3ea',shade:'#b7689a',light:'#fff8f6',shirt:'#ff9ab4',trim:'#ffc3d0',torso:spaRobe,back:(q,p)=>bun(q,p,30,-338,86),front:swept,over:spaBand}),
+ 'nu-o-nha':nu({coat:'#ffe3ea',shade:'#b7689a',light:'#fff8f6',shirt:'#ff9ab4',trim:'#ffc3d0',torso:spaRobe,back:(q,p)=>bun(q,p,30,-338,86),front:swept,over:spaBand,hatHair:{behind:longBack,front:(q,p,w)=>{strand(q,p,-1,w);strand(q,p,1,w);parted(q,p)}}}),
  'nu-cong-so':nu({coat:'#7a5bd6',shade:'#3d2a86',light:'#b79bff',shirt:'#fff4ec',trim:'#ffd36a',torso:blazer,fold:'#2a1c6677',behind:(q,p,w)=>{mass(q,'M-238 -110C-300 20 -276 130 -258 196C-200 246 -120 236 -60 220H70C130 236 214 246 266 196C286 130 304 20 246 -110Z',p,-160,230)},
   front:(q,p,w)=>{for(const s of [-1,1])group(q,0,0,s,()=>{mass(q,'M196 -120C262 -50 268 90 250 184C234 226 180 224 170 188C190 100 196 10 176 -70Z',p,-160,220);curl(q,'M226 -20C240 60 236 120 224 184',s>0?'#ffb055':p.edge,12)},0,1);parted(q,p)},ear:1}),
  'nu-dao-pho':nu({coat:'#ff8f7a',shade:'#b04a72',light:'#ffc78a',shirt:'#fff4ec',trim:'#ffe3c2',torso:cardigan,behind:longBack,front:(q,p,w)=>{strand(q,p,-1,w);strand(q,p,1,w);parted(q,p)},over:beret,ear:1}),
- 'nu-the-thao':nu({coat:'#19b8c4',shade:'#12607f',light:'#8df3e2',shirt:white,trim:'#ffe45c',side:'#174a72',short:1,torso:zipTop,back:tail,front:(q,p)=>{swept(q,p);group(q,104,-262,1,()=>oval(q,0,0,34,24,'#ffe45c','#a8702a',4,.5))}}),
+ 'nu-the-thao':nu({coat:'#19b8c4',shade:'#12607f',light:'#8df3e2',shirt:white,trim:'#ffe45c',side:'#174a72',short:1,torso:zipTop,back:tail,hatBack:1,hatHair:{front:(q,p,w)=>{strand(q,p,-1,w);parted(q,p)}},front:(q,p)=>{swept(q,p);group(q,104,-262,1,()=>oval(q,0,0,34,24,'#ffe45c','#a8702a',4,.5))}}),
  'nu-bep':nu({coat:'#fff0c9',shade:'#c98a5a',light:'#fffbe8',shirt:'#ff8a6a',trim:'#ffcf7a',short:1,torso:apron,ap:'#ef5a6a',ap2:'#b0365c',ap3:'#fff0c9',back:(q,p)=>bun(q,p,-128,-262,84),front:parted}),
  'nu-da-tiec':nu({coat:'#c22a63',shade:'#65175a',light:'#ff7a8a',shirt:'#ffd36a',trim:'#ffd36a',torso:dress,behind:longBack,front:(q,p,w)=>{strand(q,p,1,w);parted(q,p);group(q,-178,-70,1,()=>{for(const [x,y,r] of [[0,0,17],[26,-24,12],[-14,28,11]]){circle(q,x,y,r+3,'#a8702a');circle(q,x,y,r,'#ffe9b0');circle(q,x-r*.3,y-r*.3,r*.3,white)}})},pearl:1})
 }

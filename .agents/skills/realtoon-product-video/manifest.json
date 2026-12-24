@@ -1,7 +1,7 @@
 {
   "id": "realtoon",
   "name": "realtoon-product-video",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "type": "product-video",
   "renderer": "threejs",
   "adapter": "canvas",

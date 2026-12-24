@@ -1,0 +1,33 @@
+// Đạo cụ dùng cho mọi phim: mắt miệng gắn lên đồ vật, tay chân cho bạn diễn, nhãn, dấu tích, tia nền, kính lúp, bảng treo, bảng lưu ý thực phẩm, cẳng tay lớn, chùm sương.
+// Bạn diễn và bối cảnh thì vẽ mới cho từng phim, không để ở đây.
+import {white,sin,cos,PI,tau,abs,sat,mix,step,group,grad,path,box,oval,circle,stroke,spark,txt} from './lab.js'
+import {drawHand} from './arm.js'
+import {hits} from './act.js'
+export {drawHand}
+export const E='#1c2140'   // nét viền của mọi đạo cụ
+export const bb=i=>{const v=Math.sin(i*83.7+4.1)*43758.5453;return v-Math.floor(v)}
+export const eyes=(q,x,y,g,s,e='dot',l=0,c=E)=>{for(const k of [-1,1]){const X=x+k*g;if(e==='joy')path(q,`M${X-s} ${y+s*.35}Q${X} ${y-s*1.1} ${X+s} ${y+s*.35}`,null,c,s*.5);else if(e==='shut')path(q,`M${X-s} ${y-s*.2}Q${X} ${y+s} ${X+s} ${y-s*.2}`,null,c,s*.5);else if(e==='cry')path(q,k<0?`M${X-s} ${y-s}L${X+s} ${y}L${X-s} ${y+s}`:`M${X+s} ${y-s}L${X-s} ${y}L${X+s} ${y+s}`,null,c,s*.45);else{circle(q,X,y,s*(e==='wide'?1.35:1.1),white,E,s*.28);circle(q,X+l*s*.4,y,s*(e==='wide'?.42:.58),E)}}}
+export const mouthy=(q,x,y,s,m='joy',o=0,c=E)=>{o>.08?path(q,`M${x-s} ${y}Q${x} ${y-s*(m==='sad'?.7:.1)} ${x+s} ${y}Q${x+s*.8} ${y+s*(.5+1.2*o)} ${x} ${y+s*(.6+1.2*o)}Q${x-s*.8} ${y+s*(.5+1.2*o)} ${x-s} ${y}Z`,'#8a1f3a',E,s*.24):path(q,m==='sad'?`M${x-s} ${y+s*.5}Q${x} ${y-s*.5} ${x+s} ${y+s*.5}`:`M${x-s} ${y}Q${x} ${y+s} ${x+s} ${y}`,null,c,s*.4)}
+// chùm sương từ (x,y) tới (X,Y), rộng w ở cuối; on 0..1
+export function suong(q,x,y,X,Y,w,t,on,c='#ffffff'){if(on<=0)return;const L=Math.hypot(X-x,Y-y),A=Math.atan2(Y-y,X-x);q.save();q.translate(x,y);q.rotate(A);q.globalAlpha=.42*on;const g=q.createLinearGradient(0,0,L,0);g.addColorStop(0,'#ffffff');g.addColorStop(1,'#ffffff30');path(q,`M0 -5L${L} ${-w}Q${L+w*.45} 0 ${L} ${w}L0 5Z`,g);q.globalAlpha=on;for(let i=0;i<34;i++){const r=bb(i),u=(t*3.2+bb(i+90))%1,s=(r-.5)*2*w*u;circle(q,L*u*1.04,s+5*sin(t*20+i),(4+8*((i*7)%5)/4)*(.5+u*.7),i%4?c:'#c8f4ff',i%3?null:E,4)}for(let i=0;i<4;i++){const u=(t*2.4+i/4)%1;q.globalAlpha=on*(1-u);oval(q,L,0,w*.35+w*.8*u,w*.3+w*.7*u,null,'#ffffff',10*(1-u)+2)}q.restore();q.globalAlpha=1}
+// cẳng tay lớn nằm ngang, bàn tay bên phải. gốc ở giữa cẳng tay. lop: [từ,đến] 0..1 dọc tay, sang: vị trí vệt sáng -1..1
+export const TAY='M-760 -168C-520 -178 -300 -160 -60 -118Q100 -92 214 -84V84Q100 94 -60 116C-300 156 -520 176 -760 170Z'
+export function canh(q,x,y,k,{a=0,pose=['open','open',0],s=1,lop,mo=1,sang=0,t=0,hat=0,ao}={}){group(q,x,y,k,()=>{drawHand(q,300,0,3.0,s,PI/2,pose,'all',1);if(!ao)box(q,-1900,-168,1150,338,0,grad(q,0,-170,0,170,'#ffc88a','#ffb26e','#e88a5a'));path(q,TAY,grad(q,0,-170,0,170,'#ffc88a','#ffb26e','#e88a5a'));if(!ao)path(q,'M-1900 -168H-760M-1900 170H-760',null,'#d2604a',10);path(q,'M-760 -168C-520 -178 -300 -160 -60 -118Q100 -92 214 -84M214 84Q100 94 -60 116C-300 156 -520 176 -760 170',null,'#d2604a',10);if(ao){path(q,'M-900 -210H-560Q-530 -190 -540 0Q-530 190 -560 210H-900Z',ao,E,15);path(q,'M-590 -204V204',null,E,9)}
+ if(lop){const X0=mix(-540,190,lop[0]),X1=mix(-540,190,lop[1]);if(X1>X0+4){q.save();q.clip(new Path2D(TAY));q.globalAlpha=.78*mo;const g=q.createLinearGradient(X0,0,X1,0);g.addColorStop(0,'#fff0dc00');g.addColorStop(.1,'#fff0dc');g.addColorStop(.9,'#fff0dc');g.addColorStop(1,'#fff0dc00');q.fillStyle=g;q.fillRect(X0,-190,X1-X0,380);q.globalAlpha=1;for(let i=0;i<40;i++){const px=mix(X0,X1,bb(i)),py=mix(-130,130,bb(i+50)),z=bb(i+150);if(hat>0){q.globalAlpha=hat;circle(q,px,py,6+9*z,'#ffffffd8','#9adcf0',4);q.globalAlpha=1}else if(i%3===0)spark(q,px,py,(12+20*z)*abs(sin(t*3+i*1.7))*mo,'#ffffff',t+i)}q.restore()}}
+ q.save();q.clip(new Path2D(TAY));q.globalAlpha=.5;const yy=sang*150;path(q,`M-780 ${yy-26}Q-300 ${yy*.86-26} 240 ${yy*.5-16}V${yy*.5+14}Q-300 ${yy*.86+22} -780 ${yy+26}Z`,'#ffffff');q.restore()},a)}
+export function tick(q,x,y,k,v){if(v<0)return;group(q,x,y,k*(v<.18?mix(2,1,v/.18):1),()=>{circle(q,0,0,64,'#2ac06a',E,12);const u=sat(v/.2);path(q,u>.5?'M-30 2L-8 26L32 -22':'M-30 2L-8 26',null,white,17)})}
+export function rays(q,t,x,y,c,c2,n=16){q.save();q.translate(x,y);q.rotate(t*.35);for(let i=0;i<n;i++){q.rotate(tau/n);path(q,'M0 0L1900 -150V150Z',i%2?c:c2)}q.restore()}
+// nhãn viên thuốc nền màu; k tỉ lệ
+export function vien(q,x,y,k,s,{c='#ff5a7a',f=white,size=58,w,a=0}={}){if(k<=0)return;const W=w||s.length*size*.56+70;group(q,x,y,k,()=>{box(q,-W/2,-size*.78,W,size*1.56,size*.78,c,E,13);txt(q,s,0,3,size,f,W-36,'Display')},a)}
+// tay hoặc chân của bạn diễn: từ (x,y) tới (X,Y), s=-1 trái, 1 phải
+export const chi=(q,s,x,y,X,Y,c,w=13)=>{const d=`M${s*x} ${y}Q${s*mix(x,X,.7)} ${mix(y,Y,.1)} ${s*X} ${Y}`;path(q,d,null,E,w+15);path(q,d,null,c,w)}
+// kính lúp; ve(R) vẽ trong lòng kính (đã cắt tròn)
+export const kinh=(q,x,y,R,t,ve,{g=.8,c='#ff5a4a',v='#ffd86a'}={})=>{group(q,x,y,1,()=>{q.save();q.rotate(g);box(q,R-6,-28,R*1.35,56,26,c,E,16);q.restore();if(ve){q.save();q.beginPath();q.arc(0,0,R,0,tau);q.clip();ve(R);q.restore()}else circle(q,0,0,R,'#ffffff24');circle(q,0,0,R,null,E,38);circle(q,0,0,R,null,v,18);path(q,`M${-R*.68} ${-R*.3}Q${-R*.5} ${-R*.62} ${-R*.18} ${-R*.7}`,null,'#ffffffdd',15)})}
+// điểm ở đuôi cán kính, để tay cầm
+export const can=(x,y,R,g=.8)=>[x+cos(g)*R*1.9,y+sin(g)*R*1.9]
+// tấm bảng treo dây, gốc giữa mép trên; ve() trong khổ w x h
+export function bang(q,x,y,k,t,{w=560,h=330,c='#fffdf4',e=E,v='#ff7a4a',a=0,day=1}={},ve){if(k<=0)return;group(q,x,y,k,()=>{if(day)for(const s of [-1,1]){stroke(q,[[s*w*.34,-1200],[s*w*.34,10]],E,17);stroke(q,[[s*w*.34,-1200],[s*w*.34,10]],'#ffe8c0',7)}box(q,-w/2+10,14,w,h,30,'#1c214044');box(q,-w/2,0,w,h,30,v,E,15);box(q,-w/2+22,22,w-44,h-44,18,c,E,9);for(const [X,Y] of [[-1,0],[1,0],[-1,1],[1,1]])circle(q,X*(w/2-13),Y?h-13:13,7,E);if(ve)ve()},a)}
+// bảng lưu ý bắt buộc: hai dòng hiện theo lời
+export function luuy(q,x,y,t,A,B,C,off,o={}){if(t<A-.2||t>off+.25)return;const v=t-A,Y=v<0?-900*((-v)/.2)**2:-40*abs(sin(v*12))*Math.exp(-v*6)-1200*step(off-.02,off+.24,t)**2;bang(q,x,y+Y,1,t,{w:570,h:372,a:v>0?.12*sin(v*9)*Math.exp(-v*1.8)+.012*sin(t*3):.05,...o},()=>{const on=(T,fn)=>{if(t<T)return;fn(t<T+.12?mix(.5,1.06,(t-T)/.12):1)};txt(q,'Thực phẩm này',0,66,48,E,500,'Display');on(B,z=>group(q,0,134,z,()=>txt(q,'KHÔNG PHẢI LÀ THUỐC',0,0,60,'#e0243c',506,'Display')));on(C,z=>group(q,0,238,z,()=>{txt(q,'không có tác dụng thay thế',0,-30,44,E,506,'Display');txt(q,'thuốc chữa bệnh',0,28,54,'#1a4ac0',506,'Display');if(t<C+.4)hits(q,0,0,t-C)}))})}
+// huy hiệu số viên
+export function dem(q,x,y,k,n,t,c='#1a62c8',unit='viên'){if(k<=0)return;group(q,x,y,k,()=>{circle(q,0,0,102,c,E,15);circle(q,0,0,80,null,'#ffffff88',7);txt(q,String(n),0,-14,100,white,160,'Display');txt(q,unit,0,50,44,'#fff06a',120,'Display')},.07*sin(t*6))}

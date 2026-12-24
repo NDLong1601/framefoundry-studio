@@ -25,12 +25,14 @@ if (!(Test-Path -LiteralPath "$skill/scripts/studio.py")) {
     $skill = "$HOME/.codex/skills/realtoon-product-video"
 }
 $run = "$skill/scripts/studio.py"
-$id = 'ma-san-pham'
-$job = "realtoon/projects/$id"
-& $py -B $run new $job --voice "projects/$id/voice.wav" --timeline "projects/$id/timeline.json" --product "papercraft/films/$id/product-cut.png"
+$job = 'projects/realtoon/ten-san-pham-01'
+$src = 'thu-muc-nguon'
+& $py -B $run new $job --voice "$src/voice.wav" --timeline "$src/timeline.json" --product "$src/product-cut.png" --cover tet --cover-title "DẪN|NHẤN"
 & $py -B $run direct $job --out nhap
 & $py -B $run stills $job --out nhap
 ```
+
+Người dùng nêu loại bìa (Tết, Noel, 8/3, sale 12.12…) thì truyền `--cover`, lệnh ghi vào `poster` trong plan.json và bìa dùng mẫu Chibi chung của xưởng. Bỏ `--cover` thì bìa là khung hình vẽ trong story.js. Chưa có timeline hoặc ảnh tách nền thì dùng `python studio.py prepare realtoon --input <thư-mục-nguồn> --name ten-san-pham --cover tet`, lệnh làm đủ các bước này và tạo cùng loại dự án.
 
 Lệnh new tạo bản sao đầu vào và mã SHA-256 trong sources.json, kèm story.js và plan.json nháp. Dùng thư mục mới cho nguồn mới. Khi sửa cảnh cũ, giữ nguồn và chọn tên phiên bản xuất mới. Không giao bản khởi tạo tự động. Chia lại câu, thay bố cục và dựng hành động theo lời.
 
@@ -74,8 +76,9 @@ Lệnh new tạo bản sao đầu vào và mã SHA-256 trong sources.json, kèm 
 - Xem từng bảng pose-*.jpg ở camera cố định, ba thời điểm mỗi cảnh, không thẻ và phụ đề. Đánh giá ánh mắt, cử chỉ, hướng và phản ứng. Kiểm tra thêm stills theo thời gian thực để phát hiện hiệu ứng lệch điểm, chồng chữ, mất dấu khi chuyển động hoặc nhấn sai điều người nói phủ định.
 - Render ghép âm và kiểm tra. render.json gắn bản xuất với mã nguồn, tài nguyên, lịch cảnh, bìa và phim. Lệnh qa kiểm tra dấu vết trước khi đọc phim. V3 dùng thư mục --out mới cho mọi thay đổi kể cả âm thanh. Không dùng mux với V3.
 - Kiểm tra qa.json, review-final.jpg và nghe hết MP4. Mục tiêu bàn giao 1080 × 1920, 30 fps, H.264, AAC, lệch thời lượng tối đa 80 ms, −14 ± 0,5 LUFS, đỉnh thực tối đa −1,5 dBTP. Rà sai chính tả, xuyên vật, nhãn lệch, vật trôi, cảnh đứng, chữ che động tác và nhạc lấn giọng. Sửa lỗi rồi kiểm tra lại.
+- Render bản chính (rộng 1080) đạt kiểm tra thì tự vào `output/realtoon/<tên>/vNNN/`. Thêm `--no-publish` khi chỉ dựng thử.
 - Giao liên kết MP4, ảnh bìa, kiểm tra và thư mục nguồn. Nêu rõ phần dựng ước lượng, nguồn voice và các thông tin thương mại cần xác nhận. Giữ mọi tệp ngoài dự án mới nguyên trạng.
 
 ## Tích hợp Studio
 
-Khi làm việc trong kho có `studio.py`, theo [quy trình Studio](../../../docs/studio.md) để nhận nguồn, kiểm tra và ghi phiên bản mới vào `output/realtoon/<dự-án>/vNNN/`. Dùng mã dựng riêng của skill cho các bước biên tập và kiểm tra chuyên sâu. Giữ nguyên các bản xuất cũ. Chạy `python studio.py gallery` sau khi cập nhật thư viện ngoài panel.
+Mọi skill dùng chung một quy ước, xem [docs/studio.md](../../../docs/studio.md): làm việc trong `projects/<skill>/<sản-phẩm>-NN/`, bản giao chỉ nằm ở `output/<skill>/<sản-phẩm>-NN/vNNN/` với `video.mp4`, `cover.jpg` và `metadata.json`. Không tạo dự án mới trong `realtoon/projects/`, nơi đó chỉ còn các bản cũ. Giữ nguyên các bản xuất cũ.

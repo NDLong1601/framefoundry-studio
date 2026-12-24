@@ -7,8 +7,8 @@
 - With --subtitles, burns the one-line pill captions in the same encode, so the picture is compressed only once.
 - The audio track is lossless ALAC: sfx.py and music.py mix on top of it and music.py encodes AAC once at the end.
 
-  python papercraft/scripts/fast.py papercraft/films/<ten> projects/<ten>/voice.wav film.mp4 \
-      [--subtitles projects/<ten>/timeline.json] [--no-paper-audio] [--require-world] [--jobs 4] [--size auto] [--fps 30]
+  python papercraft/scripts/fast.py papercraft/films/<ten> projects/papercraft/<ten>/voice.wav film.mp4 \
+      [--subtitles projects/papercraft/<ten>/timeline.json] [--no-paper-audio] [--require-world] [--jobs 4] [--size auto] [--fps 30]
 """
 import argparse
 import json

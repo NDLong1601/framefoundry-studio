@@ -1,69 +1,81 @@
-// Khung khởi đầu, chưa phải phim. Nó chỉ ra chỗ đặt từng thứ: diễn, tay, máy, sân khấu, cú nhấn, chữ, nhoè chuyển động.
-// Vẽ lại bối cảnh và từng cảnh theo đúng lời đọc, rồi xoá dòng DRAFT. film.py không cho giao khi còn dòng này.
+// <Tên hàng>, <số> giây: <bối cảnh thật>; <vật trên tay lúc mở đầu>; <việc xảy ra theo từng ý>. Bạn diễn: <ai>.
+// Dòng trên hiện ra ở `film.py cast` để phim sau của cùng sản phẩm không lặp bối cảnh và bạn diễn. Viết lại nó trước tiên.
+// Đây là khung chỉ chỗ, chưa phải phim. Vẽ lại bối cảnh, bạn diễn, đạo cụ, cận cảnh và thao tác theo đúng lời đọc rồi xoá dòng DRAFT.
 export const DRAFT=true
-import {ink,white,mint,sin,cos,PI,sat,mix,step,arc,pop,rng,group,shadow,grad,path,box,oval,circle,stroke,spark} from './lab.js'
-import {actor} from './rig.js'
-import {K,G,show,thump,fall,squash,look,project,dive,headPt,hole,head,tagline,drawn,pin,captions,cart,exposer,landing,speed} from './motion.js'
+import {ink,white,sin,cos,PI,tau,abs,sat,mix,step,pop,group,grad,path,box,oval,circle,stroke,txt} from './lab.js'
+import {actor,transform} from './rig.js'
+import {K,G,thump,look,head,drawn,captions,cart,exposer,into,scenes,wipe} from './motion.js'
+import {OUT,bell,blink,photo,hits,stars,twinkle,heroBack,drop3} from './act.js'
+import {E,bb,eyes,mouthy,chi,rays,vien} from './do.js'
 import {D,CAP,PAUSES,at} from './words.js'
-const COUNTER=1335
-// ---------- mốc: lấy từ lời bằng at('cụm từ'), đừng gõ số ước chừng
-const rest=PAUSES.filter(([a,b])=>b-a>=.2&&a>D*.3&&a<D*.75).sort((x,y)=>y[1]-y[0]-x[1]+x[0])
-export const HIT=rest.length?rest[0][0]+.06:D*.5   // cú nhấn lớn rơi vào khoảng nghỉ của giọng
-const END=D-3.2                                    // cảnh mời bấm giỏ
-// ---------- diễn: mắt đi trước, đầu theo sau, thân theo cuối
+// ---------- mốc: lấy từ lời bằng at('cụm từ'), đừng gõ số ước chừng. Mỗi ý một mốc, thường 12 đến 25 mốc một phim
+const nghi=PAUSES.filter(([a,b])=>b-a>=.2&&a>D*.3&&a<D*.75).sort((x,y)=>y[1]-y[0]-x[1]+x[0])
+export const HIT=nghi.length?nghi[0][0]+.06:D*.5     // cú nhấn lớn rơi vào khoảng nghỉ của giọng
+const VO=HIT*.36,CAN=HIT*.5,Y2=HIT*.65,RA=HIT*.8,CTA=Math.max(HIT+1.5,D-3)
+const T0=1120,T1=1330,TH=62,FL0=T1-8,HX=736          // mặt bàn cao: mép sau, mép trước, độ dày, chân sản phẩm, tâm sản phẩm
+const n=(a,b,c,fn)=>Array.from({length:c},(_,i)=>[a+(b-a)*i/(c-1),fn(i)])   // các mốc cách đều, chỉ dùng tạm khi chưa có mốc lời
+// ---------- diễn. P=[giây,[x,y,nghiêng,quay,gật,ngả,mắt x,mắt y]]: khoảng 0,3 giây một dáng, dáng sau ngược chiều dáng trước
+const P=[...n(0,RA-.1,Math.max(4,Math.round(RA/.32)),i=>i%2?[344,734,-.05,.42,-.14,-.06,.9,-.3]:[362,752,.05,.4,.02,.06,.9,.1]),
+ [HIT-.03,[326,740,-.06,.4,-.36,-.05,.9,-.9]],[HIT+.09,[296,712,-.12,.42,.18,-.13,.9,.6]],[HIT+.36,[318,756,.06,.42,.2,.08,.9,.5]],[HIT+.64,[304,740,-.03,.4,.02,-.05,.9,.2]],
+ ...n(HIT+.95,CTA-.15,Math.max(2,Math.round((CTA-HIT-1.1)/.34)),i=>i%2?[304,738,-.03,.4,-.02,-.05,.9,.1]:[320,752,.05,.42,.06,.06,.9,.4]),
+ [CTA+.12,[334,752,.03,-.3,.3,.06,-.7,.7]],[CTA+.5,[324,740,-.02,-.2,.2,-.04,-.6,.6]],[CTA+1,[336,752,.04,.4,-.04,.05,.9,-.4]],[CTA+1.5,[326,744,.01,-.34,.3,.02,-.8,.7]],[D+.1,[332,750,.02,-.3,.28,.03,-.8,.7]]]
 export function pose(t){
- const b=sin(t*2.6),h=HIT,e=END
- return {k:.92,look:film.look,                    // vai và phong cách, film.py cast đã chọn; đổi trang phục giữa phim thì đổi mã ở đây
-  x:540+K(t,[0,24],[2,-10],[h-.4,0],[h,-10],[h+.18,-150],[h+1,-140],[D,-140]),
-  y:800+6*b+K(t,[0,0],[h-.3,10],[h,4],[h+.12,-44],[h+.32,14],[h+.5,0],[D,0]),
-  lean:K(t,[0,-.03],[2,.04],[h,0],[h+.1,-.1],[h+.5,.03],[D,0]),
-  turn:K(t,[0,-.4],[1.5,.3],[h-.3,.1],[h,.6],[e,.5],[e+.5,-.4],[D,0]),
-  nod:K(t,[0,.1],[1.5,.3],[h-.35,-.5],[h,-.4],[h+.15,.5],[h+.8,0],[e+.5,.5],[D,.2]),
-  tilt:K(t,[0,-.05],[2,.06],[h,0],[h+.12,-.12],[h+.7,.05],[D,-.03])+.012*b,
-  dx:K(t,[0,-.6],[1.2,.5],[h-.4,.2],[h-.1,.8],[e,.8],[e+.35,-.8],[D-.6,0]),
-  dy:K(t,[0,.2],[1.2,.6],[h-.4,-.8],[h,-.9],[h+.12,.8],[h+.8,.2],[e+.35,.8],[D-.6,0]),
-  frown:K(t,[0,.2],[1.5,.7],[h-.2,.5],[h,0]),
-  startle:K(t,[h-.1,0],[h+.08,1],[h+.35,.7],[h+.7,0]),
-  joy:K(t,[h+.5,0],[h+.9,1],[D,1])}
-}
-// ---------- tay: đích là lòng bàn tay trên sân khấu; khuỷu và cổ tay do arm.js tính
-const REST=[[362,1296,170],[718,1296,170]]
+ const [x,y,lean,turn,nod,tilt,dx,dy]=K(t,...P),b=sin(t*2.6),o={k:.92,look:film.look,x,y:y+5*b,lean,turn,nod,tilt:tilt+.012*b,dx,dy}
+ o.joy=K(t,[0,.8],[VO,.7],[VO+.06,.05],[HIT,.3],[HIT+.4,1],[D,1])
+ o.frown=bell(t,[VO+.2,.4,.6]);o.startle=bell(t,[VO+.03,1.1,.4],[HIT+.06,1.1,.45])
+ o.close=blink(t,3.1,.7)
+ o.wave=.05*sin(t*2)-.14*(t>HIT)*Math.exp(-Math.max(0,t-HIT)*5)*cos((t-HIT)*22)
+ return o}
+// ---------- đường đi của vật trên tay: [x,y,góc,cỡ]. Có mặt và đang chuyển động từ khung đầu tiên
+const vat=t=>K(t,...n(0,VO-.06,Math.max(3,Math.round(VO/.28)),i=>i%2?[706,784,-.1,1.08]:[684,850,.08,.94]),[VO+.06,[724,862,.22,1]],[VO+.36,[690,824,-.04,1]],[HIT-.2,[704,820,.03,1.04]],[HIT+.02,[1500,300,2.4,.9]])
+// ---------- tay: đích là lòng bàn tay. Mốc cuối của đoạn trước trùng mốc đầu đoạn sau, nếu lệch thì tay nhảy
 export function limbs(t,o){
- const h=HIT,e=END,L=K(t,[h,REST[0]],[h+.16,[200,1080,130]],[h+.45,[210,1100,140]],[h+.9,REST[0]])
- const R=K(t,[h,[600,1296,170]],[h+.16,[576,1086,170]],[h+.45,[572,1100,170]],[h+.9,[590,1296,170]],[e+.2,[590,1296,170]],[e+.65,[296,1206,250]],[D,[300,1202,250]])
- const out=K(t,[h,0],[h+.16,1],[h+.45,1],[h+.9,0])
- return {left:{x:L[0],y:L[1],z:L[2],pose:G(t,[-1,'rest'],[h,'open',.12],[h+.6,'rest',.3]),angle:-.3*out,aim:1,lock:0,grip:0,pole:[-.75-.25*out,.75-.3*out,-.25]},
-  right:{x:R[0],y:R[1],z:R[2],pose:G(t,[-1,'rest'],[h,'open',.12],[h+.6,'rest',.3],[e+.35,'aim',.22]),angle:K(t,[h,0],[h+.16,.3],[h+.9,0],[e+.2,0],[e+.65,-2.1],[D,-2.1]),aim:1,lock:0,grip:0,
-   pole:K(t,[h,[.75,.75,-.25]],[h+.16,[1,.45,-.2]],[h+.9,[.75,.75,-.25]],[e+.2,[.75,.75,-.25]],[e+.6,[.9,-.35,.1]])}}
-}
-// ---------- máy: tiến vào khi có gì để nhìn, rung khi có gì rơi
+ let L,R,La=-.2,Ra=0,Rp=[.6,.55,-.25],lock=0
+ const nL=Math.max(4,Math.round(HIT/.32)),tl=i=>[o.x-(i%2?232:206),i%2?870:980,190],TH0=HIT-.2   // TH0: tay buông vật
+ if(t<TH0){const c=vat(t);R=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra=-.3+c[2]*.5;Rp=[.85,.35,-.2];lock=1
+  L=K(t,...n(0,TH0,nL,tl))}
+ else if(t<CTA-.1){const c=vat(TH0),r0=[...transform(c[0],c[1],c[3],c[2],-150,60),205],vay=n(HIT+.95,CTA-.4,Math.max(2,Math.round((CTA-HIT-1.3)/.34)),i=>i)
+  L=K(t,[TH0,tl(nL-1)],[HIT+.16,[84,950,120]],[HIT+.42,[112,1070,150]],...vay.map(([a,i])=>[a,[i%2?92:108,i%2?890:1000,185]]),[CTA-.1,[72,1296,190]])
+  R=K(t,[TH0,r0],[HIT-.06,[r0[0]+90,r0[1]-90,195]],[HIT+.16,[424,1000,140]],[HIT+.42,[432,1090,170]],...vay.map(([a,i])=>[a,[i%2?442:430,i%2?990:1080,187]]),[CTA-.1,[430,1160,200]]);Ra=K(t,[TH0,-.3+c[2]*.5],[HIT+.16,.25],[CTA-.1,0])}
+ else{const tp=9*Math.max(0,sin((t-CTA-.16)*7.4))*(t>CTA+.16);L=[72,1296,190];La=0   // chỉ và gõ nhịp về phía mũi tên giỏ hàng
+  R=K(t,[CTA-.1,[430,1160,200]],[CTA+.1,[296,1166,250]]);R=[R[0]-tp*.6,R[1]+tp,R[2]];Ra=K(t,[CTA-.1,0],[CTA+.1,-2.1]);Rp=[.9,-.35,.1]}
+ return {left:{x:L[0],y:L[1],z:L[2],pose:G(t,[-1,'open'],[CTA-.2,'rest',.08]),angle:La,aim:1,lock:0,grip:0,pole:OUT(-1)},
+  right:{x:R[0],y:R[1],z:R[2],pose:G(t,[-1,'grip'],[HIT-.22,'open',.08],[CTA-.02,'aim',.12]),angle:Ra,aim:1,lock,grip:0,pole:Rp}}}
+// ---------- cận cảnh: [vào, ra, điểm mở ra, điểm thu về, hàm vẽ, màu viền]. Điểm mở ra là chính vật trên tay
+const M=[[CAN,RA,t=>vat(t).slice(0,2),[540,1000],macro,'#fff06a']]
+// ---------- máy: luôn trôi, tiến vào khi có gì để nhìn, rung khi có gì chạm
 export function camera(t){
- const c=K(t,[0,[0,30,.1]],[HIT*.6,[0,-30,.24]],[HIT-.3,[0,-20,.02]],[HIT,[0,0,.0]],[HIT+.14,[50,70,.14]],[HIT+.8,[20,0,.04]],[D,[10,-10,.06]])
- return {x:c[0]+6*sin(t*.9),y:c[1]+5*sin(t*1.23)+thump(t,HIT,38),z:Math.exp(c[2]),r:.007*sin(t*1.1)}
-}
-// ---------- sân khấu: một nơi chốn thật của câu chuyện, vẽ tới tận mép khung ở mọi lớp
-const wall=(q,t)=>box(q,-900,-900,2900,3700,0,grad(q,0,0,0,1700,'#2b2266','#6d3f86','#e08a72'))
-const back=(q,t)=>{box(q,560,330,420,520,30,'#1d1850');box(q,580,350,380,480,20,grad(q,0,350,0,830,'#ffcf7a','#ff8f6b'));for(const x of [770])box(q,x-6,350,12,480,0,'#1d1850')}
-const table=(q,t)=>{box(q,-900,COUNTER,2900,1700,0,grad(q,0,COUNTER,0,2100,'#ffb877','#c9655a','#5a2a5e'));box(q,-900,COUNTER-8,2900,16,0,'#ffe0a8')}
-function product(q,t){
- const im=photos.product,H=430,W=H*im.width/im.height,X=790,y=COUNTER+8-fall(t,HIT),v=t-HIT,s=squash(t,HIT)
- if(v<-.3)return;if(v>-.1)oval(q,X,COUNTER+12,190*sat(1+v*6),18,'#2a103a66');speed(q,X,y,v);landing(q,X,COUNTER+14,v)
- q.save();q.translate(X,y);q.scale(1+s,1-s);shadow(q,'#0a073099',26,6,14);q.drawImage(im,-W/2,-H,W,H);q.restore()
- if(v>0&&v<.7){const r=rng(31),e=1-(1-sat(v/.6))**3;for(let i=0;i<13;i++){const a=-PI*(.04+.92*i/12),R=170+230*r();q.globalAlpha=step(.68,.4,v);spark(q,X+cos(a)*R*e*1.25,COUNTER+sin(a)*R*e,30,['#fff8e9','#ffd54f','#ff8a8a'][i%3],v*5+i);q.globalAlpha=1}}
-}
+ const c=K(t,...n(0,RA,Math.max(4,Math.round(RA/.36)),i=>i%2?[74,-54,.2]:[60,-8,.1]),[HIT,[0,-20,0]],[HIT+.12,[50,40,.15]],[HIT+.4,[34,20,.05]],...n(HIT+.7,CTA-.1,Math.max(2,Math.round((CTA-HIT-.8)/.4)),i=>i%2?[84,36,.17]:[56,20,.08]),[CTA+.12,[16,10,.05]],[CTA+.7,[40,0,.12]],[CTA+1.3,[24,10,.07]],[D+.1,[30,4,.11]])
+ return into({x:c[0]+7*sin(t*1.1),y:c[1]+6*sin(t*1.4)+thump(t,HIT,42)+thump(t,VO+.03,28)+thump(t,CTA,11),z:Math.exp(c[2]),r:.013*sin(t*1.2)},t,M)}
+// ---------- bối cảnh: một nơi chốn thật, có lớp xa .4 và lớp người 1, thứ gì ở xa cũng cử động
+function far(q,t){box(q,-900,-900,2900,3500,0,grad(q,0,-200,0,1200,'#4a5ac8','#8a9af0','#ffe0c0'));for(let i=0;i<7;i++)oval(q,((i*330+t*70)%2300)-500,300+(i*97)%300,130,46,'#ffffff55')
+ for(let i=0;i<6;i++)box(q,-500+i*340,560+90*bb(i),250,900,20,i%2?'#6a7ad8':'#5a68c8',E,12)}
+function table(q){box(q,-900,T0,2900,T1-T0,0,grad(q,0,T0,0,T1,'#ffd8a0','#ffb870'),E,12);box(q,-900,T1,2900,TH,12,'#e8904a',E,14);box(q,-900,T1+TH,2900,900,0,'#8a4a4a')}
+// bạn diễn: một con vật hay đồ vật của chính bối cảnh này, có mắt miệng, phản ứng theo từng việc nhân vật làm
+function ban(q,x,y,k,t,{eye='joy',mouth=.7,m='joy',arm=0}={}){group(q,x,y-10*abs(sin(t*6)),k,()=>{for(const s of [-1,1])chi(q,s,80,-110,150,-110-80*arm,'#7ae0c8');path(q,'M-100 0Q-116 -190 0 -196Q116 -190 100 0Z','#5ac8b0',E,14);eyes(q,0,-118,36,22,eye,-1);mouthy(q,0,-70,24,m,mouth)},.05*sin(t*7))}
+const daocu=(q,c)=>group(q,c[0],c[1],c[3],()=>{box(q,-150,-120,300,240,30,'#fffdf4',E,15);txt(q,'ĐẠO CỤ',0,0,60,E,260,'Display')},c[2])
+// ---------- cận: hai ý trở lên thì gạt sang nhau bằng wipe()
+function macro(q,t){const canh1=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,'#0a5ac8','#3ab4f0','#dcfaff'));rays(q,t,540,900,'#ffffff1c','#ffffff0a');for(let i=0;i<14;i++)circle(q,540+360*sin(i*2.4+t*2),900+360*cos(i*1.7+t*2.3),40+20*bb(i),'#ffd86a',E,11)}
+ const canh2=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,'#ff8a2a','#ffc45a','#fff4d0'));rays(q,-t,540,900,'#ffffff26','#ffffff0c');vien(q,540,900,1.6+.1*sin(t*9),'CƠ CHẾ',{size:90})}
+ canh1();wipe(q,step(Y2-.1,Y2+.08,t),canh2)}
+// ---------- sân khấu: lớp xa, thứ sau lưng, người, bàn, vật trên tay kẹp giữa cẳng tay và ngón, bạn diễn
 export function hall(q,t){
  const cam=camera(t),o=pose(t),l=limbs(t,o)
- look(q,cam,.35,()=>wall(q,t));look(q,cam,.6,()=>back(q,t))
- look(q,cam,1,()=>{const arms=actor(q,t,{...o,...l});table(q,t);for(const a of [arms.L,arms.R]){a.fore();a.hand('all')}product(q,t)})  // cầm vật: fore, hand('palm'), vật, hand('fingers')
+ look(q,cam,.4,()=>far(q,t));look(q,cam,1,()=>heroBack(q,t,{HIT,X:HX,floor:T1,off:CTA-.2}))
+ look(q,cam,1,()=>{
+  const A=actor(q,t,{...o,...l}),FL=()=>{A.L.fore();A.L.hand('all')},FR=()=>{A.R.fore();A.R.hand('all')}
+  table(q)
+  if(t<HIT-.12){FL();A.R.fore();daocu(q,vat(t));A.R.hand('all');ban(q,980,FL0,.95,t,{eye:t>VO&&t<VO+.6?'wide':'joy',arm:bell(t,[VO,1,.5]),mouth:1});hits(q,820,900,t-VO,140,'#fff06a',16,.3)}
+  else if(t<CTA-.04){FL();FR();if(t<HIT+.04)daocu(q,vat(t));drop3(q,t,HIT,HX,FL0,()=>{q.rotate(.016*sin(t*2.6));photo(q,'product',0,-265,530)},200);if(t>HIT+.5)twinkle(q,HX,1040,270,330,t,9);ban(q,1000,FL0,.75,t,{eye:t<HIT+.5?'wide':'joy',arm:1,mouth:1})}
+  else{FL();FR();photo(q,'product',700,FL0-235-12*abs(sin(t*7)),470,.02*sin(t*5));twinkle(q,700,1090,240,240,t,8);ban(q,1000,FL0,.7,t,{arm:.6+.4*sin(t*9),mouth:1})}
+ })
 }
-// ---------- chữ: tiêu đề ngắn trên đầu, nhãn chỉ đúng vật, phụ đề ở y 1500
-function signs(q,t){cart(q,t,END+.4)}
+// ---------- chữ: tối đa 5 từ, đổi theo từng ý. Cảnh cơ chế tự vẽ có nhãn "Minh họa"
+function signs(q,t){head(q,'TIÊU ĐỀ Ý ĐẦU',222,112,white,t,-.2,VO);head(q,'VIỆC XẢY RA',222,120,'#fff06a',t,VO,CAN+.1);drawn(q,t,CAN+.1,RA,'Minh họa',326);head(q,'BẤM GIỎ HÀNG',222,122,white,t,CTA,99);cart(q,t,CTA+.14)}
 export const letters=(q,t)=>{signs(q,t);captions(q,t,CAP)}
 export function draw(q,t,clean=false){
  t=Math.max(0,Math.min(D-.001,t));q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.lineCap=q.lineJoin='round'
- hall(q,t)
- if(!clean)letters(q,t)
-}
+ scenes(q,t,M,hall,camera);if(!clean)letters(q,t)}
 export const COVER=HIT+.9
-// nhoè: cả phim 4 mẫu, 12 mẫu ở đoạn thật nhanh. Đoạn đứng yên nên bỏ ra khỏi danh sách để dựng nhanh hơn.
-export const expose=exposer(draw,letters,[[0,D]],[[HIT-.3,HIT+.5]])
+// nhoè: cả phim 4 mẫu, 12 mẫu ở những đoạn thật nhanh
+export const expose=exposer(draw,letters,[[0,D]],[[VO-.1,VO+.2],[CAN-.2,CAN+.3],[HIT-.3,HIT+.5]])

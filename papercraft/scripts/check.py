@@ -4,7 +4,7 @@
     python -B papercraft/scripts/check.py <ten> [<ten> ...] [--no-build] [--legacy] [--serial]
 
 <ten> is a film folder name (papercraft/films/<ten>) or a path to its film.json. The timeline is
-projects/<ten>/timeline.json, else films/<ten>/timeline.json.
+projects/papercraft/<ten>/timeline.json (or the old projects/<ten>/), else films/<ten>/timeline.json.
 
 Prints only what needs fixing: ERROR and WARN lines from validate_film, and each problem the audits
 report, with its time. A clean film prints one line. The visual audits run concurrently (one browser
@@ -22,6 +22,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from delivery_paths import job_dir
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 REPO = ROOT.parent
@@ -37,7 +39,7 @@ def locate(arg):
     else:
         film = ROOT / 'films' / arg / 'film.json'
     folder = film.parent
-    timeline = next((p for p in (REPO / 'projects' / folder.name / 'timeline.json', folder / 'timeline.json')
+    timeline = next((p for p in (job_dir(folder.name) / 'timeline.json', folder / 'timeline.json')
                      if p.exists()), None)
     return folder.name, film, timeline
 

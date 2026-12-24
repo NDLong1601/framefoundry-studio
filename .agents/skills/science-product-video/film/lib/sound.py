@@ -68,12 +68,21 @@ SYN.update({
  'laserup':lambda:sweep(T(.24),500,2600,.24)*np.linspace(0,1,int(.24*R))*.6+.3*air(.24,900,6000)[:int(.24*R)],
  'laser':lambda:(.5*np.sign(np.sin(2*np.pi*118*T(.8)))*bp(nz(.8),1800,7500)+.35*np.sin(2*np.pi*1180*T(.8)+3*np.sin(2*np.pi*47*T(.8)))+.7*bp(nz(.8),4000,12000)*(rng.random(int(.8*R))>.85))*np.sin(np.pi*np.clip(T(.8)/.8,0,1))**.3})
 def names():return sorted(set(SYN)|{p.stem for p in SFX.glob('*.wav')})
-def mix(voice,music,cues,duration,hero,out):
-    """Write out (wav, -14 LUFS) and return the numbers worth reading. hero = second of the big hit, or None."""
+def thin(cues,hero,gap=.13,most=5):
+    """Leave room between sounds: the louder cue of a cluster stays, the ones within `gap` s go, and no second holds more than `most`."""
+    keep=[]
+    for c in sorted(cues,key=lambda c:(hero is None or abs(c[0]-hero)>.12,-c[2],c[0])):
+        big=hero is not None and abs(c[0]-hero)<=.12
+        if big or (all(abs(c[0]-k[0])>=gap for k in keep) and sum(abs(c[0]-k[0])<.5 for k in keep)<most):keep.append(c)
+    return sorted(keep,key=lambda c:c[0])
+def mix(voice,music,cues,duration,hero,out,calm=False):
+    """Write out (wav, -14 LUFS) and return the numbers worth reading. hero = second of the big hit, or None.
+    calm (kit 9.6 on): fewer cues, and every effect stays well under the word it falls on; pauses keep their punch."""
     global rng
     rng=np.random.default_rng(5);S=duration;N=round(S*R);t=np.arange(N)/R
     v=dec(voice)[:,0];v=np.pad(v,(0,max(0,N-len(v))))[:N];v=v*(.125/np.sqrt((v[abs(v)>.01]**2).mean()));V=.125
-    fx=np.zeros((N,2))
+    fx=np.zeros((N,2));wrote=len(cues)
+    if calm:cues=[(c[0],c[1],c[2]-(5 if hero is not None and abs(c[0]-hero)<=.12 else 0),*c[3:]) for c in thin(cues,hero)]
     for c in cues:
         at,name,db,pan,*k=c
         if name not in SYN and not (SFX/f'{name}.wav').exists():raise SystemExit(f'Khong co tieng "{name}". Co: '+', '.join(names()))
@@ -91,6 +100,10 @@ def mix(voice,music,cues,duration,hero,out):
     fx=fx+wet;lead=np.zeros(N) if hero is None else ((t>hero-.04)&(t<hero+.28))*1.;fx*=(.84+.16*lead)[:,None]
     smooth=lambda x,d:np.convolve(x,np.ones(int(d*R))/int(d*R),'same')
     ve=np.sqrt(smooth(v**2,.06));fx*=(1-.26*smooth(np.clip(ve/.07,0,1),.08))[:,None]   # two decibels out of the way of each word
+    if calm:
+        e=np.sqrt(smooth((fx**2).mean(1),.07))+1e-6;w=np.sqrt(smooth(v**2,.1));lim=np.where(w>.02,np.maximum(w*.3,.014),V*.6)   # -10 dB dưới chữ đang đọc, -4 dB ở chỗ nghỉ
+        if hero is not None:lim=np.where((t>hero-.05)&(t<hero+.6),1e9,lim)
+        fx*=np.minimum(1,smooth(np.minimum(1,lim/e),.03))[:,None]
     fxe=np.sqrt(smooth((fx**2).mean(1),.08));m=dec(music,2)
     while len(m)<N:m=np.vstack([m,m])
     m=m[:N]*(.05/np.sqrt((m[:N]**2).mean()))
@@ -104,6 +117,6 @@ def mix(voice,music,cues,duration,hero,out):
     db=lambda y,a,b:20*np.log10(np.sqrt((y[int(a*R):int(b*R)]**2).mean())+1e-9)
     tm=np.arange(0,S-.1,.1);F=np.array([db(fx,a,a+.1) for a in tm]);D=np.array([db(v,a,a+.1) for a in tm]);talk=D>-30;over=(F-D)[talk]
     cut=[0,*sorted(c[0] for c in cues),S];quiet=[(round(a,2),round(b,2)) for a,b in zip(cut,cut[1:]) if b-a>1.2]
-    rep={'cues':len(cues),'fxVsVoiceMedian':round(float(np.median(over)),1),'fxVsVoiceP90':round(float(np.percentile(over,90)),1),'noCueLongerThan1.2s':quiet}
+    rep={'cues':len(cues),**({'written':wrote} if calm else {}),'fxVsVoiceMedian':round(float(np.median(over)),1),'fxVsVoiceP90':round(float(np.percentile(over,90)),1),'noCueLongerThan1.2s':quiet}
     if hero is not None:rep['heroVsVoice']=round(float(db(fx,hero,min(S,hero+.2))-np.percentile(D[talk],75)),1)
     return rep

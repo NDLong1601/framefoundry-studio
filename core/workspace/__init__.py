@@ -1,6 +1,8 @@
 """Paths, skill discovery and non-overwriting delivery."""
 
+import filecmp
 import json
+import os
 import re
 import shutil
 import time
@@ -128,7 +130,7 @@ def copy(src, dst):
         shutil.copy2(src, dst)
 
 
-def publish(i, name, src, *, version=None, legacy=False, pilot=False):
+def publish(i, name, src, *, version=None, legacy=False, pilot=False, origin=None):
     project(i, name)
     parent = OUTPUT / i / name
     parent.mkdir(exist_ok=True, parents=True)
@@ -169,7 +171,7 @@ def publish(i, name, src, *, version=None, legacy=False, pilot=False):
             copy(f, stage / target)
     if not any((stage / f).exists() for f in ["video.mp4", "review/report.md", "preview/preview.mp4"]):
         raise ValueError(f"Không tìm thấy kết quả ở {src}")
-    origin = src.relative_to(ROOT).as_posix()
+    origin = (origin or src).relative_to(ROOT).as_posix()
     info = {
         "skill": i,
         "name": name,
@@ -192,3 +194,66 @@ def publish(i, name, src, *, version=None, legacy=False, pilot=False):
             if version:
                 raise
             n += 1
+
+
+# Made while rendering and never read again once a version is delivered.
+SCRATCH = {"dry.mp4", "paper-mix.mp4", "picture.mp4", "pre.wav", "mix.f32"}
+
+
+def tidy(src, result):
+    """After delivery keep the finished video in output/ only.
+
+    The work folder keeps its sources, scene code, contact sheets and reports. The movie goes only when the
+    delivered one is byte for byte the same. Folders outside projects/ are never touched.
+    """
+    src = Path(src).resolve()
+    if not any(src.is_relative_to(d.resolve()) for d in (PROJECTS, ROOT / "realtoon/projects")):
+        return 0
+    delivered = [f for f in (result / "video.mp4", result / "preview/preview.mp4") if f.is_file()]
+    movies = [
+        f
+        for f in src.glob("*.mp4")
+        if f.name not in SCRATCH and any(filecmp.cmp(f, d, shallow=False) for d in delivered)
+    ]
+    if not movies:
+        return 0
+    freed = 0
+    for f in [*movies, *(src / name for name in SCRATCH if (src / name).is_file())]:
+        size = f.stat().st_size
+        try:
+            f.unlink()
+        except OSError as exc:  # an open player on Windows must not fail a finished delivery
+            print(f"Chưa xoá được bản nháp {f.name}: {exc}")
+            continue
+        freed += size
+    inside = result.is_relative_to(ROOT)
+    write(src / "da-giao.json", {"video": result.relative_to(ROOT).as_posix() if inside else str(result)})
+    return freed
+
+
+def home(i, path):
+    """Resolve a job given as a bare name to projects/<skill>/<name>. Explicit paths stay as they are."""
+    path = Path(path)
+    return project(i, path.name) if len(path.parts) == 1 and not path.exists() else path.resolve()
+
+
+def deliver(i, name, src, *, origin=None):
+    """Last step of every skill: one new version in output/<skill>/<name>/vNNN, then refresh the library page.
+
+    Callers that publish by themselves (Studio, batches) set FRAMEFOUNDRY_PUBLISH=0 for the scripts they start.
+    """
+    if os.environ.get("FRAMEFOUNDRY_PUBLISH") == "0":
+        return None
+    result = publish(i, slug(name), Path(src).resolve(), origin=origin and Path(origin).resolve())
+    try:
+        from panel.server import gallery
+
+        gallery()
+    except Exception as exc:  # noqa: BLE001 - the video is already safe, the index page can be rebuilt
+        print(f"Chưa làm mới được output/index.html ({exc}). Chạy python studio.py gallery.")
+    tidy(src, result)
+    print("Đã giao:", result.relative_to(ROOT).as_posix() if result.is_relative_to(ROOT) else result)
+    for label, file in (("Video", "video.mp4"), ("Bìa", "cover.jpg"), ("Phụ đề", "subtitles.srt")):
+        if (result / file).is_file():
+            print(f"  {label}: {result / file}")
+    return result

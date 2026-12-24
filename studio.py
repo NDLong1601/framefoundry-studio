@@ -57,6 +57,9 @@ def main():
         if op in ("prepare", "batch"):
             c.add_argument("--input", type=Path, required=True)
             c.add_argument("--name")
+            c.add_argument("--cover", help="tet, noel, 8-3, sale-12.12, ... or auto")
+            c.add_argument("--cover-title", help="LEAD|PUNCH")
+            c.add_argument("--cover-sub", help="product name on the cover")
         else:
             c.add_argument("project")
         if op == "preview":
@@ -86,6 +89,7 @@ def main():
         folders = [a.input] if a.cmd == "prepare" else sorted(f for f in a.input.iterdir() if f.is_dir())
         if not folders:
             raise ValueError("Cần một thư mục cho mỗi bộ nguồn")
+        cover = {"code": a.cover, "title": a.cover_title, "sub": a.cover_sub}
         for d in folders:
             data = classify(
                 [
@@ -95,7 +99,7 @@ def main():
                 ],
                 a.skill,
             )
-            print(execute(a.skill, a.name or d.name, "prepare", print, data))
+            print(execute(a.skill, a.name or d.name, "prepare", print, data, cover=cover))
     elif a.cmd != "gallery":
         op = a.cmd
         interval = getattr(a, "range", None)

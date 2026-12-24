@@ -19,6 +19,17 @@ Với **Reference**, chỉ thả một video MP4, MOV, MKV hoặc WebM. Xem bả
 
 ## Quy ước lưu trữ
 
+**Một nơi giao duy nhất.** Dù chạy bằng panel, `studio.py` hay lệnh riêng của từng skill, bản hoàn thiện đều nằm ở `output/<skill>/<sản-phẩm>-NN/vNNN/` với cùng tên tệp: `video.mp4`, `cover.jpg` (hoặc `subtitles.srt`), `metadata.json`. Các bộ dựng gọi chung hàm `core.workspace.deliver`, hàm này cấp số bản mới, không ghi đè bản cũ và làm mới `output/index.html`. Thư mục như `ban-NN`, `run-…`, `v3` trong `projects/` là bản làm việc, không phải nơi lấy video. Sau khi giao, lệnh tự bỏ bản video trùng và tệp dựng trung gian ở đó, chỉ giữ nguồn, mã cảnh, ảnh soát và báo cáo. Tệp `da-giao.json` ghi video đã giao ở đâu.
+
+**Loại bìa chọn khi tạo dự án.** Một danh sách mã cho mọi skill: `co-ban` `xuan` `he` `thu` `dong` `tet` `valentine` `8-3` `30-4` `1-6` `trung-thu` `20-10` `halloween` `noel` `sale` `sale-luong-ve` `flash-sale` `black-friday` `sale-12.12` và `auto`. Viết có dấu như "Tết", "8/3" cũng nhận. Mã lạ thì lệnh dừng, không tự đổi sang loại khác.
+
+| Cách tạo | Chọn bìa |
+| --- | --- |
+| `studio.py prepare` hoặc `batch` | `--cover tet --cover-title "DẪN\|NHẤN" --cover-sub "Tên hàng"` |
+| Papercraft `batch.py prep` | như trên |
+| Realtoon `studio.py new` | như trên |
+| Science `film.py new` | như trên |
+
 | Đường dẫn | Chức năng |
 | --- | --- |
 | `.agents/skills/<tên>/` | Hướng dẫn, manifest, mã, tài nguyên và kiểm thử riêng cho skill |
@@ -44,14 +55,14 @@ Từ gốc kho mã, với môi trường ảo đã kích hoạt.
 ```powershell
 python studio.py panel --open
 python studio.py skills
-python studio.py prepare science --input inputs/inbox/bo-nguon --name giay
+python studio.py prepare science --input inputs/inbox/bo-nguon --name giay --cover tet
 python studio.py batch realtoon --input inputs/inbox
 python studio.py preview science giay-06 --range 9.24:17.24
 python studio.py render science giay-06
 python studio.py qa science giay-06
 python studio.py compare giay-06 --skills science realtoon
 python studio.py gallery
-python -m unittest tests.test_studio
+python -m unittest tests.test_studio tests.test_delivery
 ```
 
 Lệnh batch chuẩn bị mỗi thư mục con thành một dự án. Dùng một thư mục lô riêng để tránh nhập lại toàn bộ lịch sử inbox. Dùng `studio.py gallery` để làm mới trang ngoại tuyến sau khi đổi thư viện bên ngoài panel.

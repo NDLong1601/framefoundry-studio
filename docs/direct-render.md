@@ -1,6 +1,6 @@
 # Dựng trực tiếp bằng Papercraft và Realtoon
 
-Các lệnh dưới đây gọi trực tiếp bộ dựng nên giữ cách lưu cũ. Chạy từ thư mục gốc sau khi [cài đặt](../README.md#cai-dat). Nếu cần thư viện theo phiên bản, xem [hướng dẫn Studio](studio.md).
+Các lệnh dưới đây gọi trực tiếp bộ dựng. Bản hoàn thiện vẫn vào `output/<skill>/<tên>/vNNN/` như khi dùng [Studio](studio.md). Chạy từ thư mục gốc sau khi [cài đặt](../README.md#cai-dat).
 
 ## Realtoon V3
 
@@ -44,7 +44,7 @@ $papercraft-product-video
 Voice: C:\DuLieu\SanPham\voice.wav
 Ảnh sản phẩm: C:\DuLieu\SanPham\san-pham.png
 Tên sản phẩm: ten-san-pham
-Chủ đề bìa: auto
+Loại bìa: auto
 Bàn giao: bìa
 ```
 
@@ -54,8 +54,8 @@ Bàn giao: bìa
 
 | Chế độ | Hai tệp trong bản giao |
 | --- | --- |
-| Bìa, mặc định | `video-giay.mp4` và `anh-bia.jpg`. Bìa dọc có vùng chữ an toàn theo khung 3:4. |
-| SRT | `video-giay.mp4` và `phu-de.srt`. SRT có nội dung và mốc hiện chữ theo timeline, MP4 vẫn có phụ đề pill. |
+| Bìa, mặc định | `video.mp4` và `cover.jpg`. Bìa dọc có vùng chữ an toàn theo khung 3:4. |
+| SRT | `video.mp4` và `subtitles.srt`. SRT có nội dung và mốc hiện chữ theo timeline, MP4 vẫn có phụ đề pill. |
 
 ```text
 framefoundry-studio/
@@ -82,17 +82,16 @@ framefoundry-studio/
 │   ├── scripts/                        # Lệnh của quy trình dựng
 │   ├── demos/                          # Tạo phim thử cho từng tính năng
 │   └── tests/                          # Kiểm thử (cần trình duyệt)
-└── projects/
-    └── ten-san-pham-01/
-        ├── voice.wav
-        ├── product.png
-        ├── timeline.json
-        └── outputs/
-            ├── video-giay.mp4
-            └── anh-bia.jpg             # Hoặc phu-de.srt
+├── projects/papercraft/
+│   └── ten-san-pham-01/                # Voice, ảnh, timeline, loại bìa đã chọn
+└── output/papercraft/
+    └── ten-san-pham-01/v001/
+        ├── video.mp4
+        ├── cover.jpg                   # Hoặc subtitles.srt
+        └── review/contact-sheet.jpg
 ```
 
-Bản đầu nằm trong `projects/<ten>/outputs/`. Lần xuất tiếp theo tạo `outputs-2/`, `outputs-3/` trong cùng dự án. Git bỏ qua dự án cục bộ, tệp tạm và bản giao. Thư mục `projects/` xuất hiện khi tạo dự án đầu tiên.
+Bản đầu là `v001`, mỗi lần xuất tiếp theo tăng một số. Git bỏ qua dự án cục bộ, tệp tạm và bản giao. Thư mục `projects/` xuất hiện khi tạo dự án đầu tiên.
 
 Skill xem thử cảnh trước khi dựng, biên dịch phụ đề, trộn tiếng động và nhạc theo voice, rồi kiểm tra MP4 và tệp đi kèm. Sau khi giao thành công, script dọn thư mục tạm của lượt dựng, gồm ảnh xem thử, ASS và MP4 trung gian. Voice, ảnh, timeline và kịch bản được giữ để chỉnh sửa. Lượt lỗi giữ tệp tạm để chẩn đoán.
 
@@ -105,9 +104,9 @@ $env:PYTHONUTF8 = '1'
 $py = '.venv/Scripts/python.exe'
 $run = '.agents/skills/realtoon-product-video/scripts/studio.py'
 $src = 'C:\DuLieu\SanPham'
-$job = 'realtoon/projects/ten-san-pham'
+$job = 'projects/realtoon/ten-san-pham-01'
 
-& $py -B $run new $job --voice "$src/voice.wav" --timeline "$src/timeline.json" --product "$src/product-cut.png"
+& $py -B $run new $job --voice "$src/voice.wav" --timeline "$src/timeline.json" --product "$src/product-cut.png" --cover tet
 & $py -B $run direct $job --out nhap
 & $py -B $run stills $job --out nhap
 ```
@@ -120,21 +119,21 @@ $job = 'realtoon/projects/ten-san-pham'
 & $py -B $run qa $job --out ban-01
 ```
 
-Mở `ban-01/realtoon.mp4`, `anh-bia.jpg` và `qa.json`. Lần chỉnh tiếp theo dùng tên mới như `ban-02` để giữ bản trước. Nếu tệp nguồn đã thay đổi, `qa` sẽ báo sai khác so với bản xuất.
+Mở `video.mp4` và `cover.jpg` ở `output/realtoon/ten-san-pham-01/v001/`. Lần chỉnh tiếp theo dùng tên mới như `ban-02` để giữ bản trước. Nếu tệp nguồn đã thay đổi, `qa` sẽ báo sai khác so với bản xuất.
 
 ## Dựng Papercraft từ dòng lệnh
 
 Một voice hay cả thư mục voice đi cùng một chuỗi lệnh. Thay `ten-san-pham` và đường dẫn đầu vào.
 
 ```powershell
-# 1. Mỗi voice thành projects/ten-san-pham-NN (voice gốc, timeline, ảnh) và papercraft/films/ten-san-pham-NN
-python papercraft/scripts/batch.py prep C:\DuLieu\SanPham --name ten-san-pham --image C:\DuLieu\SanPham\san-pham.png
+# 1. Mỗi voice thành projects/papercraft/ten-san-pham-NN (voice gốc, timeline, ảnh) và papercraft/films/ten-san-pham-NN
+python papercraft/scripts/batch.py prep C:\DuLieu\SanPham --name ten-san-pham --image C:\DuLieu\SanPham\san-pham.png --cover tet
 # 2. Viết papercraft/films/ten-san-pham-NN/story.json, biên dịch và kiểm tra theo SKILL.md
 # 3. Render, ghép phụ đề, tiếng động, nhạc, giao MP4 và bìa
-python papercraft/scripts/batch.py render C:\DuLieu\SanPham --name ten-san-pham --theme auto
+python papercraft/scripts/batch.py render C:\DuLieu\SanPham --name ten-san-pham
 ```
 
-- `--theme noel`, `--theme sale-12.12`: chọn chủ đề bìa. Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
+- `--cover noel`, `--cover sale-12.12`: chọn loại bìa, truyền ở `prep` (hoặc ở `render` để đổi). Xem mã bằng `python -X utf8 papercraft/scripts/cover.py --list`.
 - `--srt`: giao phụ đề rời thay cho bìa.
 - `--start 21`: tiếp số khi thêm voice vào lô cũ. Batch dừng nếu thư mục voice không còn khớp các dự án đã tạo.
 - `--full`: render 1080p gốc trên máy không có GPU (chậm hơn).

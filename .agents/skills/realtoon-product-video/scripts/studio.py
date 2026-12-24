@@ -1,5 +1,5 @@
 """Realtoon project runner. Project-local files, deterministic frames, no HTTP server."""
-import argparse,base64,hashlib,json,math,shutil,subprocess as sp,time
+import argparse,base64,hashlib,json,math,shutil,subprocess as sp,sys,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from director import direct
@@ -19,7 +19,13 @@ def sheet(paths,target,columns=5):
         with Image.open(file) as src:im.paste(src.resize((225,400)),(x,y))
         ImageDraw.Draw(im).text((x+5,y+402),title,fill='white',font_size=15)
     im.save(target,quality=92)
+def shared(root):
+    """Studio helpers of the workspace: cover types and the shared delivery step."""
+    if str(root.resolve()) not in sys.path:sys.path.insert(0,str(root.resolve()))
+    from core import covers,workspace
+    return covers,workspace
 def new(a):
+    covers,_=shared(a.root);poster=covers.request(a.cover,a.cover_title,a.cover_sub)
     if not all([a.voice,a.timeline,a.product]):raise ValueError('Supply --voice --timeline --product')
     timeline=read(a.timeline);words=timeline['words'];length=timeline['duration']
     if not words or any(not (w['w'].strip() and 0<=w['s']<=w['e']<=length+.15) for w in words) or any(a['s']>b['s'] for a,b in zip(words,words[1:])):raise ValueError('Invalid word timeline')
@@ -33,7 +39,7 @@ def new(a):
     put(a.project/'sources.json',{k:digest(f) for k,f in files.items()})
     shutil.copyfile(HERE/'assets/starter.js',a.project/'story.js')
     captions=segment(words)
-    put(a.project/'plan.json',dict(version=3,cover=round(length*.44,3),tail=.42,review=[round(length*f,3) for f in (.04,.21,.4,.63,.94)],captions=captions,music=dict(track='energetic',db=-11),autoSound=True,cues=[]))
+    put(a.project/'plan.json',dict(version=3,cover=round(length*.44,3),tail=.42,review=[round(length*f,3) for f in (.04,.21,.4,.63,.94)],captions=captions,music=dict(track='energetic',db=-11),autoSound=True,cues=[],**({'poster':poster} if poster else {})))
     print('Blocking draft created. Customize story.js and edit plan.json before final render.')
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
@@ -42,7 +48,9 @@ def main():
     for k in ['voice','timeline','product']:ap.add_argument('--'+k,type=Path)
     ap.add_argument('--root',type=Path,default=Path.cwd());ap.add_argument('--width',type=int)
     ap.add_argument('--at');ap.add_argument('--out',default='v1')
-    a=ap.parse_args()
+    for k in ('cover','cover-title','cover-sub'):ap.add_argument('--'+k,help={'cover':'Loại bìa: tet, noel, 8-3, sale-12.12, auto','cover-title':'Tiêu đề bìa DẪN|NHẤN','cover-sub':'Tên sản phẩm trên bìa'}[k])
+    ap.add_argument('--no-publish',action='store_true',help='Không đưa bản render vào output')
+    a=ap.parse_args();a.project=shared(a.root)[1].home('realtoon',a.project)
     if a.op=='new':return new(a)
     if Path(a.out).name!=a.out or a.out in ('.','..'):ap.error('Use a simple version name')
     d=a.project;out=d/a.out;out.mkdir(exist_ok=True)
@@ -54,6 +62,7 @@ def main():
     fps=30;frames=math.ceil((audio_seconds(voice)+plan.get('tail',.40))*fps)
     v3=plan.get('version',1)>=3
     keyfile=out/'render.json'
+    if a.op=='qa' and (out/'da-giao.json').exists():return print('Đã soát lúc render. Video đã giao ở',read(out/'da-giao.json')['video'])
     def state():
         paths=[*d.glob('*.js'),d/'plan.json',d/'sources.json',*(d/k for k in manifest)]
         paths.extend(d/v['photo'] for v in plan.get('direction',{}).values() if v.get('photo'))
@@ -125,6 +134,13 @@ def main():
         print(page.evaluate("async opt=>(await import('/stage.js')).init(opt)",dict(width=w,plan=plan,words=words)),flush=True)
         def frame(t,cover=False):
             return base64.b64decode(page.evaluate('([t,c])=>window.shot(t,c?.986:.957,c)',[t,cover]))
+        def poster(name):
+            # Có chọn loại bìa thì dùng bìa Chibi chung của xưởng, không thì lấy khung bìa vẽ trong story.js.
+            card=plan.get('poster')
+            if not card:return (out/name).write_bytes(frame(plan['cover'],True))
+            lead=' '.join(line for _,line in plan['captions'][:2]).split()[:8];half=(len(lead)+1)//2
+            title=card.get('title') or ' '.join(lead[:half])+'\n'+' '.join(lead[half:])
+            shared(a.root)[0].compose(out/name,frame(plan['cover'],True),{**card,'title':title},d/'product.png',kind=card.get('kind','girl'))
         if a.op=='inspect':
             snaps=[]
             for j,s in enumerate(plan.get('shots',[])):
@@ -141,11 +157,11 @@ def main():
             for t in times:
                 f=out/f'at-{t:.2f}.jpg';f.write_bytes(frame(t));snaps.append((f,f'{t:.2f} s'))
             sheet(snaps,out/'review.jpg')
-            (out/'cover-test.jpg').write_bytes(frame(plan['cover'],True))
+            poster('cover-test.jpg')
         else:
             video=out/'picture.mp4'
             if video.exists():raise FileExistsError('Choose a new --out')
-            (out/'anh-bia.jpg').write_bytes(frame(plan['cover'],True))
+            poster('anh-bia.jpg')
             start=time.monotonic()
             proc=sp.Popen(['ffmpeg','-loglevel','error','-n','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','-','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-threads','5','-crf','16','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',video],stdin=sp.PIPE)
             try:
@@ -163,4 +179,5 @@ def main():
             if before!=state():raise ValueError('Source changed during render')
             put(keyfile,dict(version=3,hashes=before,cover=digest(out/'anh-bia.jpg'),movie=digest(out/'realtoon.mp4'),shots=digest(out/'shots.json'),width=w,frames=frames,cues=plan.get('cues',[])))
         qa(out,frames)
+        if w==1080 and not a.no_publish:shared(a.root)[1].deliver('realtoon',d.name,out)
 if __name__=='__main__':main()

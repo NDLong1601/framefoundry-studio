@@ -1,6 +1,6 @@
 # Chạy lẻ từng lệnh
 
-`batch.py render` đã gói đủ chuỗi dưới đây. Dùng các lệnh lẻ khi render lại một phim, thử nhạc hay sửa một bước. `F` = `papercraft/films/<ten>`, `J` = `projects/<ten>`, `R` = `F/frames/render-<ma>` (thư mục tạm riêng cho lượt dựng).
+`batch.py render` đã gói đủ chuỗi dưới đây. Dùng các lệnh lẻ khi render lại một phim, thử nhạc hay sửa một bước. `F` = `papercraft/films/<ten>`, `J` = `projects/papercraft/<ten>`, `R` = `F/frames/render-<ma>` (thư mục tạm riêng cho lượt dựng).
 
 ```powershell
 $env:PYTHONUTF8 = '1'
@@ -20,12 +20,13 @@ python papercraft/scripts/deliver.py F/film.json R/video-giay-nhac.mp4 J/timelin
 - `check.py <ten> --serial`: chạy audit lần lượt khi máy báo hết thời gian chờ. `sheet.py <ten> --max 12 --at 3.2`: thêm khung vào ảnh xem thử.
 - `fast.py --subtitle-args "--y 0.74"`: nâng dải phụ đề khi bố cục đăng che chữ.
 - `music.py --db -14`: nhạc nhỏ hơn. `--music <tệp>` đổi nhạc. `--no-music`: chỉ chuẩn hoá âm lượng về -14 LUFS.
-- `deliver.py --srt`: giao `phu-de.srt` thay bìa. `--theme <ma>`: đổi chủ đề bìa. `--date YYYY-MM-DD`: ngày đăng cho `auto`.
+- `deliver.py --srt`: giao `subtitles.srt` thay bìa. `--cover <ma>` (hoặc `--theme`): đổi loại bìa. `--date YYYY-MM-DD`: ngày đăng cho `auto`.
 - Phim V2 cũ cần tiếng giấy tự động: bỏ `--no-paper-audio` và `--require-world`, chạy `sfx.py --design legacy`.
 
 ## Trung gian và chất lượng
 
 - `fast.py` ghi hình H.264 CRF 18 và voice ALAC. `sfx.py` giữ ALAC. Chỉ `music.py` nén AAC 192k một lần, sau loudnorm hai lượt (-14 LUFS, -1,5 dBTP).
+- `deliver.py` giao vào `output/papercraft/<ten>/vNNN/`. Thêm một thư mục ở cuối lệnh khi chỉ muốn thử, lúc đó tệp tên `video-giay.mp4`, `anh-bia.jpg` và không vào thư viện.
 - `deliver.py` kiểm độ dài MP4 so với timeline (lệch quá 0,6 s là lỗi) và chuyển âm thanh sang AAC nếu đầu vào còn ALAC.
 - `--clean-render` chỉ xoá thư mục `frames/render-*` cạnh `film.json` sau khi giao thành công. Lượt lỗi giữ tệp tạm để xem.
 

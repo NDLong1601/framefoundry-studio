@@ -51,7 +51,7 @@ export function foreArm(q,j,p,s,skin,wear,slide=0){
  if(p.short){hull(q,E,49,W,37*z,'#d9694c');hull(q,E,45,W,32*z,skin);if(d>120)stroke(q,[[E[0]+n[0]*o*28,E[1]+n[1]*o*28],[W[0]-ux*30+n[0]*o*20*z,W[1]-uy*30+n[1]*o*20*z]],'#ffd9a0',9)}
  else{
   hull(q,E,40,W,37*z,'#d9694c');hull(q,E,36,W,32*z,skin)
-  if(slide>.3)group(q,W[0]-ux*66,W[1]-uy*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
+  if(slide>.3&&slide<1.1)group(q,W[0]-ux*66,W[1]-uy*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
   hull(q,E,74,C,60*z,p.shade);hull(q,E,64,C,52*z,p.coat)
   hull(q,E,63.5,lerp(E,A,.34),65,p.coat)
   if(d>120)stroke(q,[[E[0]+n[0]*o*42,E[1]+n[1]*o*42],[C[0]-ux*20+n[0]*o*36*z,C[1]-uy*20+n[1]*o*36*z]],p.light,10)
@@ -73,6 +73,10 @@ const POSE={
  two:{palm:[0,2,48,50],f:[[[-30,-26],[-41,-76],[-53,-120]],[[-8,-28],[2,-78],[13,-124]],fold(2),fold(3)],c:[0,0,1,1],th:[[-34,26],[-18,12],[22,8]]},
  // round a stem: four fingers in front, the thumb closes behind the object
  grip:{palm:[18,4,42,54],f:row(i=>[[40,-43+25*i],[0,-49+25.5*i],[[-46,-52,-48,-36][i],-45+25*i]]),c:[1,1,1,1],th:[[24,-26],[-4,-62],[-38,-70]]},
+ // ngón cái giơ lên: bốn ngón gập ngang, ngón cái dựng
+ like:{palm:[14,2,44,54],f:row(i=>[[34,-37+25*i],[-2,-43+25.5*i],[[-42,-46,-42,-32][i],-39+25*i]]),c:[1,1,1,1],th:[[16,-30],[6,-78],[0,-124]]},
+ // cầm vật từ mép: bốn ngón vòng ra sau, ngón cái vắt ra trước. Vẽ 'all' sau vật rồi 'thumb' trước vật
+ nam:{palm:[0,2,48,52],f:row(i=>{const L=[66,78,76,60][i],b=[-31+21*i,-26];return [b,[b[0]+1,b[1]-L*.5],[b[0]+3,b[1]-L]]}),c:[0,0,0,0],th:[[-26,20],[-52,-18],[-34,-76]]},
  // the back of the hand (b:1): the thumb changes sides, fingertips turn away from us
  rest:{b:1,palm:[0,4,47,50],f:row(i=>[[-31+21*i,-22],[-33+22*i,-50+4*Math.abs(i-1.3)],[-27+20*i,-74+7*Math.abs(i-1.3)]]),c:[0,0,0,0],th:[[-26,26],[-50,2],[-47,-34]]},
  flat:{b:1,palm:[0,4,47,50],f:row(i=>{const L=[78,90,86,68][i],a=(i-1.45)*.07;return [[-31+21*i,-22],[-31+21*i+L*.5*sin(a),-22-L*.5],[-31+21*i+L*sin(a),-22-L]]}),c:[0,0,0,0],th:[[-26,26],[-56,2],[-66,-32]]},

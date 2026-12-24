@@ -62,7 +62,7 @@ New-Item -ItemType Directory -Path $inputDir -Force | Out-Null
 Copy-Item -LiteralPath "$src/voice.wav","$src/product-cut.png","$src/timeline.json" -Destination $inputDir
 ```
 
-Ví dụ giả định dự án đầu tiên có mã `coc-01`. Khi chạy lại, dùng mã mới mà Studio in ra. Với sản phẩm riêng, dùng thư mục đầu vào khác và thay `--name coc`. Bỏ timeline mẫu khi đổi giọng đọc để Studio căn lời lại.
+Ví dụ giả định dự án đầu tiên có mã `coc-01`. Khi chạy lại, dùng mã mới mà Studio in ra. Thêm `--cover tet` (hoặc `noel`, `8-3`, `sale-12.12`…) vào lệnh `prepare` để chọn loại bìa. Với sản phẩm riêng, dùng thư mục đầu vào khác và thay `--name coc`. Bỏ timeline mẫu khi đổi giọng đọc để Studio căn lời lại.
 
 <a id="papercraft"></a>
 ## 01 · Papercraft 7
@@ -269,7 +269,7 @@ về nguyên nhân và đề xuất cách kiểm tra sau khi sửa.
 |---|---|
 | `inputs/products/<sản-phẩm>/` | Giọng đọc, ảnh gốc, ảnh tách nền và timeline |
 | `projects/<skill>/<mã>/` | Dự án đang biên tập và bảng cảnh |
-| `output/<skill>/<mã>/vNNN/` | Video, bìa, siêu dữ liệu và thư mục kiểm tra tùy loại kết quả |
+| `output/<skill>/<mã>/vNNN/` | Nơi giao duy nhất của mọi skill. `video.mp4`, `cover.jpg`, siêu dữ liệu và thư mục kiểm tra tùy loại kết quả |
 | `output/index.html` | Thư viện ngoại tuyến, mở trực tiếp bằng trình duyệt |
 
 Các ID dùng trong Studio là `papercraft`, `realtoon`, `science` và `reference-analysis`. Số `vNNN` tăng theo lần xuất, độc lập với phiên bản skill. Lệnh `qa` của Studio kiểm tra thông số MP4 hoàn chỉnh mới nhất. Duyệt thêm nội dung, lời, nhãn và âm thanh trước khi giao.
