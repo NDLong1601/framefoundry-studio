@@ -71,11 +71,14 @@ class Project(TestCase):
     @classmethod
     def tearDownClass(cls): shutil.rmtree(cls.tmp, ignore_errors=True)
 
-    def story(self, *swaps):
+    def audit(self, *swaps):
         p = self.job/'story.js'; s = (KIT/'film/starter/story.js').read_text('utf-8')
         for a, b in swaps:
             self.assertIn(a, s); s = s.replace(a, b, 1)
-        p.write_text(s, 'utf-8'); return ' | '.join(film.audit(self.job)['fail'])
+        p.write_text(s, 'utf-8'); return film.audit(self.job)
+
+    def story(self, *swaps):   # khung khởi đầu luôn trùng chính nó, các lỗi khác mới là thứ đang thử
+        return ' | '.join(m for m in self.audit(*swaps)['fail'] if 'trùng với' not in m)
 
     def test_checks(self):
         ok = ('export const DRAFT=true\n', '')
@@ -84,15 +87,41 @@ class Project(TestCase):
         first = json.loads((self.job/'film.json').read_text('utf-8'))['look']
         subprocess.run([sys.executable, str(KIT/'scripts/film.py'), 'cast', str(self.job), '--look', 'nu-dao-pho'], check=True, capture_output=True)
         self.assertNotEqual(first, 'nu-dao-pho'); self.assertEqual(self.story(ok), '')
-        self.assertIn('với quá tầm', self.story(ok, ('[200,1080,130]', '[-400,300,130]')))
-        self.assertIn('giỏ hàng', self.story(ok, ('cart(q,t,END+.4)', 'cart(q,t,END+.4,112,1500)')))
-        self.assertIn('ra ngoài khung', self.story(ok, ('cart(q,t,END+.4)', "cart(q,t,END+.4);pin(q,[500,700],[1000,700],'Nhãn dài quá khung hình',t,1,3,mint)")))
-        self.assertIn('khác', self.story(ok, ('const wall=(q,t)=>', "const wall=(q,t)=>{wall0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nconst wall0=(q,t)=>")))
+        cart = 'cart(q,t,CTA+.14)'
+        self.assertIn('với quá tầm', self.story(ok, ('[84,950,120]', '[-700,200,120]')))
+        self.assertIn('giỏ hàng', self.story(ok, (cart, 'cart(q,t,CTA+.14,112,1500)')))
+        self.assertIn('ra ngoài khung', self.story(ok, (cart, cart+";txt(q,'Nhãn dài quá khung hình',1000,700,60,white,900)")))
+        self.assertIn('khác', self.story(ok, ('function far(q,t){', "function far(q,t){far0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nfunction far0(q,t){")))
+        self.assertIn('Mốc K phải tăng dần', self.story(ok, ('[HIT+.36,[318', '[HIT+.05,[318')))
+        self.assertIn('nhảy', self.story(ok, ('if(t<HIT-.12){const c=vat(t);R=', 'if(t<HIT-.12){const c=vat(t);R=t<.5?[900,900,205]:')))
+        still = self.audit(ok, ('K(t,...n(0,HIT-.12,Math.max(4,Math.round(HIT/.32)),i=>[o.x-(i%2?232:206),i%2?870:980,190]))', '[134,900,190]'), ('=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra', '=[560,900,205];Ra'))
+        self.assertTrue(any('đứng yên' in m for m in still['note']), still)
+        self.assertTrue(any('canh.md' in m for m in still['note']))
         self.assertIn('Không có trong lời đọc', self.broken(ok))
 
     def broken(self, ok):
-        try: return self.story(ok, ('const END=D-3.2', "const END=at('giỏ hàng')"))
+        try: return self.story(ok, ('const T0=1120', "const SAI=at('giỏ hàng'),T0=1120"))
         except SystemExit as e: return str(e)
+
+    def test_copied_film_is_refused(self):
+        self.assertIn('trùng với starter', ' '.join(self.audit(('export const DRAFT=true\n', ''))['fail']))
+
+    def test_every_picture_file_runs(self):   # mỗi hàm trong act.js và do.js chạy được với bộ nét hiện tại
+        extra = '''
+import * as A from './act.js'
+import * as O from './do.js'
+export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.stars(q,1,1,.2);A.hearts(q,1,1,.2);A.twinkle(q,1,1,9,9,1);A.flash(q,1,1,.2);A.bits(q,1,1,.2,i=>A.petal(q,i));A.drift(q,1,.5,2,1,1,i=>0);A.tag(q,1,{a:.5,b:2,x:500,text:'1'});A.stamp(q,1,{a:.5,b:2,x:500,y:500,text:'1'});A.big(q,'1',1,1,1);A.floaters(q,1,(x,y,R)=>A.bub(q,x,y,R));A.finder(q,1,.5,.9);A.heroBack(q,1.2,{HIT:1,X:500,off:3});A.drop3(q,1.1,1,500,900,()=>0)
+ for(const e of ['joy','shut','cry','dot','wide'])O.eyes(q,1,1,9,9,e);O.mouthy(q,1,1,9,'sad',.5);O.chi(q,1,1,1,9,9,'#fff');O.tick(q,1,1,1,.3);O.rays(q,1,1,1,'#fff','#000');O.vien(q,1,1,1,'a');O.kinh(q,1,1,99,1,R=>0);O.can(1,1,9);O.bang(q,1,1,1,1,{},()=>0);O.luuy(q,1,1,2,1,1.2,1.4,3);O.dem(q,1,1,1,60,1);O.canh(q,1,1,1,{lop:[0,1],t:1});O.suong(q,1,1,99,99,30,1,1);return Object.keys(A).length+Object.keys(O).length}
+'''
+        (self.job/'story.js').write_text((KIT/'film/starter/story.js').read_text('utf-8')+extra, 'utf-8')
+        with film.Page(self.job) as pg: self.assertGreater(pg.evaluate('lib.run(q)'), 40)
+
+    def test_still_film_is_refused(self):
+        def clip(src, name):
+            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i', src, '-pix_fmt', 'yuv420p', str(self.tmp/name)], check=True); return film.movement(self.tmp/name)
+        still = clip('color=c=red:s=216x384:d=6:r=30', 'dung.mp4'); self.assertEqual(still['stillPercent'], 100); self.assertEqual(len(film.verdict(still)), 3)
+        moving = clip('testsrc2=s=216x384:d=6:r=30,hue=H=t*9', 'dong.mp4'); self.assertEqual(moving['stillPercent'], 0)
+        self.assertEqual(film.verdict(dict(first5s=31.5, whole=37.6, stillPercent=0, stillAt=[])), [])
 
     def test_cover(self):
         f = json.loads((self.job/'film.json').read_text('utf-8')); before = film.digest(self.job)

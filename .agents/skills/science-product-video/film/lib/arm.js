@@ -51,7 +51,7 @@ export function foreArm(q,j,p,s,skin,wear,slide=0){
  if(p.short){hull(q,E,49,W,37*z,'#d9694c');hull(q,E,45,W,32*z,skin);if(d>120)stroke(q,[[E[0]+n[0]*o*28,E[1]+n[1]*o*28],[W[0]-ux*30+n[0]*o*20*z,W[1]-uy*30+n[1]*o*20*z]],'#ffd9a0',9)}
  else{
   hull(q,E,40,W,37*z,'#d9694c');hull(q,E,36,W,32*z,skin)
-  if(slide>.3)group(q,W[0]-ux*66,W[1]-uy*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
+  if(slide>.3&&slide<1.1)group(q,W[0]-ux*66,W[1]-uy*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
   hull(q,E,74,C,60*z,p.shade);hull(q,E,64,C,52*z,p.coat)
   hull(q,E,63.5,lerp(E,A,.34),65,p.coat)
   if(d>120)stroke(q,[[E[0]+n[0]*o*42,E[1]+n[1]*o*42],[C[0]-ux*20+n[0]*o*36*z,C[1]-uy*20+n[1]*o*36*z]],p.light,10)

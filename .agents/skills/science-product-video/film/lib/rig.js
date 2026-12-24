@@ -44,7 +44,7 @@ export function face(q,p,t,{dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown
    path(q,'M-164 -220L-46 -230',null,mint,24)
   }
   p.back?.(q,p,sway)
-  oval(q,-5,-46,222,219,deep)
+  oval(q,-5,-46,222,p.cap?p.cap():219,deep)
   if(!p.ear)for(let s of [-1,1]){
    oval(q,s*196,37,52,63,s>0?sun:'#e76558')
    oval(q,s*198,40,39,45,s>0?skin:cheek)
@@ -148,14 +148,14 @@ function jacket(q,p){
 // Palm targets are given in camera space; bones, elbow and hand angle come from arm.js.
 // Upper arms sit behind the head, forearms and hands are returned so props can go between them.
 export function actor(q,t,o={}){
- const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
+ const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,...(p0.hatHair||{}),over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,pa=LOOKS[o.armLook]||p,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
  for(const [s,opt] of [[-1,left],[1,right]]){
   const A=transform(0,0,1,lean,sh*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
   globalThis.__arm?.push({s,A:j.A,E:j.E,W:j.W,ang:j.th,bend:j.bend,over:j.over,mode:opt.pose[2]>.5?opt.pose[1]:opt.pose[0]})
   const size=k*1.05*(p.hand||1)*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
-  arms[s<0?'L':'R']={j,upper:()=>upperArm(q,j,p,s),
-   fore:()=>group(q,x,y,k,()=>foreArm(q,j,p,s,skin,opt.wear,opt.slide)),
+  arms[s<0?'L':'R']={j,upper:()=>upperArm(q,j,pa,s),
+   fore:()=>group(q,x,y,k,()=>foreArm(q,j,pa,s,skin,opt.wear,opt.slide)),
    hand:part=>drawHand(q,hx,hy,size,s,j.th,opt.pose,part,opt.turn??1)}
  }
  group(q,x,y,k,()=>{

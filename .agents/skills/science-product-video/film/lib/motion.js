@@ -6,7 +6,7 @@ import {transform} from './rig.js'
 const slope=(x,y,i)=>{if(i===0||i===x.length-1)return 0;const h=x[i]-x[i-1],g=x[i+1]-x[i],a=(y[i]-y[i-1])/h,b=(y[i+1]-y[i])/g;return a*b<=0?0:3*(h+g)/((2*g+h)/a+(g+2*h)/b)}
 const ease=(t,x,y)=>{let i=0;while(t>x[i+1])i++;const h=x[i+1]-x[i],u=(t-x[i])/h,m=slope(x,y,i)*h,n=slope(x,y,i+1)*h,u2=u*u,u3=u2*u;return y[i]*(2*u3-3*u2+1)+m*(u3-2*u2+u)+y[i+1]*(3*u2-2*u3)+n*(u3-u2)}
 // K(t,[time,value],...) for numbers or [arrays]. Times must rise.
-export const K=(t,...a)=>{if(t<=a[0][0])return a[0][1];if(t>=a.at(-1)[0])return a.at(-1)[1];const x=a.map(k=>k[0]);return Array.isArray(a[0][1])?a[0][1].map((_,j)=>ease(t,x,a.map(k=>k[1][j]))):ease(t,x,a.map(k=>k[1]))}
+export const K=(t,...a)=>{globalThis.__key?.(a);if(t<=a[0][0])return a[0][1];if(t>=a.at(-1)[0])return a.at(-1)[1];const x=a.map(k=>k[0]);return Array.isArray(a[0][1])?a[0][1].map((_,j)=>ease(t,x,a.map(k=>k[1][j]))):ease(t,x,a.map(k=>k[1]))}
 // Hand poses: G(t,[time the change starts, pose, seconds it takes],...). The first entry is the pose held at the start.
 export const G=(t,...a)=>{const i=a.findLastIndex(k=>t>=k[0]);if(i<=0)return [a[0][1],a[0][1],0];return [a[i-1][1],a[i][1],step(a[i][0],a[i][0]+(a[i][2]||.2),t)]}
 export const spring=(a,f=17,d=6)=>a<0?0:1-Math.exp(-d*a)*cos(f*a)
@@ -25,6 +25,16 @@ export function dive(cam,p,u,Z){if(u<=0)return cam;const z=Math.exp(mix(Math.log
 export const headPt=(o,X,Y)=>{const p=transform((o.turn||0)*15,(o.nod||0)*21,1,o.tilt||0,X,Y);return [o.x+p[0]*o.k,o.y+p[1]*o.k]}
 // The next picture opens as a round lens around the same point of the last one
 export function hole(q,p,R,fn,c='#ffd36a'){if(R<2)return;q.save();circle(q,...p,R+22,'#1b0f4d');circle(q,...p,R+14,c);q.beginPath();q.arc(...p,R,0,tau);q.clip();fn();q.restore()}
+// Close-ups. M=[[enter,leave,point it opens from,point it closes to,fn(q,t),ring colour,seconds to leave],...]; points may be functions of t.
+const spot=(p,t)=>typeof p==='function'?p(t):p
+// In camera(t): return into(cam,t,M). The camera dives at the point, so the close-up grows out of the very thing the hand holds.
+export function into(cam,t,M,Z=5){for(const [a,b,p,p2=p] of M){const u=t>a-.4&&t<a+.5?step(a-.12,a+.2,t):t>=b-.3&&t<b+.4?step(b+.18,b,t):0;if(u>0)cam=dive(cam,spot(t<a+.5?p:p2,t),u,Z)}return cam}
+// In draw(q,t): scenes(q,t,M,hall,camera). Opens and closes every close-up as a round lens, the stage plays the rest.
+export function scenes(q,t,M,hall,camera){const m=M.find(m=>t>=m[0]&&t<m[1]+.3);if(!m)return hall(q,t)
+ const [a,b,p,p2=p,fn,c,d=.24]=m,lens=(p,R,u)=>{hall(q,t);hole(q,project(camera(t),spot(p,t)),R,()=>fn(q,u),c)}
+ if(t<a+.24)return lens(p,1500*step(a,a+.22,t)**1.6,t);if(t<b)return fn(q,t);const u=step(b,b+d,t);u<1?lens(p2,1500*(1-u)**1.6,b-.01):hall(q,t)}
+// A slanted wipe between beats of one close-up: wipe(q,step(T-.1,T+.08,t),()=>next(q,t)) drawn over the old beat
+export function wipe(q,u,fn,c='#ffffff'){if(u<=0)return;if(u>=1)return fn();const X=mix(1240,-140,u);q.save();q.beginPath();q.moveTo(X-90,0);q.lineTo(1300,0);q.lineTo(1300,1920);q.lineTo(X+90,1920);q.clip();fn();q.restore();stroke(q,[[X-90,0],[X+90,1920]],c,22)}
 // ---------- lettering, in screen space, drawn once over the blurred picture
 export function head(q,v,y,size,c,t,a,b){const k=show(t,a,b);if(k<=0)return;q.save();q.globalAlpha=k;group(q,540,y,mix(.7,1,pop(t-a+.04,.3)),()=>{q.lineJoin='round';q.font=size+'px Display';q.textAlign='center';q.textBaseline='middle';q.lineWidth=size*.19;q.strokeStyle='#1b0f4d';q.strokeText(v,0,6,960);txt(q,v,0,0,size,c,960,'Display')},-.02);q.restore()}
 export const tagline=(q,v,y,s,bg,c,t,a,b)=>{const k=show(t,a,b);if(k<=0)return;q.save();q.globalAlpha=k;group(q,540,y,mix(.8,1,pop(t-a+.03,.3)),()=>capsule(q,v,0,0,s,bg,c));q.restore()}
