@@ -31,15 +31,16 @@ const vat=t=>K(t,...n(0,VO-.06,Math.max(3,Math.round(VO/.28)),i=>i%2?[706,784,-.
 // ---------- tay: đích là lòng bàn tay. Mốc cuối của đoạn trước trùng mốc đầu đoạn sau, nếu lệch thì tay nhảy
 export function limbs(t,o){
  let L,R,La=-.2,Ra=0,Rp=[.6,.55,-.25],lock=0
- if(t<HIT-.12){const c=vat(t);R=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra=-.3+c[2]*.5;Rp=[.85,.35,-.2];lock=1
-  L=K(t,...n(0,HIT-.12,Math.max(4,Math.round(HIT/.32)),i=>[o.x-(i%2?232:206),i%2?870:980,190]))}
- else if(t<CTA-.1){const c=vat(HIT-.12),r0=[...transform(c[0],c[1],c[3],c[2],-150,60),205],vay=n(HIT+.95,CTA-.4,Math.max(2,Math.round((CTA-HIT-1.3)/.34)),i=>i)
-  L=K(t,[HIT-.12,[o.x-216,980,190]],[HIT+.08,[84,950,120]],[HIT+.36,[112,1070,150]],...vay.map(([a,i])=>[a,[i%2?92:108,i%2?890:1000,185]]),[CTA-.1,[72,1296,190]])
-  R=K(t,[HIT-.12,r0],[HIT+.08,[424,1000,140]],[HIT+.36,[432,1090,170]],...vay.map(([a,i])=>[a,[i%2?442:430,i%2?990:1080,187]]),[CTA-.1,[430,1160,200]]);Ra=K(t,[HIT-.12,-.3],[HIT+.08,.25],[CTA-.1,0])}
+ const nL=Math.max(4,Math.round(HIT/.32)),tl=i=>[o.x-(i%2?232:206),i%2?870:980,190],TH0=HIT-.2   // TH0: tay buông vật
+ if(t<TH0){const c=vat(t);R=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra=-.3+c[2]*.5;Rp=[.85,.35,-.2];lock=1
+  L=K(t,...n(0,TH0,nL,tl))}
+ else if(t<CTA-.1){const c=vat(TH0),r0=[...transform(c[0],c[1],c[3],c[2],-150,60),205],vay=n(HIT+.95,CTA-.4,Math.max(2,Math.round((CTA-HIT-1.3)/.34)),i=>i)
+  L=K(t,[TH0,tl(nL-1)],[HIT+.16,[84,950,120]],[HIT+.42,[112,1070,150]],...vay.map(([a,i])=>[a,[i%2?92:108,i%2?890:1000,185]]),[CTA-.1,[72,1296,190]])
+  R=K(t,[TH0,r0],[HIT-.06,[r0[0]+90,r0[1]-90,195]],[HIT+.16,[424,1000,140]],[HIT+.42,[432,1090,170]],...vay.map(([a,i])=>[a,[i%2?442:430,i%2?990:1080,187]]),[CTA-.1,[430,1160,200]]);Ra=K(t,[TH0,-.3+c[2]*.5],[HIT+.16,.25],[CTA-.1,0])}
  else{const tp=9*Math.max(0,sin((t-CTA-.16)*7.4))*(t>CTA+.16);L=[72,1296,190];La=0   // chỉ và gõ nhịp về phía mũi tên giỏ hàng
   R=K(t,[CTA-.1,[430,1160,200]],[CTA+.1,[296,1166,250]]);R=[R[0]-tp*.6,R[1]+tp,R[2]];Ra=K(t,[CTA-.1,0],[CTA+.1,-2.1]);Rp=[.9,-.35,.1]}
  return {left:{x:L[0],y:L[1],z:L[2],pose:G(t,[-1,'open'],[CTA-.2,'rest',.08]),angle:La,aim:1,lock:0,grip:0,pole:OUT(-1)},
-  right:{x:R[0],y:R[1],z:R[2],pose:G(t,[-1,'grip'],[HIT-.14,'open',.08],[CTA-.02,'aim',.12]),angle:Ra,aim:1,lock,grip:0,pole:Rp}}}
+  right:{x:R[0],y:R[1],z:R[2],pose:G(t,[-1,'grip'],[HIT-.22,'open',.08],[CTA-.02,'aim',.12]),angle:Ra,aim:1,lock,grip:0,pole:Rp}}}
 // ---------- cận cảnh: [vào, ra, điểm mở ra, điểm thu về, hàm vẽ, màu viền]. Điểm mở ra là chính vật trên tay
 const M=[[CAN,RA,t=>vat(t).slice(0,2),[540,1000],macro,'#fff06a']]
 // ---------- máy: luôn trôi, tiến vào khi có gì để nhìn, rung khi có gì chạm

@@ -93,8 +93,8 @@ class Project(TestCase):
         self.assertIn('ra ngoài khung', self.story(ok, (cart, cart+";txt(q,'Nhãn dài quá khung hình',1000,700,60,white,900)")))
         self.assertIn('khác', self.story(ok, ('function far(q,t){', "function far(q,t){far0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nfunction far0(q,t){")))
         self.assertIn('Mốc K phải tăng dần', self.story(ok, ('[HIT+.36,[318', '[HIT+.05,[318')))
-        self.assertIn('nhảy', self.story(ok, ('if(t<HIT-.12){const c=vat(t);R=', 'if(t<HIT-.12){const c=vat(t);R=t<.5?[900,900,205]:')))
-        still = self.audit(ok, ('K(t,...n(0,HIT-.12,Math.max(4,Math.round(HIT/.32)),i=>[o.x-(i%2?232:206),i%2?870:980,190]))', '[134,900,190]'), ('=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra', '=[560,900,205];Ra'))
+        self.assertIn('nhảy', self.story(ok, ('if(t<TH0){const c=vat(t);R=', 'if(t<TH0){const c=vat(t);R=t<.5?[900,900,205]:')))
+        still = self.audit(ok, ('K(t,...n(0,TH0,nL,tl))', '[134,900,190]'), ('=[...transform(c[0],c[1],c[3],c[2],-150,60),205];Ra', '=[560,900,205];Ra'))
         self.assertTrue(any('đứng yên' in m for m in still['note']), still)
         self.assertTrue(any('canh.md' in m for m in still['note']))
         self.assertIn('Không có trong lời đọc', self.broken(ok))
@@ -168,6 +168,21 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         high = S.mix(self.job/'voice.wav', music, [(i*.4, 'pop', 3, 0) for i in range(14)], 6, None, self.tmp/'b.wav')
         self.assertAlmostEqual(high['fxVsVoiceMedian']-low['fxVsVoiceMedian'], 12, delta=1.5)
         with self.assertRaises(SystemExit): S.mix(self.job/'voice.wav', music, [(1, 'khong-co', 0, 0)], 6, None, self.tmp/'c.wav')
+
+
+    def test_calm_mix_stays_under_the_voice(self):
+        S = film.load(KIT/'film/lib/sound.py', 'sound_calm'); S.SFX = film.ROOT/'assets/sfx'; music = film.ROOT/'papercraft/kit/music/energetic.mp3'
+        cues = [(i*.07, 'pop', 0, 0) for i in range(80)] + [(3, 'sub', 8, 0)]
+        loud, calm = (S.mix(self.job/'voice.wav', music, cues, 6, 3, self.tmp/f'{c}.wav', c) for c in (False, True))
+        self.assertEqual(calm['written'], 81); self.assertLess(calm['cues'], 50); self.assertLess(calm['fxVsVoiceP90'], loud['fxVsVoiceP90']-3)
+        self.assertIn((3, 'sub', 8, 0), S.thin(cues, 3))
+        ok = dict(fxVsVoiceP90=-9.5, fxVsVoiceMedian=-13, heroVsVoice=2)
+        self.assertEqual(film.out_of_range(ok), []); self.assertEqual(len(film.out_of_range({**ok, 'fxVsVoiceP90': -2, 'heroVsVoice': 7.7})), 2)
+
+    def test_cover_badge_is_chosen(self):
+        f = film.film(self.job); base = film.cover_plan(self.job, {**f, 'cover': {'title': 'A|B', 'theme': 'noel', 'pose': 'cam'}})[0]
+        plain, gift = (b for _, _, b in film.make_covers(self.job, [base, {**base, 'badge': 'QUÀ|NOEL'}]))
+        self.assertNotEqual(plain, gift)
 
 
 if __name__ == '__main__': main()

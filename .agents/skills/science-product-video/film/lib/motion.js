@@ -10,7 +10,7 @@ export const K=(t,...a)=>{globalThis.__key?.(a);if(t<=a[0][0])return a[0][1];if(
 // Hand poses: G(t,[time the change starts, pose, seconds it takes],...). The first entry is the pose held at the start.
 export const G=(t,...a)=>{const i=a.findLastIndex(k=>t>=k[0]);if(i<=0)return [a[0][1],a[0][1],0];return [a[i-1][1],a[i][1],step(a[i][0],a[i][0]+(a[i][2]||.2),t)]}
 export const spring=(a,f=17,d=6)=>a<0?0:1-Math.exp(-d*a)*cos(f*a)
-export const show=(t,a,b)=>step(a,a+.2,t)*step(b,b-.18,t)
+export const show=(t,a,b)=>step(a,a+.07,t)*step(b,b-.08,t)   // chữ rõ ngay từ khung thứ ba, không mờ dần
 export const thump=(t,a,s,w=62,d=9)=>t>a&&t<a+1?s*Math.exp(-(t-a)*d)*sin((t-a)*w):0
 // Height above the floor for something that falls for `d` seconds, lands at `hit`, then bounces twice.
 export const fall=(t,hit,from=1700,d=.27)=>{const u=(t-hit+d)/d;if(u<0)return from;if(u<1)return from*(1-(u*u*.75+u*.25));const v=t-hit;return 44*abs(sin(v*14))*Math.exp(-v*9)}
@@ -40,7 +40,9 @@ export function scenes(q,t,M,hall,camera){
 // A slanted wipe between beats of one close-up: wipe(q,step(T-.1,T+.08,t),()=>next(q,t)) drawn over the old beat
 export function wipe(q,u,fn,c='#ffffff'){if(u<=0)return;if(u>=1)return fn();const X=mix(1240,-140,u);q.save();q.beginPath();q.moveTo(X-90,0);q.lineTo(1300,0);q.lineTo(1300,1920);q.lineTo(X+90,1920);q.clip();fn();q.restore();stroke(q,[[X-90,0],[X+90,1920]],c,22)}
 // ---------- lettering, in screen space, drawn once over the blurred picture
-export function head(q,v,y,size,c,t,a,b){const k=show(t,a,b);if(k<=0)return;q.save();q.globalAlpha=k;group(q,540,y,mix(.7,1,pop(t-a+.04,.3)),()=>{q.lineJoin='round';q.font=size+'px Display';q.textAlign='center';q.textBaseline='middle';q.lineWidth=size*.19;q.strokeStyle='#1b0f4d';q.strokeText(v,0,6,960);txt(q,v,0,0,size,c,960,'Display')},-.02);q.restore()}
+// Màu chữ tiêu đề luôn đủ sáng trên viền tím đậm: màu tối được pha trắng tới khi đọc được
+export const bright=c=>{const m=/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c);if(!m)return c;let h=m[1];if(h.length===3)h=[...h].map(x=>x+x).join('');let v=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));const L=()=>(.3*v[0]+.59*v[1]+.11*v[2])/255;for(let i=0;i<20&&L()<.72;i++)v=v.map(x=>x+(255-x)*.12);return '#'+v.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('')}
+export function head(q,v,y,size,c,t,a,b){const k=show(t,a,b);if(k<=0)return;q.save();q.globalAlpha=k;group(q,540,y,mix(.84,1,pop(t-a+.05,.24)),()=>{q.lineJoin='round';q.font=size+'px Display';q.textAlign='center';q.textBaseline='middle';q.lineWidth=size*.19;q.strokeStyle='#1b0f4d';q.strokeText(v,0,6,960);txt(q,v,0,0,size,bright(c),960,'Display')},-.02);q.restore()}
 export const tagline=(q,v,y,s,bg,c,t,a,b)=>{const k=show(t,a,b);if(k<=0)return;q.save();q.globalAlpha=k;group(q,540,y,mix(.8,1,pop(t-a+.03,.3)),()=>capsule(q,v,0,0,s,bg,c));q.restore()}
 // Every drawn mechanism, colour or cut-away carries this tag
 export const drawn=(q,t,a,b,v='Minh họa',y=176)=>tagline(q,v,y,34,'#160b46cc','#cfe9ff',t,a,b)
@@ -50,11 +52,11 @@ export const captions=(q,t,CAP,y=1500)=>{const i=CAP.findLastIndex(c=>c[0]<=t);i
 export function cart(q,t,a,x=112,tip=1080){if(t<a)return;globalThis.__cart?.push({t,x,tip:tip+20});const p=abs(sin((t-a)*5.2));group(q,x,tip+10-22*p,pop(t-a,.3),()=>{for(const [w,c] of [[40,ink],[22,'#fff06a']]){stroke(q,[[0,-150],[0,-12]],c,w);stroke(q,[[-44,-54],[0,-10],[44,-54]],c,w)}})}
 // ---------- motion blur
 const pads=[];const pad=i=>{if(!pads[i]){pads[i]=document.createElement('canvas');pads[i].width=1080;pads[i].height=1920}return pads[i]}
-// blur, fast: [[from,to],...]. Samples cover half a frame, three times as many in the fast windows; letters stay sharp.
+// blur, fast: [[from,to],...]. Samples cover a quarter of a frame (half smeared faces when the camera dived), three times as many in the fast windows; letters stay sharp.
 export function exposer(draw,letters,blur,fast=[]){return (q,t,n=4)=>{
  const inside=w=>w.some(([a,b])=>t>=a&&t<=b);if(inside(fast))n*=3;if(!inside(blur)&&!inside(fast)||n<2)return draw(q,t)
  const a=pad(0),c=a.getContext('2d',{alpha:false}),acc=pad(1),d=acc.getContext('2d',{alpha:false})
- for(let i=0;i<n;i++){draw(c,t+(i/n-.375)*.5/30,true);d.globalAlpha=1/(i+1);d.drawImage(a,0,0)}
+ for(let i=0;i<n;i++){draw(c,t+(i/n-.375)*.25/30,true);d.globalAlpha=1/(i+1);d.drawImage(a,0,0)}
  q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.drawImage(acc,0,0);letters(q,t)}}
 // ---------- small things most films need
 export const landing=(q,x,y,v,k=1)=>{for(let i=0;i<3;i++){const u=sat((v-i*.08)/.6);if(u>0&&u<1){q.globalAlpha=1-u;const R=k*(120+620*(1-(1-u)**2.2));oval(q,x,y,R,R*.17,null,['#ffffff','#ffe08a','#ff9a8a'][i],16*(1-u)+3);q.globalAlpha=1}}}
