@@ -30,9 +30,13 @@ const spot=(p,t)=>typeof p==='function'?p(t):p
 // In camera(t): return into(cam,t,M). The camera dives at the point, so the close-up grows out of the very thing the hand holds.
 export function into(cam,t,M,Z=5){for(const [a,b,p,p2=p] of M){const u=t>a-.4&&t<a+.5?step(a-.12,a+.2,t):t>=b-.3&&t<b+.4?step(b+.18,b,t):0;if(u>0)cam=dive(cam,spot(t<a+.5?p:p2,t),u,Z)}return cam}
 // In draw(q,t): scenes(q,t,M,hall,camera). Opens and closes every close-up as a round lens, the stage plays the rest.
-export function scenes(q,t,M,hall,camera){const m=M.find(m=>t>=m[0]&&t<m[1]+.3);if(!m)return hall(q,t)
+export function scenes(q,t,M,hall,camera){
+ // Hai cảnh cận sát nhau (hở dưới nửa giây) gạt thẳng sang nhau, không mở lại sân khấu đang phóng to
+ const near=j=>M[j]&&M[j+1]&&M[j+1][0]-M[j][1]<.5
+ for(let j=0;j<M.length;j++)if(near(j)){const T=M[j+1][0];if(t>=M[j][1]-.1&&t<T+.08){M[j][4](q,t);return wipe(q,step(T-.1,T+.08,t),()=>M[j+1][4](q,t),M[j+1][5])}}
+ const i=M.findIndex((m,j)=>t>=m[0]&&t<(near(j)?m[1]:m[1]+.3)),m=M[i];if(!m)return hall(q,t)
  const [a,b,p,p2=p,fn,c,d=.24]=m,lens=(p,R,u)=>{hall(q,t);hole(q,project(camera(t),spot(p,t)),R,()=>fn(q,u),c)}
- if(t<a+.24)return lens(p,1500*step(a,a+.22,t)**1.6,t);if(t<b)return fn(q,t);const u=step(b,b+d,t);u<1?lens(p2,1500*(1-u)**1.6,b-.01):hall(q,t)}
+ if(!near(i-1)&&t<a+.24)return lens(p,1500*step(a,a+.22,t)**1.6,t);if(t<b)return fn(q,t);const u=step(b,b+d,t);u<1?lens(p2,1500*(1-u)**1.6,b-.01):hall(q,t)}
 // A slanted wipe between beats of one close-up: wipe(q,step(T-.1,T+.08,t),()=>next(q,t)) drawn over the old beat
 export function wipe(q,u,fn,c='#ffffff'){if(u<=0)return;if(u>=1)return fn();const X=mix(1240,-140,u);q.save();q.beginPath();q.moveTo(X-90,0);q.lineTo(1300,0);q.lineTo(1300,1920);q.lineTo(X+90,1920);q.clip();fn();q.restore();stroke(q,[[X-90,0],[X+90,1920]],c,22)}
 // ---------- lettering, in screen space, drawn once over the blurred picture

@@ -137,6 +137,29 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         with self.assertRaises(SystemExit): film.cover_plan(self.job, f, 'khong-co')
         self.assertTrue(film.cover_plan(self.job, {**f, 'cover': {}})[1])
 
+    def test_covers_of_one_product_differ(self):
+        f = film.film(self.job); jobs = [Path('/x')/f'kem-thu-0{i}' for i in range(1, 5)]
+        for title in ('A|B?', 'A|B'):
+            plans = [film.cover_plan(j, {**f, 'cover': {'title': title, 'theme': 'noel'}})[0] for j in jobs]
+            for key, least in (('pose', 4), ('scene', 4), ('side', 2)): self.assertEqual(len({p[key] for p in plans}), least, key)
+        with self.assertRaises(SystemExit): film.cover_plan(self.job, {**f, 'cover': {'title': 'A|B', 'pose': 'khong-co'}})
+        poses = sorted({p for group in film.POSES.values() for p in group}-{'om'});  # hàng dẹt, cao thì 'om' đổi thành 'khoe'
+        base = film.cover_plan(self.job, f)[0]
+        self.assertEqual(len({b for _, _, b in film.make_covers(self.job, [{**base, 'pose': p} for p in poses])}), len(poses))
+
+    def test_music_turns_with_the_film(self):
+        self.assertNotEqual(film.pick_song(Path('/x/kem-thu-01')), film.pick_song(Path('/x/kem-thu-02')))
+        for name in film.NHAC + film.NHAC_THEM: self.assertTrue((film.ROOT/film.song(name)).exists(), name)
+        with self.assertRaises(SystemExit): film.song('khong-co')
+
+    def test_joined_close_ups_never_show_the_stage(self):
+        with film.Page(self.job) as page:
+            seen = page.evaluate('''async()=>{const m=await import('./motion.js'),out=[];
+             for(const gap of [.1,1])for(let t=2.7,n=0;;t+=1/30){let hall=0;const M=[[1,3,[540,960],[540,960],()=>{},'#fff'],[3+gap,5,[540,960],[540,960],()=>{},'#fff']];
+              m.scenes(q,t,M,()=>{hall=1},()=>({}));out.push([gap,hall]);if(t>3+gap+.1)break}
+             return [.1,1].map(g=>out.filter(o=>o[0]===g&&o[1]).length)}''')
+        self.assertEqual(seen[0], 0); self.assertGreater(seen[1], 0)
+
     def test_effect_level_follows_voice(self):
         S = film.load(KIT/'film/lib/sound.py', 'sound_test'); S.SFX = film.ROOT/'assets/sfx'; music = film.ROOT/'papercraft/kit/music/energetic.mp3'
         low = S.mix(self.job/'voice.wav', music, [(i*.4, 'pop', -9, 0) for i in range(14)], 6, None, self.tmp/'a.wav')

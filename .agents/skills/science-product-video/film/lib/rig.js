@@ -1,4 +1,4 @@
-import {solve,upperArm,foreArm,drawHand,wristPoint,HAND} from './arm.js'
+import {solve,upperArm,foreArm,drawHand,wristPoint,HAND,hull} from './arm.js'
 import {LOOKS,wrapTorso,lashes,lips,pearl} from './cast.js'
 import {white,mint,orange,sin,cos,group,grad,path,oval,circle,stroke,spark} from './lab.js'
 
@@ -146,7 +146,7 @@ function jacket(q,p){
  circle(q,147,467,42,p.shirt);circle(q,147,467,32,null,p.trim,6);spark(q,147,467,23,white,.4)
 }
 // Palm targets are given in camera space; bones, elbow and hand angle come from arm.js.
-// Upper arms sit behind the head, forearms and hands are returned so props can go between them.
+// Upper arms sit behind the head; whole arms and hands are returned so props can go between body and arm.
 export function actor(q,t,o={}){
  const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,...(p0.hatHair||{}),over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,pa=LOOKS[o.armLook]||p,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
  for(const [s,opt] of [[-1,left],[1,right]]){
@@ -155,7 +155,8 @@ export function actor(q,t,o={}){
   const size=k*1.05*(p.hand||1)*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
   arms[s<0?'L':'R']={j,upper:()=>upperArm(q,j,pa,s),
-   fore:()=>group(q,x,y,k,()=>foreArm(q,j,pa,s,skin,opt.wear,opt.slide)),
+   // vẽ lại cả bắp tay, để tay không đứt khỏi vai khi mặt bàn, ba lô hay kệ hàng đã che phần trên
+   fore:()=>group(q,x,y,k,()=>{if(opt.bridge)hull(q,[j.A[0]-s*opt.bridge,j.A[1]+26],62,j.A,74,pa.coat);upperArm(q,j,pa,s);foreArm(q,j,pa,s,skin,opt.wear,opt.slide)}),
    hand:part=>drawHand(q,hx,hy,size,s,j.th,opt.pose,part,opt.turn??1)}
  }
  group(q,x,y,k,()=>{
