@@ -193,14 +193,16 @@ def cast(o):
     else:
         for h in past(ROOT/'projects/science')[-20:]:print(f"{h['look']:14} {h['job']}  [{h['product']}]  {setting(ROOT/'projects/science'/h['job'])}")
 # ---------- nhạc nền: đổi bài theo từng phim, các phim của một sản phẩm không trùng bài
-NHAC=['energetic','melodic']                                      # vòng xoay tự động. Bài mới nghe thấy ưng thì thêm tên vào đây
-NHAC_THEM=['nang-som','buoc-nhay','quan-ca-phe','chuong-tuyet','sang-xuan']   # chọn tay bằng --music; chuong-tuyet hợp Noel, sang-xuan hợp Tết
+NHAC=['melodic','energetic','relaxed']                            # vòng xoay tự động = nhạc nền số 1, 2, 3 người dùng đã chọn
+NHAC_THEM=['nang-som','buoc-nhay','quan-ca-phe','chuong-tuyet','sang-xuan']   # chưa được duyệt: chỉ dùng khi người dùng gọi đích danh
 def song(name):
+    if name in('1','2','3'):name=NHAC[int(name)-1]
     for p in (ROOT/'assets/music',ROOT/'papercraft/kit/music',SKILL/'assets/music'):
         if (p/f'{name}.mp3').exists():return (p/f'{name}.mp3').relative_to(ROOT).as_posix()
     raise SystemExit(f'Không có bài {name}. Có: '+', '.join([*NHAC,*NHAC_THEM]))
 def order(job):ten,so=re.match(r'(.*?)-?(\d*)$',job.name).groups();return zlib.crc32(ten.encode())+int(so or 0)
-def pick_song(job):return song(NHAC[order(job)%len(NHAC)])
+def ready():return [n for n in NHAC if any((p/f'{n}.mp3').exists() for p in (ROOT/'assets/music',ROOT/'papercraft/kit/music',SKILL/'assets/music'))]   # relaxed.mp3 là tệp của người dùng, không nằm trong repo
+def pick_song(job):co=ready();return song(co[order(job)%len(co)])
 def new(o):
     from core.covers import request
     job=o.job;voice=o.voice.resolve()
@@ -450,7 +452,7 @@ def finish(o):
 if __name__=='__main__':
     sys.stdout.reconfigure(encoding='utf-8',errors='replace');p=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter);s=p.add_subparsers(dest='cmd',required=True);job=jobdir
     def cmd(name,fn):c=s.add_parser(name);c.add_argument('job',type=job);c.set_defaults(fn=fn);return c
-    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id');c.add_argument('--cover','--theme');c.add_argument('--cover-title');c.add_argument('--cover-sub');c.add_argument('--music',help='tên bài nhạc nền, bỏ trống thì tự xoay vòng')
+    c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id');c.add_argument('--cover','--theme');c.add_argument('--cover-title');c.add_argument('--cover-sub');c.add_argument('--music',help='nhạc nền số 1, 2, 3 hoặc tên bài; bỏ trống thì tự xoay vòng')
     c=s.add_parser('cast');c.add_argument('job',type=job,nargs='?');c.set_defaults(fn=cast);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--sheet',action='store_true')
     cmd('words',lambda o:write_words(o.job))
     c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')

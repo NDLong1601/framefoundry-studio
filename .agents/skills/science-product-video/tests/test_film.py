@@ -149,8 +149,10 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
 
     def test_music_turns_with_the_film(self):
         self.assertNotEqual(film.pick_song(Path('/x/kem-thu-01')), film.pick_song(Path('/x/kem-thu-02')))
-        for name in film.NHAC + film.NHAC_THEM: self.assertTrue((film.ROOT/film.song(name)).exists(), name)
+        for name in film.ready() + film.NHAC_THEM: self.assertTrue((film.ROOT/film.song(name)).exists(), name)
         with self.assertRaises(SystemExit): film.song('khong-co')
+        self.assertEqual(film.song('1'), film.song(film.NHAC[0]))
+        self.assertEqual(len({film.pick_song(Path(f'/x/kem-thu-0{i}')) for i in (1, 2, 3)}), len(film.ready()))
 
     def test_joined_close_ups_never_show_the_stage(self):
         with film.Page(self.job) as page:
