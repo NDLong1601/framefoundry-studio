@@ -349,7 +349,8 @@ PROBE="""async()=>{const F=__F__,fr=[],txt={},cart=[],keys={},cv=document.create
   if(on&&this.globalAlpha>.5)hien.push(String(v));if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
  try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];globalThis.__leg=[];globalThis.__ride=[];globalThis.__world=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm.slice(-2)]);if(__leg.length)di.push([i,__leg.at(-1),__ride.at(-1)||null,__world.at(-1)??null]);on=true;hien=[];globalThis.__head=[];lib.letters(g,now);on=false;if(__head.length)dau.push(i);if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__key=undefined;globalThis.__head=globalThis.__leg=globalThis.__ride=globalThis.__world=undefined}
  const shot=t=>{lib.draw(q,t);const d=q.getImageData(0,0,1080,1920).data;let h=0;for(let i=0;i<d.length;i+=97)h=(h*31+d[i])|0;return h},A=[.13,.47,.81].map(u=>u*F/30),a=A.map(shot),b=[...A].reverse().map(shot).reverse()
- return {canh,che,lop,dau,di,fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+ const ho=[];for(const [i] of di.filter((_,k)=>k%2===0)){q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.fillStyle='#ff00fe';q.fillRect(0,0,1080,1920);lib.draw(q,i/30,true);let n=0;for(const [x,y,w,h] of [[1,0,1,1920],[1078,0,1,1920],[0,1,1080,1],[0,1918,1080,1]]){const d=q.getImageData(x,y,w,h).data;for(let j=0;j<d.length;j+=4)if(d[j]>250&&d[j+1]<5&&d[j+2]>249)n++}if(n>12)ho.push(i/30)}
+ return {ho,canh,che,lop,dau,di,fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
 # Chữ trên khung thật: dựng cả khung, vẽ lại riêng từng chữ để biết điểm nào đáng lẽ là chữ, rồi đếm điểm còn thấy và đo tương phản với nền sát mép chữ
 READ="""async ([T,C])=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const g=cv.getContext('2d',{willReadFrequently:true}),k=document.createElement('canvas');k.width=1080;k.height=1920;const e=k.getContext('2d',{willReadFrequently:true})
  const P=CanvasRenderingContext2D.prototype,f=P.fillText,out={},lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,lum=(d,i)=>.2126*lin(d[i])+.7152*lin(d[i+1])+.0722*lin(d[i+2]);let L=null
@@ -457,14 +458,15 @@ def footsteps(rows):
         if g['mode'] in('walk','run'):
             for l in g['legs']:
                 truoc=next((b for b in last[1]['legs'] if b['s']==l['s']),None) if moi else None
-                if truoc and truoc['air'] and not l['air']:C.append((t,'step',-7 if g['mode']=='run' else -9,.1*l['s'],1.12 if l['s']>0 else 1))
+                if truoc and truoc['air'] and not l['air']:C.append((t,'step',-2 if g['mode']=='run' else -3,.1*l['s'],1.12 if l['s']>0 else 1))
         if x and x['v']>0:
-            if x['kind']=='scooter' and t-no>=.85:C.append((t,'engine',-9,0));no=t
+            if x['kind']=='scooter' and t-no>=.85:C.append((t,'engine',-5,0));no=t
             if x['kind']=='bike' and t-xich>=.5:C.append((t,'chain',-14,0));xich=t
             if x['v']>700 and t-gio>=.8:C.append((round(t+.2,2),'wind',-12,.3));gio=t
-        if moi and last[2] and last[2]['v']>0 and not(x and x['v']>0) and last[3]:C.append((max(0,round(t-.22,2)),'scratch',-10,-.2))
+        if moi and last[2] and last[2]['v']>0 and not(x and x['v']>0) and last[3]:C.append((max(0,round(t-.3,2)),'phanh',-10,-.2))
         last=(i,g,x,s)
-    return C
+    het=[c[0] for c in C if c[1]=='phanh']
+    return [c for c in C if not(c[1] in('engine','chain','wind') and any(-.05<=h-c[0]+.05<.45 or 0<=c[0]-h<.4 for h in het))]   # sắp dừng thì thôi lên ga
 def audit(job):
     F=film(job)['frames']
     with Page(job) as pg:r=pg.evaluate(PROBE.replace('__F__',str(F)));xem={} if r.get('error') else pg.evaluate(READ,[[i/FPS for i in range(6,F,10)],[t for a,b in spans([t for t,_ in r['che']],.5) for t in np.arange(a,b+.01,.1).tolist()]])
@@ -473,6 +475,7 @@ def audit(job):
     if r.get('error'):return {'fail':[r['error']],'note':[]}
     if r['draft']:bad.append('story.js còn là bản mẫu (DRAFT). Vẽ cảnh riêng cho lời đọc này rồi xoá dòng DRAFT.')
     if not r['same']:bad.append('Vẽ lại cùng một giây ra hình khác: có trạng thái tích luỹ hoặc Math.random.')
+    if r['ho']:(bad if (film(job).get('kit') or [0])>=[9,8] else note).append(f"Nền hở mép khung ở giây {when(r['ho'])}. Nối toàn thân với cảnh bàn bằng matchFace(), hoặc vẽ nền rộng hơn khung.")
     if r['keys']:late.append('Mốc K phải tăng dần: '+'; '.join(f'{k} (thấy ở giây {t:.2f})' for k,t in list(r['keys'].items())[:8]))
     mine=shingles(job);twin=sorted(((len(mine&shingles(d))/max(1,len(mine)),d.name) for d in [*(starter(k).parent for k in LAYOUTS),*(FILM/'examples').glob('*'),*job.parent.iterdir()] if d!=job and (d/'story.js').exists() and not ((d/'tu.txt').exists() and (d/'tu.txt').read_text('utf-8').strip()==job.name)),reverse=True)[:1]
     if twin and twin[0][0]>.55 and not r['draft']:late.append(f'{twin[0][0]:.0%} mã cảnh trùng với {twin[0][1]}. Phim giao đi phải vẽ riêng cho lời đọc của nó.')

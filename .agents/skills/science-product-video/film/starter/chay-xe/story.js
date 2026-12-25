@@ -22,7 +22,7 @@ const GR=1340,KX=.6,KIND='scooter'                   // xe máy cỡ .6, xe đ�
 const W=[['pho',-9000]],DUNG=Math.max(DEN*.45,DEN-.75)      // giây xe dừng hẳn
 const A=[[0,'ride',2400,2000],[DUNG*.6,'ride',0,0,DUNG*.4]],di=t=>journey(t,A,KX)   // [giây, 'ride', px mỗi giây, tốc độ lúc vào, số giây đổi tốc độ]
 const mieng=t=>({joy:K(t,[0,.8],[DEN,.7]),close:blink(t,3.1,.7),wave:.05*sin(t*7)})
-const xe=t=>{const j=di(t);return {kind:KIND,x:K(t,[0,500],[DUNG,540]),ground:GR,k:KX,S:j.S,v:j.v,look:film.look,nod:K(t,[0,0],[DUNG-.1,.1],[DUNG+.05,.5],[DUNG+.3,0]),chong:t>DUNG-.05,...mieng(t),
+const xe=t=>{const j=di(t);return {kind:KIND,x:K(t,[0,500],[DUNG,540]),ground:GR,k:KX,S:j.S,v:j.v,look:film.look,nod:K(t,[0,0],[DUNG-.1,.1],[DUNG+.05,.5],[DUNG+.3,0]),chong:step(DUNG-.14,DUNG+.12,t),...mieng(t),
  cart:g=>{if(t<DUNG+.06)daocu(g,[0,-150,.05*sin(t*18),.8])}}}          // món đồ trong giỏ trước. Thêm người ngồi sau: sau:{look:'nu-dao-pho',joy:1}
 const mat=t=>{const h=seat(t,xe(t)).head;return [h.x,h.y,KX]}
 // Vật và tay của cảnh bàn, quy về khuôn mặt của cảnh toàn thân: hai cảnh cầm cùng một thứ ở cùng một chỗ nên nối liền được

@@ -50,7 +50,7 @@ class Numbers(TestCase):
         rows = [row(i, 500, 10*i, air=(i//10) % 2 == 0) for i in range(60)]
         self.assertEqual([c[:2] for c in film.footsteps(rows)], [(.33, 'step'), (1.0, 'step'), (1.67, 'step')])
         kinds = [c[1] for c in film.footsteps([row(i, 500, 30*min(i, 60), 'ride', bike(30*min(i, 60), v=900 if i < 60 else 0)) for i in range(75)])]
-        self.assertEqual((kinds.count('engine'), kinds.count('scratch')), (3, 1)); self.assertIn('wind', kinds)
+        self.assertEqual((kinds.count('engine'), kinds.count('phanh')), (2, 1)); self.assertIn('wind', kinds)
 
     def test_bones_feet_and_wheels(self):
         d = Path(tempfile.mkdtemp())
@@ -108,6 +108,7 @@ class Layouts(TestCase):
         self.assertIn('mặt đường', self.audit('chay-xe', OK, ('world(q,t,o.S,W);const r=', 'world(q,t,o.S*.5,W);const r='))[0])
         self.assertIn('dungXe', self.audit('chay-xe', OK, ('auto:0,', 'auto:0,dungXe:1,'))[0])
         self.assertTrue(any('tự vẽ mũ' in m for m in self.audit('chay-xe', OK, ('auto:0,', 'auto:0,hatOn:1,'))[1]['note']))
+        self.assertIn('hở mép', self.audit('chay-xe', OK, ('world(q,t,o.S,W);const r=', 'q.translate(-60,0);world(q,t,o.S,W);const r='))[0])
         self.assertIn('1440', self.audit('chay-xe', OK, ('GR=1340', 'GR=1460'))[0])
 
     def test_own_steps_join_the_cues(self):

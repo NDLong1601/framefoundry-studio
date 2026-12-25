@@ -81,7 +81,7 @@ function skirt(q,z,legs,seat,sway,fem){
 // o: {x, ground, k, mode, c, dir, lean, seat (độ cao mặt ngồi), feet:{L:[x,y],R:[x,y]} theo gốc thân của mode ride, soft (đứng: dồn trọng tâm)}
 export function stance(o){
  const {mode='stand',c=0,dir=1,k=.6,ground=1330,t=0}=o,go=mode==='walk'||mode==='run',seat=mode==='ride'||mode==='sit',yaw=o.yaw??(go||seat?dir*.8:0)
- const nhun=(m,c)=>m==='walk'?10*cos(4*PI*c):m==='run'?-30*cos(4*PI*(c-BETA/2-.25))+16:m==='stand'?4+4*sin(t*2.4):0,nga=m=>m==='walk'?.05*dir:m==='run'?.15*dir:m==='ride'?.06*dir:0
+ const nhun=(m,c)=>m==='walk'?10*cos(4*PI*c):m==='run'?-30*cos(4*PI*(c-BETA/2-.25))+16:m==='stand'?4+4*sin(t*2.4):0,nga=m=>m==='walk'?.05*dir:m==='run'?.18*dir:m==='ride'?.06*dir:0
  const tu=o.tu&&go?o.tu:null,uu=tu?step(0,.16,tu.s):1,bob=mix(tu?nhun(tu.mode,tu.c):0,nhun(mode,c),uu),lean=o.lean??mix(tu?nga(tu.mode):0,nga(mode),uu),shift=mode==='stand'?16*sin(t*1.3)*(o.soft??1):0
  const drop=o.drop??0,hipUp=o.hipUp??(mode==='sit'?mix(390,240,drop):FLOOR-HIP),hy0=FLOOR-hipUp+bob
  let hy=hy0
@@ -110,10 +110,14 @@ export function swing(S,s,{c=0,look,t=0,tu=null}={}){
  // vừa đổi dáng: tay đi từ chỗ cũ sang nhịp mới trong 0,22 giây
  if(tu&&tu.s<.22&&tu.mode!==S.mode){const a=swing({...S,mode:tu.mode},s,{c:tu.c,look,t}),b=swing(S,s,{c,look,t}),u=step(0,.22,tu.s);return {...b,x:mix(a.x,b.x,u),y:mix(a.y,b.y,u)}}
  const {mode,dir,k,lean,o}=S,sh=(LOOKS[look]?.sh||191)*narrowSh(S.yaw,s),A=[s*sh*cos(lean)-324*sin(lean),s*sh*sin(lean)+324*cos(lean)],ph=frac(c+(s===dir?0:.5))
- let a,f;if(mode==='walk'){a=-dir*(.42*cos(2*PI*ph)+.04);f=dir*(.34-.16*cos(2*PI*ph))}else if(mode==='run'){a=-dir*(.62*cos(2*PI*(ph-.04))+.12);f=dir*1.62}else{a=-s*(.1+.02*sin(t*1.7+s));f=s*.14}
+ let a,f;if(mode==='walk'){a=-dir*(.42*cos(2*PI*ph)+.04);f=dir*(.34-.16*cos(2*PI*ph))}else if(mode==='run'){const w=cos(2*PI*(ph-.04));const xa=s===dir?.18:0;a=-dir*(.55*w+.25+xa);f=dir*(1.72-.24*w+xa)}   // khuỷu gập khoảng 90 độ: tay trước lên ngang ngực, tay sau kéo khuỷu ra sau lưng
+ else if(mode==='sit'){a=dir*(s===dir?-.35:.16);f=dir*(s===dir?1.12:.95)}   // hai bàn tay đặt trên đùi
+ else{a=-s*(s===dir?.2:.27)-s*.02*sin(t*1.7+s);f=s*(s===dir?.2:.5)}   // đứng: tay mở khỏi thân, một tay hơi co
  a+=0;const E=[A[0]+285*sin(a),A[1]+285*cos(a)],W=[E[0]+262*sin(a+f),E[1]+262*cos(a+f)],T=[W[0]+54*sin(a+f),W[1]+54*cos(a+f)]
  return {x:o.x+k*T[0],y:o.y+k*T[1],z:0,pose:[mode==='run'?'fist':'relax',mode==='run'?'fist':'relax',0],angle:undefined,aim:1,lock:0,grip:0,pole:mode==='walk'||mode==='run'?[-dir,.15,0]:[s,.2,-.1]}
 }
+// Ghế đẩu dưới người ngồi: person({mode:'sit',ghe:1}) hoặc ghe:['màu mặt','màu chân']. h = độ cao mặt ghế
+function ghe(q,x,h,c){const [m,g]=Array.isArray(c)?c:['#ff8f6b','#b5713f'],e='#5a2a3a',Y=FLOOR-h;for(const [a,b,u] of [[-84,-104,.72],[88,108,.72],[-136,-172,1],[136,172,1]])path(q,`M${x+a-20} ${Y+30}H${x+a+20}L${x+b+17} ${FLOOR-(u<1?16:0)}H${x+b-17}Z`,u<1?tone(g,e,.35):g,e,8);box(q,x-150,Y+h*.56,300,24,8,g,e,7);box(q,x-186,Y,372,54,24,m,e,9);box(q,x-160,Y+10,250,10,5,'#ffffff66')}
 export const narrowSh=(yaw,s)=>1-Math.abs(yaw)*(s*yaw>0?.3:.1)
 // Vẽ cả người. Trả về {S, A}: A.L, A.R như actor() để vẽ tay cầm đồ sau vật; `auto` (mặc định) tự vẽ luôn hai tay
 // between(q,S): thứ kẹp giữa chân xa và chân gần, vd. thân xe
@@ -125,6 +129,7 @@ export function person(q,t,o){
  const inner=fn=>group(q,o.x,S.ground-S.k*FLOOR,S.k,fn)
  if(o.shade!==0&&S.mode!=='ride')inner(()=>{for(const g of S.legs){const h=sat(1-(FLOOR-ANKLE-g.A[1])/230);oval(q,g.A[0]+(g.yaw)*24,FLOOR+(g.far?-16:4),mix(56,104,h),mix(8,16,h),'#1a0a2a'+Math.round(30+66*h).toString(16))}})
  const legs=()=>inner(()=>{
+  if(o.ghe)ghe(q,S.hip[0]+dir*18,FLOOR-S.hip[1]-88,o.ghe)
   const [a,z]=S.legs;leg(a)
   if(o.between){q.save();q.translate(0,FLOOR-S.ground/S.k);q.scale(1/S.k,1/S.k);q.translate(-o.x,0);o.between(q,S);q.restore()}
   if(!b.bare||b.shorts||!b.skirt||b.skirt.front){const w=(LOOKS[o.look]?.fem?150:176)*mix(1,.86,Math.abs(S.yaw)),z2=b.shorts||b;for(const [r,c] of [[9,z2.e],[0,z2.c]])hull(q,[S.hip[0]-w*.42,S.hip[1]-34],w*.56+r,[S.hip[0]+w*.42,S.hip[1]-34],w*.56+r,c)}
