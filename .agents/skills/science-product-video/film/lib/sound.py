@@ -67,6 +67,9 @@ SYN.update({
  'slideM':lambda:bp(nz(.4),1800,7000)*np.linspace(.3,1,int(.4*R))*(1+.6*np.sin(2*np.pi*60*T(.4))),
  'laserup':lambda:sweep(T(.24),500,2600,.24)*np.linspace(0,1,int(.24*R))*.6+.3*air(.24,900,6000)[:int(.24*R)],
  'laser':lambda:(.5*np.sign(np.sin(2*np.pi*118*T(.8)))*bp(nz(.8),1800,7500)+.35*np.sin(2*np.pi*1180*T(.8)+3*np.sin(2*np.pi*47*T(.8)))+.7*bp(nz(.8),4000,12000)*(rng.random(int(.8*R))>.85))*np.sin(np.pi*np.clip(T(.8)/.8,0,1))**.3})
+def engine(d=1.):                         # máy xe tay ga: nổ đều, lên ga rồi nhả
+    t=T(d);f=np.interp(t,[0,.3*d,.55*d,d],[48,92,88,38]);p=np.cumsum(f)/R;return np.exp(-(p%1)*5.)*(np.sin(2*np.pi*np.cumsum(f*2.1)/R)+1.5*bp(nz(d),180,1400))*np.sin(np.pi*np.clip(t/d,0,1))**.35
+SYN.update({'engine':engine,'step':lambda:np.sin(2*np.pi*np.cumsum(170*np.exp(-T(.09)*22)+60)/R)*np.exp(-T(.09)*48)+.5*bp(nz(.09),900,4200)*np.exp(-T(.09)*80)})
 def names():return sorted(set(SYN)|{p.stem for p in SFX.glob('*.wav')})
 def thin(cues,hero,gap=.13,most=5):
     """Leave room between sounds: the louder cue of a cluster stays, the ones within `gap` s go, and no second holds more than `most`."""

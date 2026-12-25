@@ -148,9 +148,9 @@ function jacket(q,p){
 // Palm targets are given in camera space; bones, elbow and hand angle come from arm.js.
 // Upper arms sit behind the head; whole arms and hands are returned so props can go between body and arm.
 export function actor(q,t,o={}){
- const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,...(p0.hatHair||{}),over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,pa=LOOKS[o.armLook]||p,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={}
+ const {x=540,y=600,k=1,lean=0,coat='robe',left,right}=o,p0=LOOKS[o.look]||cast[coat],p=o.hat?{...p0,...(p0.hatHair||{}),over:o.hat,back:p0.hatBack?p0.back:null}:p0,sh=p.sh||191,pa=LOOKS[o.armLook]||p,sway=.03*sin(t*2.1)+.05*(o.turn||0)+(o.wave||0),turn=o.turn||0,nod=o.nod||0,tilt=o.tilt||0,arms={},yaw=o.yaw||0,hep=s=>1-Math.abs(yaw)*(s*yaw>0?.3:.1)
  for(const [s,opt] of [[-1,left],[1,right]]){
-  const A=transform(0,0,1,lean,sh*s,324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
+  const A=transform(0,0,1,lean,sh*s*hep(s),324),j=solve(A,[(opt.x-x)/k,(opt.y-y)/k,opt.z||0],s,opt)
   globalThis.__arm?.push({s,A:j.A,E:j.E,W:j.W,ang:j.th,bend:j.bend,over:j.over,mode:opt.pose[2]>.5?opt.pose[1]:opt.pose[0]})
   const size=k*1.05*(p.hand||1)*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
@@ -159,10 +159,13 @@ export function actor(q,t,o={}){
    fore:()=>group(q,x,y,k,()=>{if(opt.bridge)hull(q,[j.A[0]-s*opt.bridge,j.A[1]+26],62,j.A,74,pa.coat);wholeArm(q,j,pa,s,skin,opt.wear,opt.slide)}),
    hand:part=>drawHand(q,hx,hy,size,s,j.th,opt.pose,part,opt.turn??1)}
  }
+ // toàn thân (body.js): tay xa nằm sau lưng, rồi tới chân, rồi mới tới thân áo; gấu áo bo lại ở hông
+ if(o.farArm){const a=arms[o.farArm<0?'L':'R'];a.fore();a.hand('all')}
  group(q,x,y,k,()=>{
   if(p.behind)group(q,turn*15,nod*21,1,()=>p.behind(q,p,sway),tilt*.6)
-  group(q,0,0,1,()=>torso(q,p,{...o,t}),lean,1)
-  arms.L.upper();arms.R.upper()
+  if(o.below){q.save();q.scale(1/k,1/k);q.translate(-x,-y);o.below();q.restore()}
+  group(q,0,0,1,()=>{if(!o.full)return torso(q,p,{...o,t});q.scale(1-.12*Math.abs(yaw),1);q.beginPath();q.moveTo(-700,-400);q.lineTo(700,-400);q.lineTo(700,540);q.lineTo(p.fem?202:236,560);q.bezierCurveTo(p.fem?200:232,690,p.fem?190:216,760,p.fem?178:198,792);q.quadraticCurveTo(0,836,p.fem?-178:-198,792);q.bezierCurveTo(p.fem?-190:-216,760,p.fem?-200:-232,690,p.fem?-202:-236,560);q.lineTo(-700,540);q.closePath();q.clip();torso(q,p,{...o,t})},lean,1)
+  if(o.farArm!==-1)arms.L.upper();if(o.farArm!==1)arms.R.upper()
   group(q,turn*15,nod*21,1,()=>{face(q,p,t,{...o,sway});globalThis.__mat?.push(q.getTransform())},0,1)
  })
  return arms
