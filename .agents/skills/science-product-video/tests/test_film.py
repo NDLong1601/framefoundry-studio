@@ -209,13 +209,34 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
             j = d/f'hang{i//3}-0{i%3+1}'; p = film.cover_plan(j, {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose']; film.keep_pose(j, p); used.append(p)
         n = [used.count(p) for p in film.POSES['ke']]; self.assertLessEqual(max(n)-min(n), 1, n)
         self.assertTrue(all(len(set(used[i:i+3])) == 3 for i in range(0, 21, 3)))
+        self.assertEqual(film.cover_plan(d/'hang2-02', {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose'], used[7])   # giao lại thì giữ dáng cũ
 
     def test_new_layout_checks(self):
         ok = ('export const DRAFT=true\n', ''); cart = 'cart(q,t,CTA+.14)'
         three = cart+";for(const [v,y] of [['CÁN NGẮN',400],['Cán ngắn xíu',600],['cái cán ngắn',800]])txt(q,v,540,y,60,white,900)"
         self.assertIn('ba chỗ', self.story(ok, (cart, three)))
         cut = self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'KÍNH KOONG',30,700,120,white,900)}\nfunction far0(q,t){"))
-        self.assertTrue(any('mép khung' in m for m in cut['note']), cut)
+        self.assertTrue(any('mép khung' in m for m in cut['fail']), cut)
+
+    def test_goods_never_cover_the_face(self):
+        ok = ('export const DRAFT=true\n', ''); on = ("photo(q,'product',700,FL0-235-12*abs(sin(t*7)),470,.02*sin(t*5))", "photo(q,'product',o.x,o.y+30,900)")
+        self.assertIn('che mặt', self.story(ok, on))
+        behind = ('const A=actor(q,t,{...o,...l})', "photo(q,'product',o.x,o.y+30,900);const A=actor(q,t,{...o,...l})"); self.assertNotIn('che mặt', self.story(ok, behind))
+        p = self.job/'film.json'; old = p.read_text('utf-8'); p.write_text(json.dumps({**json.loads(old), 'deo': True}), 'utf-8')
+        try: self.assertNotIn('che mặt', self.story(ok, on))
+        finally: p.write_text(old, 'utf-8')
+
+    def test_text_is_measured_on_the_real_frame(self):
+        ok = ('export const DRAFT=true\n', ''); cart = 'cart(q,t,CTA+.14)'
+        self.assertIn('tương phản', self.story(ok, (cart, cart+";box(q,300,600,480,120,20,'#ffffff');txt(q,'chữ nhạt nhòa',540,660,60,'#dddddd',460)")))
+        self.assertIn('hở một thoáng', self.story(ok, ("heads(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO]],CAN+.1)", "head(q,'TIÊU ĐỀ Ý ĐẦU',222,112,white,t,-.2,VO-.1);head(q,'VIỆC XẢY RA',222,120,'#fff06a',t,VO,CAN+.1)")))
+        sign = lambda after: self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'BIỂN TREO',540,700,60,'#ffffff',400);"+after+"}\nfunction far0(q,t){"))['note']
+        self.assertTrue(any('bị che' in m and 'BIỂN TREO' in m for m in sign("box(q,300,600,480,200,20,'#223355')")))
+
+    def test_text_measures(self):
+        self.assertEqual(film.title_gaps([0, 1, 2, 5, 6, 40]), [(2/30, 2/30)])
+        seen = [[i, 1, 2.0, 60] for i in range(3)]; self.assertEqual(film.dim_text({'a': seen, 'b': [[0, 1, 9, 60]]*3}, 3), [('a', 0, 2.0)])
+        self.assertEqual(film.hidden_text({'a': [[i, .2, 9, 60] for i in range(3)], 'b': seen}), [('a', 0, .2)])
 
     def test_numbers_must_be_compared_with_the_shop_photo(self):
         self.assertEqual(film.numbers('Dao này kèm ba đầu, giá tám mươi bảy nghìn một miếng, có một cái thôi. Bản 24 lưỡi.'), ['kèm ba đầu', 'giá tám mươi bảy nghìn một miếng', 'Bản 24 lưỡi'])

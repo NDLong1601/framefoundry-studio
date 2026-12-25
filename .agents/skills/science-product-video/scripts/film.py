@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 
-SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,7]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
+SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,7,1]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
 def find_root():
     for d in [Path(os.environ['FRAMEFOUNDRY_ROOT'])] if os.environ.get('FRAMEFOUNDRY_ROOT') else SKILL.parents:
         if (d/'pipeline/transcribe.py').exists() and (d/'papercraft/kit/fonts').exists():return d
@@ -144,12 +144,12 @@ def cover_plan(job,f,theme=None):
     # dáng tay, phía đứng và khung cảnh đổi theo từng phim, các phim của một sản phẩm không trùng nhau
     n=order(job);hoi='?' in title;L=POSES['hoi' if hoi else 'ke']
     side=c.get('side') or (1 if n%2 else -1);da=poses_used(job);ten=stem(job);cung=[p for k_,p in da.items() if stem(Path(k_))==ten]   # dáng ít dùng nhất đi trước, một sản phẩm không lặp dáng
-    xep=sorted(range(len(L)),key=lambda i:(cung.count(L[i]),list(da.values()).count(L[i]),(i-n)%len(L)));pose=c.get('pose') or L[xep[0]]
-    thu=([] if c.get('side') else [(pose,-side)])+([] if c.get('pose') else [(L[i],z) for i in xep[1:] for z in ((side,) if c.get('side') else (side,-side))])
+    xep=sorted(range(len(L)),key=lambda i:(cung.count(L[i]),list(da.values()).count(L[i]),(i-n)%len(L)));cu=poses_used(job,True).get(job.name);pose=c.get('pose') or (cu if cu in L else L[xep[0]])   # giao lại phim cũ thì giữ dáng bìa đã duyệt
+    thu=([] if c.get('side') else [(pose,-side)])+([] if c.get('pose') else [(L[i],z) for i in xep if L[i]!=pose for z in ((side,) if c.get('side') else (side,-side))])
     if pose not in {x for v in POSES.values() for x in v}:raise SystemExit(f'Không có dáng {pose}. Có: '+', '.join(dict.fromkeys(x for v in POSES.values() for x in v)))
     photo=c.get('photo') or next(iter(f['photos']));return dict(theme=k,pose=pose,side=side,thu=thu,scene=c['scene'] if 'scene' in c else n%4,title=title.replace('|','\n'),sub=c.get('sub',''),badge=(c.get('badge') or '').replace('|','\n') or None,look=c.get('look') or f.get('look') or 'nam-o-nha',photo=photo),note
 BIA='.cover-v9.json'                                              # dáng tay của các bìa đã làm, để chia đều
-def poses_used(job):p=job.parent/BIA;d=json.loads(p.read_text('utf-8')) if p.exists() else {};d.pop(job.name,0);return d
+def poses_used(job,ca_no=False):p=job.parent/BIA;d=json.loads(p.read_text('utf-8')) if p.exists() else {};ca_no or d.pop(job.name,0);return d
 def keep_pose(job,pose):(job.parent/BIA).write_text(json.dumps({**poses_used(job),job.name:pose},ensure_ascii=False,indent=1),'utf-8')
 def make_covers(job,plans):
     f=film(job)
@@ -326,13 +326,28 @@ PROBE="""async()=>{const F=__F__,fr=[],txt={},cart=[],keys={},cv=document.create
  const P=CanvasRenderingContext2D.prototype,f=P.fillText;let now=0,on=false,dangVe=false
  // chữ vẽ trong cảnh: chỉ nhớ chữ đang đứng yên mà bị mép khung cắt. Ảnh vẽ đè sau khi đã vẽ mặt: tính phần mặt bị che
  const box=(M,X,Y)=>{const p=[[X[0],Y[0]],[X[1],Y[0]],[X[0],Y[1]],[X[1],Y[1]]].map(([x,y])=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f]);return [Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]}
- const canh={},che=[],lop=[],dI=P.drawImage;let hien=[],trong=[]
+ const canh={},che=[],lop=[],dau=[],dI=P.drawImage;let hien=[],trong=[]
  P.drawImage=function(im,...a){if(dangVe&&im instanceof HTMLImageElement&&a.length>=4&&this.globalAlpha>.6&&__mat.length){const [x,y,w,h]=a.length>4?a.slice(4):a,b=box(this.getTransform(),[x,x+w],[y,y+h]);for(const M of __mat){const f=box(M,[-125,125],[-45,150]),A=(f[2]-f[0])*(f[3]-f[1]);if(f[2]<60||f[0]>1020||A<9000)continue;const o=Math.max(0,Math.min(b[2],f[2])-Math.max(b[0],f[0]))*Math.max(0,Math.min(b[3],f[3])-Math.max(b[1],f[1]))/A;if(o>.5)che.push([now,+o.toFixed(2)])}}return dI.call(this,im,...a)}
  P.fillText=function(v,x,y,w){if(dangVe&&this.globalAlpha>.6&&String(v).trim().length>2){const M=this.getTransform(),m=this.measureText(v),W=Math.min(w||1e9,m.width),l=this.textAlign==='center'?x-W/2:x,b=box(M,[l,l+W],[y,y]),cao=Math.hypot(M.b,M.d)*parseFloat(this.font.match(/([0-9.]+)px/)?.[1]||0);if(cao>22&&b[1]>120&&b[1]<1800&&b[2]-b[0]>40&&((b[0]<-8&&b[2]>120)||(b[2]>1088&&b[0]<960)))(canh[v]??=[]).push([now,b[0],b[2]]);if(cao>34&&b[0]>-40&&b[2]<1120&&b[1]>120&&b[1]<1800)trong.push(String(v))}
   if(on&&this.globalAlpha>.5)hien.push(String(v));if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
- try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm.slice(-2)]);on=true;hien=[];lib.letters(g,now);on=false;if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__key=undefined}
+ try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm.slice(-2)]);on=true;hien=[];globalThis.__head=[];lib.letters(g,now);on=false;if(__head.length)dau.push(i);if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__key=undefined;globalThis.__head=undefined}
  const shot=t=>{lib.draw(q,t);const d=q.getImageData(0,0,1080,1920).data;let h=0;for(let i=0;i<d.length;i+=97)h=(h*31+d[i])|0;return h},A=[.13,.47,.81].map(u=>u*F/30),a=A.map(shot),b=[...A].reverse().map(shot).reverse()
- return {canh,che,lop,fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+ return {canh,che,lop,dau,fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+# Chữ trên khung thật: dựng cả khung, vẽ lại riêng từng chữ để biết điểm nào đáng lẽ là chữ, rồi đếm điểm còn thấy và đo tương phản với nền sát mép chữ
+READ="""async ([T,C])=>{const cv=document.createElement('canvas');cv.width=1080;cv.height=1920;const g=cv.getContext('2d',{willReadFrequently:true}),k=document.createElement('canvas');k.width=1080;k.height=1920;const e=k.getContext('2d',{willReadFrequently:true})
+ const P=CanvasRenderingContext2D.prototype,f=P.fillText,out={},lin=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4,lum=(d,i)=>.2126*lin(d[i])+.7152*lin(d[i+1])+.0722*lin(d[i+2]);let L=null
+ P.fillText=function(v,x,y,w){if(L&&this.canvas===cv&&this.globalAlpha>.95&&typeof this.fillStyle==='string'&&String(v).trim().length>2){const M=this.getTransform(),cao=Math.hypot(M.b,M.d)*parseFloat(this.font.match(/([0-9.]+)px/)?.[1]||0);if(cao>22)L.push({v:String(v),x,y,w,M,cao,font:this.font,al:this.textAlign,bl:this.textBaseline,c:this.fillStyle,ls:this.letterSpacing})}return w===undefined?f.call(this,v,x,y):f.call(this,v,x,y,w)}
+ const dI=P.drawImage,che=[];let nho=null;   // ở các giây C: nhớ điểm ảnh món hàng vẽ lên mặt, cuối khung đếm xem còn thấy bao nhiêu
+ P.drawImage=function(im,...a){if(!nho||this.canvas!==cv||!(im instanceof HTMLImageElement)||!globalThis.__mat?.length)return dI.call(this,im,...a);const V=__mat.map(M=>{const p=[[-125,-45],[125,-45],[-125,150],[125,150]].map(([x,y])=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f]),X=p.map(v=>v[0]),Y=p.map(v=>v[1]),x=Math.max(0,Math.round(Math.min(...X))),y=Math.max(0,Math.round(Math.min(...Y))),w=Math.min(1080,Math.round(Math.max(...X)))-x,h=Math.min(1920,Math.round(Math.max(...Y)))-y;return w>60&&h>60?{x,y,w,h,a:g.getImageData(x,y,w,h).data}:null}).filter(Boolean);dI.call(this,im,...a);for(const v of V)nho.push({...v,b:g.getImageData(v.x,v.y,v.w,v.h).data})}
+ for(const t of C){nho=[];globalThis.__mat=[];globalThis.__arm=[];lib.draw(g,t,true);const N=nho;nho=null;globalThis.__mat=undefined;const xa=(p,q,i)=>Math.abs(p[i]-q[i])+Math.abs(p[i+1]-q[i+1])+Math.abs(p[i+2]-q[i+2]);let hon=0;for(const v of N){const d=g.getImageData(v.x,v.y,v.w,v.h).data;let n=0;for(let i=0;i<d.length;i+=16)if(xa(v.a,v.b,i)>24&&xa(v.b,d,i)<60)n++;hon=Math.max(hon,n*16/d.length)}che.push([t,+hon.toFixed(2)])}
+ try{for(const t of T){L=[];globalThis.__arm=[];lib.draw(g,t);const N=L;L=null
+  for(const a of N){e.setTransform(a.M);e.font=a.font;e.textAlign=a.al;e.textBaseline=a.bl;e.letterSpacing=a.ls||'0px';const m=e.measureText(a.v),W=Math.min(a.w||1e9,m.width),l=a.al==='center'?a.x-W/2:a.al==='right'?a.x-W:a.x,h=a.cao/Math.hypot(a.M.b,a.M.d)*.8,C=[[l,a.y-h],[l+W,a.y-h],[l,a.y+h],[l+W,a.y+h]].map(([x,y])=>[a.M.a*x+a.M.c*y+a.M.e,a.M.b*x+a.M.d*y+a.M.f]),X=C.map(p=>p[0]),Y=C.map(p=>p[1]);
+   const x0=Math.max(0,Math.floor(Math.min(...X))-8),y0=Math.max(0,Math.floor(Math.min(...Y))-8),x1=Math.min(1080,Math.ceil(Math.max(...X))+8),y1=Math.min(1920,Math.ceil(Math.max(...Y))+8),w=x1-x0,H=y1-y0,rong=Math.max(...X)-Math.min(...X);if(w<30||H<16||w<rong*.5)continue
+   e.save();e.setTransform(1,0,0,1,0,0);e.clearRect(x0,y0,w,H);e.restore();e.fillStyle=a.c;a.w===undefined?f.call(e,a.v,a.x,a.y):f.call(e,a.v,a.x,a.y,a.w);const s=e.getImageData(x0,y0,w,H).data,d=g.getImageData(x0,y0,w,H).data
+   let n=0,ok=0,ref=0;const ring=[],R=4;for(let y=0;y<H;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(s[i+3]>250){n++;if(n===1)ref=lum(s,i);if(Math.abs(s[i]-d[i])+Math.abs(s[i+1]-d[i+1])+Math.abs(s[i+2]-d[i+2])<110)ok++}
+    else if(s[i+3]===0&&(x+y)%2===0){let gan=false;for(const [u,v] of [[R,0],[-R,0],[0,R],[0,-R]]){const X=x+u,Y=y+v;if(X>=0&&Y>=0&&X<w&&Y<H&&s[(Y*w+X)*4+3]>250){gan=true;break}}if(gan)ring.push(lum(d,i))}}
+   if(n<40||!ring.length)continue;ring.sort((a,b)=>a-b);const b=ring[ring.length>>1],tp=(Math.max(ref,b)+.05)/(Math.min(ref,b)+.05);(out[a.v]??=[]).push([t,+(ok/n).toFixed(2),+tp.toFixed(1),Math.round(a.cao)])}}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined}
+ return {chu:out,che}}"""
 def spans(T,least,gap=.12):
     """Các đoạn liền nhau dài từ `least` giây trong một dãy mốc."""
     L=[]
@@ -361,12 +376,23 @@ def cut_text(canh,least=.7):
             if F[i+n][0]-F[i][0]<least+.05 and max(X)-min(X)<60:T+=[x[0] for x in F[i:i+n+1]]
         L+=[(v,a,b) for a,b in spans(T,least-.01)]
     return L[:6]
+def title_gaps(dau,most=.5):
+    """Khoảng hở ngắn giữa hai tiêu đề: mắt thấy chữ chớp tắt. Hở dài hơn `most` giây là cố ý bỏ trống."""
+    return [(a/FPS,(b-a-1)/FPS) for a,b in zip(dau,dau[1:]) if 1<b-a<=round(most*FPS)]
+def middle(a):a=sorted(a);return a[len(a)//2]
+def dim_text(chu,least):
+    """Chữ thấy trọn mà tương phản với nền sát mép dưới `least`."""
+    L=[(v,A[0][0],middle([a[2] for a in A if a[1]>=.9])) for v,A in chu.items() if sum(a[1]>=.9 for a in A)>=2]
+    return [x for x in L if x[2]<least]
+def hidden_text(chu,least=.75):
+    """Chữ có mặt từ khoảng 0,7 giây mà phần lớn thời gian bị người, tay hay đồ vật che."""
+    return [(v,A[0][0],middle([a[1] for a in A])) for v,A in chu.items() if len(A)>=3 and middle([a[1] for a in A])<least]
 def told(job):
     p=job/'canh.md';m=re.search(r'(?m)^- Số trên ảnh shop:(.*)$',p.read_text('utf-8')) if p.exists() else None
     return not m or bool(m[1].strip())
 def audit(job):
     F=film(job)['frames']
-    with Page(job) as pg:r=pg.evaluate(PROBE.replace('__F__',str(F)))
+    with Page(job) as pg:r=pg.evaluate(PROBE.replace('__F__',str(F)));xem={} if r.get('error') else pg.evaluate(READ,[[i/FPS for i in range(6,F,10)],[t for a,b in spans([t for t,_ in r['che']],.5) for t in np.arange(a,b+.01,.1).tolist()]])
     bad,note=[],[];late=bad if film(job).get('kit') else note
     if r.get('error'):return {'fail':[r['error']],'note':[]}
     if r['draft']:bad.append('story.js còn là bản mẫu (DRAFT). Vẽ cảnh riêng cho lời đọc này rồi xoá dòng DRAFT.')
@@ -404,9 +430,18 @@ def audit(job):
     for v,a,b in chinh:moi.append(f'Cụm "{v}" hiện cùng lúc ở ba chỗ trong giây {a:.1f}-{b:.1f}. Để tiêu đề hoặc nhãn nói ý khác.')
     for v,a,b in repeated([[x[0],x[1]+x[2]] for x in r['lop']]):
         if v not in [x[0] for x in chinh]:note.append(f'Cụm "{v}" có ở cả tiêu đề, phụ đề và nhãn trong cảnh, giây {a:.1f}-{b:.1f}. Nhãn nên nói ý khác.')
-    for v,a,b in cut_text(r['canh']):note.append(f'Chữ "{v}" trong cảnh bị mép khung cắt ở giây {a:.1f}-{b:.1f}. Dời chữ hoặc dời máy cho đọc trọn.')
-    L=spans([t for t,_ in r['che']],.5)
-    if L:note.append('Ảnh sản phẩm nằm trên nửa mặt nhân vật ở giây '+', '.join(f'{a:.1f}-{b:.1f}' for a,b in L[:6])+'. Mở khung đó xem, trừ khi món hàng vốn đội, đeo hay dán lên mặt.')
+    chan=bad if kit>=[9,7,1] else note
+    for v,a,b in cut_text(r['canh']):chan.append(f'Chữ "{v}" trong cảnh bị mép khung cắt ở giây {a:.1f}-{b:.1f}. Dời chữ hoặc dời máy cho đọc trọn.')
+    L=spans([t for t,u in xem['che'] if u>=.4],.4,.15)
+    if L and not film(job).get('deo'):chan.append('Ảnh sản phẩm che mặt nhân vật ở giây '+', '.join(f'{a:.1f}-{b:.1f}' for a,b in L[:6])+'. Dời món hàng khỏi mặt. Món vốn đội, đeo, dán lên mặt thì ghi "deo": true vào film.json.')
+    L=title_gaps(r['dau'])
+    if L:chan.append('Tiêu đề hở một thoáng rồi mới có câu sau ở giây '+', '.join(f'{a:.2f} (hở {b:.2f})' for a,b in L[:8])+'. Dùng heads() để câu trước hết đúng lúc câu sau tới.')
+    lop={v:A for v,A in xem['chu'].items() if v in r['txt']};nen={v:A for v,A in xem['chu'].items() if v not in lop}
+    for v,t,c in dim_text(lop,4.5):chan.append(f'Chữ "{v}" (giây {t:.1f}) tương phản {c:.1f}:1 với nền thật, cần từ 4,5:1.')
+    L=dim_text(nen,3)
+    if L:note.append('Chữ trong cảnh khó đọc trên nền thật, dưới 3:1: '+', '.join(f'"{v}" giây {t:.1f} ({c:.1f}:1)' for v,t,c in L[:8])+'. Đổi màu chữ hoặc màu nhãn.')
+    L=hidden_text(nen)
+    if L:note.append('Chữ trong cảnh bị che gần hết thời gian: '+', '.join(f'"{v}" giây {t:.1f} (thấy {u:.0%})' for v,t,u in L[:8])+'. Dời nhãn ra chỗ trống hoặc bỏ nhãn.')
     if kit>=[9,7] and not told(job):note.append('canh.md chưa ghi "Số trên ảnh shop". Mở từng ảnh, ghi số in trên đó và so với lời đọc. finish không giao khi còn trống.')
     if not r['cart']:note.append('Không có mũi tên giỏ hàng. Bỏ qua nếu video không gắn giỏ.')
     else:

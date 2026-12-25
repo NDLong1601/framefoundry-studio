@@ -35,6 +35,7 @@ export function hull(q,p,r,e,f,c){
 }
 const round=hull
 const lerp=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u)]
+const pha=(a,b,u)=>{const h=v=>[1,3,5].map(i=>parseInt(v.slice(i,i+2),16));const x=h(a),y=h(b);return '#'+x.map((v,i)=>Math.round(mix(v,y[i],u)).toString(16).padStart(2,'0')).join('')}
 // Như hull nhưng đầu xa cắt phẳng, cho cổ tay áo và gấu tay
 const taper=(q,p,r,e,f,c)=>{const dx=e[0]-p[0],dy=e[1]-p[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;circle(q,p[0],p[1],r,c);q.fillStyle=c;q.beginPath();q.moveTo(p[0]+nx*r,p[1]+ny*r);q.lineTo(e[0]+nx*f,e[1]+ny*f);q.lineTo(e[0]-nx*f,e[1]-ny*f);q.lineTo(p[0]-nx*r,p[1]-ny*r);q.closePath();q.fill()}
 export function upperArm(q,j,p,s){
@@ -51,10 +52,10 @@ export function upperArm(q,j,p,s){
 // `wear` paints whatever sits on the wrist: local x runs along the arm to the hand, y across it. `slide` bares the wrist.
 export function wholeArm(q,j,p,s,skin,wear,slide=0){
  const {A,E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,u=[(W[0]-E[0])/d,(W[1]-E[1])/d],la=Math.hypot(A[0]-E[0],A[1]-E[1])||1,b=[(A[0]-E[0])/la,(A[1]-E[1])/la],z=1+clamp(W[2],-100,400)/1700,m=p.slim||1,ang=Math.atan2(u[1],u[0])
- const n=[-u[1],u[0]],trong=n[0]*b[0]+n[1]*b[1]>0?1:-1,goc=Math.acos(clamp(u[0]*b[0]+u[1]*b[1],-1,1)),gap=clamp((2.5-goc)/1.3,0,1),kin=clamp((1-goc)/.35,0,1)
+ const n=[-u[1],u[0]],trong=n[0]*b[0]+n[1]*b[1]>0?1:-1,goc=Math.acos(clamp(u[0]*b[0]+u[1]*b[1],-1,1)),gap=clamp((2.4-goc)/1.2,0,1),de=clamp((1.5-goc)/.45,0,1),kin=clamp((1-goc)/.35,0,1)
  const cut=Math.min(mix(38,146,slide),d*.68),C=[W[0]-u[0]*cut,W[1]-u[1]*cut],at=(v,o,r)=>[E[0]+u[0]*v+n[0]*o*r,E[1]+u[1]*v+n[1]*o*r]
  // mép cẳng tay chạy vào trong khối áo một đoạn: đường gấp ở khuỷu, và là viền khi cẳng tay nằm đè lên bắp tay
- const mep=(r0,r1,dai,c,w)=>{const L=dai-6,vao=Math.min(r0/Math.tan(Math.max(.2,goc)/2)*.7,r0*1.35);for(const [o,k] of [[trong,gap],[-trong,kin]]){if(k<=.02||L-vao<12)continue;const a=at(vao,o,mix(r0,r1,vao/dai)),e=at(L,o,mix(r0,r1,L/dai));q.save();q.globalAlpha*=k;q.lineCap='round';stroke(q,[a,e],c,w);q.restore()}}
+ const mep=(r0,r1,dai,c,w)=>{const L=dai-6,vao=Math.min(r0/Math.tan(Math.max(.2,goc)/2)*.7,r0*1.35);for(const [o,k] of [[trong,de],[-trong,kin]]){if(k<=.02||L-vao<12)continue;const a=at(vao,o,mix(r0,r1,vao/dai)),e=at(L,o,mix(r0,r1,L/dai));q.save();q.globalAlpha*=k;q.lineCap='round';stroke(q,[a,e],c,w);q.restore()}}
  const n2=[b[1],-b[0]],o2=n2[0]*s>0?1:-1
  if(p.short){
   const vien='#d9694c',M=lerp(A,E,.74)
@@ -68,8 +69,9 @@ export function wholeArm(q,j,p,s,skin,wear,slide=0){
   if(slide>.3&&slide<1.1)group(q,W[0]-u[0]*66,W[1]-u[1]*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
   const f=d-cut,R=60*z*m,r=52*z*m
   hull(q,A,75*m,E,74*m,p.shade);taper(q,E,74*m,C,R,p.shade);hull(q,A,76*m,E,64*m,p.coat);taper(q,E,64*m,C,r,p.coat)
-  mep(69*m,56*z*m,f,p.shade,9)
-  if(la>90)stroke(q,[[A[0]+n2[0]*o2*52*m,A[1]+n2[1]*o2*52*m],[A[0]-b[0]*la*.72+n2[0]*o2*46*m,A[1]-b[1]*la*.72+n2[1]*o2*46*m]],s===1?'#ffe9a8':p.light,12)
+  mep(67*m,54*z*m,f,pha(p.shade,p.coat,.5),6)   // cùng tông áo, chỉ hiện khi cẳng tay đè lên bắp tay
+  const bo=n2[0]*o2*u[0]+n2[1]*o2*u[1]>0,het=bo?clamp(1-(64/Math.tan(Math.max(.4,goc)/2)+26)/la,.2,.72):.72   // vệt sáng dừng trước hõm khuỷu
+  if(la>90)stroke(q,[[A[0]+n2[0]*o2*52*m,A[1]+n2[1]*o2*52*m],[A[0]-b[0]*la*het+n2[0]*o2*46*m,A[1]-b[1]*la*het+n2[1]*o2*46*m]],s===1?'#ffe9a8':p.light,12)
   const o=n[0]*s>0?1:-1;if(f>90)stroke(q,[at(o===trong?64:16,o,42*m),at(f-20,o,36*z*m)],p.light,10)
   // hai nếp vải tỏa ra từ hõm khuỷu
   if(gap>.05&&f>70){const h=at(Math.min(58/Math.tan(Math.max(.5,goc)/2),f*.6),trong,58*m),v=[u[0]+b[0],u[1]+b[1]],l=Math.hypot(...v)||1,x=-v[0]/l,y=-v[1]/l;q.save();q.globalAlpha*=gap;q.lineCap='round'

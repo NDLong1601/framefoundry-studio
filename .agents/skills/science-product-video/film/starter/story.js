@@ -4,7 +4,7 @@
 export const DRAFT=true
 import {ink,white,sin,cos,PI,tau,abs,sat,mix,step,pop,group,grad,path,box,oval,circle,stroke,txt} from './lab.js'
 import {actor,transform} from './rig.js'
-import {K,G,thump,look,head,drawn,captions,cart,exposer,into,scenes,wipe} from './motion.js'
+import {K,G,thump,look,head,heads,drawn,captions,cart,exposer,into,scenes,wipe} from './motion.js'
 import {OUT,bell,blink,photo,hits,stars,twinkle,heroBack,drop3} from './act.js'
 import {E,bb,eyes,mouthy,chi,rays,vien} from './do.js'
 import {D,CAP,PAUSES,at} from './words.js'
@@ -71,7 +71,7 @@ export function hall(q,t){
  })
 }
 // ---------- chữ: tối đa 5 từ, đổi theo từng ý. Cảnh cơ chế tự vẽ có nhãn "Minh họa"
-function signs(q,t){head(q,'TIÊU ĐỀ Ý ĐẦU',222,112,white,t,-.2,VO);head(q,'VIỆC XẢY RA',222,120,'#fff06a',t,VO,CAN+.1);drawn(q,t,CAN+.1,RA,'Minh họa',326);head(q,'BẤM GIỎ HÀNG',222,122,white,t,CTA,99);cart(q,t,CTA+.14)}
+function signs(q,t){heads(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO]],CAN+.1);drawn(q,t,CAN+.1,RA,'Minh họa',326);head(q,'BẤM GIỎ HÀNG',222,122,white,t,CTA,99);cart(q,t,CTA+.14)}
 export const letters=(q,t)=>{signs(q,t);captions(q,t,CAP)}
 export function draw(q,t,clean=false){
  t=Math.max(0,Math.min(D-.001,t));q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.lineCap=q.lineJoin='round'
