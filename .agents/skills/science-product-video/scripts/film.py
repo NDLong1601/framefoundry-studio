@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 
-SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,6]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
+SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,7]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
 def find_root():
     for d in [Path(os.environ['FRAMEFOUNDRY_ROOT'])] if os.environ.get('FRAMEFOUNDRY_ROOT') else SKILL.parents:
         if (d/'pipeline/transcribe.py').exists() and (d/'papercraft/kit/fonts').exists():return d
@@ -81,16 +81,39 @@ def captions(words,width=24):
         while j:cuts.append((back[j],j));j=back[j]
         cap+=[[p[i][0],' '.join(w[2] for w in p[i:j])] for i,j in reversed(cuts)]
     return cap
-def write_scenes(job,cap):
+SO=re.compile(r'(?i)(?<!\w)(?:\d[\d.,]*\w*|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|mươi|chục|trăm|nghìn|ngàn|triệu|phân nửa)(?!\w)')
+def numbers(text):
+    """Các con số lời đọc nói tới, kèm một từ trước và hai từ sau, để so với ảnh shop. Bỏ 'một' đứng một mình vì hầu hết là 'một cái, một lần'."""
+    w=text.split();L=[];i=0
+    while i<len(w):
+        j=i
+        while j<len(w) and SO.fullmatch(plain(w[j])):
+            j+=1
+            if re.search(r'[.,!?;:…]$',w[j-1]):break
+        if j>i and not (j==i+1 and plain(w[i]) in('một','năm')):
+            e=j
+            while e<min(len(w),j+2) and not re.search(r'[.,!?;:…]$',w[e-1]):e+=1
+            L.append(' '.join(w[max(0,i-1):e]).strip(' ,.!?;:…'))
+        i=max(j,i+1)
+    return list(dict.fromkeys(L))
+def names(script,heard):
+    """Tên riêng và số mà máy nghe khác kịch bản: có khi giọng đọc sai thật, có khi máy nghe nhầm, nên chỉ nhắc nghe lại."""
+    W=[w for w in script.split() if plain(w)];a=[plain(w) for w in W];b=[plain(w['w']) for w in heard];L=[]
+    for tag,i,j,k,l in difflib.SequenceMatcher(None,a,b,False).get_opcodes():
+        if tag=='equal':continue
+        q=[W[n].strip(',.!?;:…"') for n in range(i,j) if (W[n][:1].isupper() and n and not re.search(r'[.!?…:]["”]?$',W[n-1])) or re.search(r'\d',W[n])]
+        if q:L.append((heard[min(k,len(heard)-1)]['s'],' '.join(q),' '.join(b[k:l]) or '(không nghe thấy)'))
+    return L
+def write_scenes(job,cap,so=()):
     p=job/'canh.md'
     if p.exists():return
-    p.write_text('# Bảng cảnh\n\n- Bối cảnh: \n- Vật trên tay ở khung đầu tiên: \n- Bạn diễn: \n- Cú nhấn (giây, trong khoảng nghỉ): \n\n| Giây | Lời | Tay làm gì, vật gì xảy ra | Bạn diễn phản ứng | Máy, cận cảnh | Tiếng |\n| --- | --- | --- | --- | --- | --- |\n'+''.join(f'| {a:.2f} | {v} |  |  |  |  |\n' for a,v in cap),'utf-8')
+    p.write_text('# Bảng cảnh\n\n- Số trong lời đọc: '+('; '.join(so) or 'không có')+'\n- Số trên ảnh shop: \n- Bối cảnh: \n- Vật trên tay ở khung đầu tiên: \n- Bạn diễn: \n- Cú nhấn (giây, trong khoảng nghỉ): \n\n| Giây | Lời | Tay làm gì, vật gì xảy ra | Bạn diễn phản ứng | Máy, cận cảnh | Tiếng |\n| --- | --- | --- | --- | --- | --- |\n'+''.join(f'| {a:.2f} | {v} |  |  |  |  |\n' for a,v in cap),'utf-8')
 def write_words(job):
     f=film(job);T=json.loads((job/'timeline.json').read_text('utf-8'));script=job/'script.txt'
     text=script.read_text('utf-8-sig') if script.exists() else ' '.join(w['w'] for w in T['words'])
     words,ratio=align(text,T['words'],T['duration']);cap=captions(words);P=pauses(pcm(job/f['voice']))
     J=lambda v:json.dumps(v,ensure_ascii=False)
-    write_scenes(job,cap);(job/'words.js').write_text('// Sinh bởi film.py words: chữ theo script.txt, giây theo timeline.json. Được sửa tay CAP để ngắt câu đẹp hơn.\n'
+    write_scenes(job,cap,numbers(text));(job/'words.js').write_text('// Sinh bởi film.py words: chữ theo script.txt, giây theo timeline.json. Được sửa tay CAP để ngắt câu đẹp hơn.\n'
       f"export const D={f['duration']}\nexport const WORDS={J(words)}\nexport const CAP=[\n"+',\n'.join(' '+J(c) for c in cap)+f'\n]\nexport const PAUSES={J(P)}\n'
       "const plain=w=>w.toLowerCase().replace(/[^\\p{L}\\p{N}]/gu,'')\n"
       "// at('cổ tay') = giây bắt đầu của cụm từ; at('cổ tay',2) = lần thứ hai\n"
@@ -98,6 +121,9 @@ def write_words(job):
     print(f"{f['duration']} s, {len(words)} từ, kịch bản khớp voice {ratio:.0%}"+('  <- thấp, kiểm tra đúng cặp script và voice chưa' if ratio<.8 else ''))
     if not script.exists():print('Chưa có script.txt: phụ đề đang lấy từ máy nghe nên có thể sai tên hàng và thiếu dấu câu. Chép kịch bản vào script.txt rồi chạy lại words.')
     for a,v in cap:print(f'  {a:6.2f}  {v}')
+    for t,v,n in names(text,T['words']) if script.exists() else []:print(f'NGHE LẠI  giây {t:.1f}: kịch bản ghi "{v}", máy nghe "{n}". Giọng đọc sai thì báo người dùng.')
+    so=numbers(text)
+    if so:print('SO VỚI ẢNH SHOP  '+'; '.join(so)+'. Mở từng ảnh, ghi số in trên đó vào dòng "Số trên ảnh shop" của canh.md. Lệch nhau thì hỏi người dùng trước khi vẽ.')
     print('Khoảng nghỉ (chỗ đặt cú nhấn lớn):',' '.join(f'{a}-{b}' for a,b in P if b-a>=.2) or 'không có')
 # ---------- ảnh bìa: 19 loại cùng mã với Papercraft, tự chọn theo ngày đăng
 COVERS='co-ban xuan he thu dong tet valentine 8-3 30-4 1-6 trung-thu 20-10 halloween black-friday noel sale sale-luong-ve flash-sale'.split()
@@ -112,18 +138,23 @@ def cover_plan(job,f,theme=None):
     if re.match('sale|flash|black',k):note.append(f'bìa {k} ghi khuyến mãi, chỉ giữ khi sản phẩm đang giảm giá thật. Không có thì đổi --theme.')
     other=P.theme_conflict(title,k)
     if other:note.append(f'tiêu đề nhắc dịp {other} nhưng bìa là {k}.')
-    sc=job/'script.txt';loi=sc.read_text('utf-8') if sc.exists() else '';nhac=P.theme_conflict(loi,k)
+    sc=job/'script.txt';loi=sc.read_text('utf-8') if sc.exists() else '';loi=re.sub(r'(?i)(từ |tới |đến |hồi )?tết (năm )?(ngoái|trước|nay|kia)','',loi);nhac=P.theme_conflict(loi,k)   # "từ Tết năm ngoái" là cách nói, không phải dịp Tết
     if nhac=='tet' and (theme or c.get('theme') or 'auto')=='auto':k='tet'
     elif nhac:note.append(f'lời đọc nhắc dịp {nhac} nhưng bìa là {k}.')
     # dáng tay, phía đứng và khung cảnh đổi theo từng phim, các phim của một sản phẩm không trùng nhau
     n=order(job);hoi='?' in title;L=POSES['hoi' if hoi else 'ke']
-    pose=c.get('pose') or L[n%len(L)]
+    side=c.get('side') or (1 if n%2 else -1);da=poses_used(job);ten=stem(job);cung=[p for k_,p in da.items() if stem(Path(k_))==ten]   # dáng ít dùng nhất đi trước, một sản phẩm không lặp dáng
+    xep=sorted(range(len(L)),key=lambda i:(cung.count(L[i]),list(da.values()).count(L[i]),(i-n)%len(L)));pose=c.get('pose') or L[xep[0]]
+    thu=([] if c.get('side') else [(pose,-side)])+([] if c.get('pose') else [(L[i],z) for i in xep[1:] for z in ((side,) if c.get('side') else (side,-side))])
     if pose not in {x for v in POSES.values() for x in v}:raise SystemExit(f'Không có dáng {pose}. Có: '+', '.join(dict.fromkeys(x for v in POSES.values() for x in v)))
-    photo=c.get('photo') or next(iter(f['photos']));return dict(theme=k,pose=pose,side=c.get('side') or (1 if n%2 else -1),scene=c['scene'] if 'scene' in c else n%4,title=title.replace('|','\n'),sub=c.get('sub',''),badge=(c.get('badge') or '').replace('|','\n') or None,look=c.get('look') or f.get('look') or 'nam-o-nha',photo=photo),note
+    photo=c.get('photo') or next(iter(f['photos']));return dict(theme=k,pose=pose,side=side,thu=thu,scene=c['scene'] if 'scene' in c else n%4,title=title.replace('|','\n'),sub=c.get('sub',''),badge=(c.get('badge') or '').replace('|','\n') or None,look=c.get('look') or f.get('look') or 'nam-o-nha',photo=photo),note
+BIA='.cover-v9.json'                                              # dáng tay của các bìa đã làm, để chia đều
+def poses_used(job):p=job.parent/BIA;d=json.loads(p.read_text('utf-8')) if p.exists() else {};d.pop(job.name,0);return d
+def keep_pose(job,pose):(job.parent/BIA).write_text(json.dumps({**poses_used(job),job.name:pose},ensure_ascii=False,indent=1),'utf-8')
 def make_covers(job,plans):
     f=film(job)
     with tempfile.TemporaryDirectory() as t:                       # vẽ trong thư mục tạm nên dự án làm từ bản cũ cũng có bìa
-        d=Path(t);own=(job/'cover.js').exists() and 'DANG=' in (job/'cover.js').read_text('utf-8')   # bìa bản cũ chỉ có một dáng tay, dùng bộ vẽ mới của skill
+        d=Path(t);own=(job/'cover.js').exists() and 'choHuyHieu(ve,' in (job/'cover.js').read_text('utf-8')   # dự án từ bản cũ: huy hiệu đè lên người, nên dùng bộ vẽ mới của skill
         for x in [*(FILM/'lib').glob('*.js'),FILM/'lib/page.html']:shutil.copy2(job/x.name if own and (job/x.name).exists() else x,d/x.name)
         (d/'story.js').write_text("export * from './cover.js'",'utf-8');L={}
         for i,(k,v) in enumerate(f['photos'].items()):L[k]=f'anh{i}'+Path(v).suffix;shutil.copy2(job/v,d/L[k])
@@ -145,7 +176,8 @@ def cover(o):
         w=390;h=w*16//9;K=[*COVERS,'sale-12.12'];S=Image.new('RGB',(5*w,4*h),'#171226')
         for i,(q,_,b) in enumerate(make_covers(o.job,[{**p,'theme':k} for k in K])):S.paste(Image.open(io.BytesIO(b)).resize((w,h),1),(i%5*w,i//5*h));ImageDraw.Draw(S).text((i%5*w+8,i//5*h+6),q['theme'],fill='white',stroke_width=2,stroke_fill='black',font_size=20)
         S.save(d/'bia-19-loai.jpg',quality=90);print(d/'bia-19-loai.jpg');return
-    (_,r,b),=make_covers(o.job,[p]);(d/'bia.jpg').write_bytes(b);print(d/'bia.jpg',f"loại {p['theme']}, vai {p['look']}, dáng {p['pose']}")
+    (_,r,b),=make_covers(o.job,[p]);(d/'bia.jpg').write_bytes(b);keep_pose(o.job,r['pose']);print(d/'bia.jpg',f"loại {p['theme']}, vai {p['look']}, dáng {r['pose']}")
+    if not r['badge']:note.append('không còn chỗ trống cho huy hiệu nên đã bỏ. Muốn có thì rút tiêu đề còn một dòng hoặc đổi --pose.')
     if r['titleSize']<120:note.append('tiêu đề dài nên chữ nhỏ, rút cụm nhấn còn dưới 20 ký tự.')
     for n in note:print('XEM ',n)
 # ---------- chọn vai: nam và nữ thay phiên, một sản phẩm không lặp phong cách
@@ -200,6 +232,7 @@ def song(name):
     for p in (ROOT/'assets/music',ROOT/'papercraft/kit/music',SKILL/'assets/music'):
         if (p/f'{name}.mp3').exists():return (p/f'{name}.mp3').relative_to(ROOT).as_posix()
     raise SystemExit(f'Không có bài {name}. Có: '+', '.join([*NHAC,*NHAC_THEM]))
+def stem(job):return re.sub(r'-?\d*$','',job.name)
 def order(job):ten,so=re.match(r'(.*?)-?(\d*)$',job.name).groups();return zlib.crc32(ten.encode())+int(so or 0)
 def ready():return [n for n in NHAC if any((p/f'{n}.mp3').exists() for p in (ROOT/'assets/music',ROOT/'papercraft/kit/music',SKILL/'assets/music'))]   # relaxed.mp3 là tệp của người dùng, không nằm trong repo
 def pick_song(job):co=ready();return song(co[order(job)%len(co)])
@@ -220,6 +253,8 @@ def new(o):
     from pipeline.prepare_product import prepare_video_cutout
     for name,path in items:
         src[name]=path;prepare_video_cutout(path,job/f'{name}.png');photos[name]=f'{name}.png'
+        big=Image.open(job/f'{name}.png').convert('RGBA').getchannel('A').point(lambda v:255*(v>24)).getbbox();big=max(big[2]-big[0],big[3]-big[1]) if big else 0
+        if big<500:print(f'XEM  ảnh {path.name}: món hàng chỉ dài {big} px, phóng to sẽ vỡ. Xin ảnh lớn hơn, hoặc đừng cho lên gần kín khung.')
     x=pcm(job/'voice.wav');n=math.ceil((len(x)/16000+.15)*FPS)
     (job/'film.json').write_text(json.dumps({'version':9,'kit':KITV,'name':job.name,'duration':round(n/FPS,3),'frames':n,'voice':'voice.wav','music':song(o.music) if o.music else pick_song(job),'photos':photos,**({'cover':card} if card else {})},ensure_ascii=False,indent=1),'utf-8')
     (job/'sources.json').write_text(json.dumps({k:{'path':str(v),'sha256':hashlib.sha256(Path(v).read_bytes()).hexdigest()} for k,v in src.items()},ensure_ascii=False,indent=1),'utf-8')
@@ -288,11 +323,47 @@ def shingles(d):
     return s
 PROBE="""async()=>{const F=__F__,fr=[],txt={},cart=[],keys={},cv=document.createElement('canvas');cv.width=cv.height=2;const g=cv.getContext('2d');globalThis.__cart=cart;const flat=a=>Array.isArray(a)?a.flat(9):[a]
  globalThis.__key=a=>{for(let i=0;i<a.length;i++){if(i&&!(a[i][0]>a[i-1][0]))keys[`${+a[i-1][0].toFixed(2)} rồi ${+a[i][0].toFixed(2)}`]??=now;if(flat(a[i][1]).some(v=>typeof v==='number'&&isNaN(v)))keys['giá trị không phải số ở mốc '+a[i][0].toFixed(2)]??=now}}
- const P=CanvasRenderingContext2D.prototype,f=P.fillText;let now=0,on=false
- P.fillText=function(v,x,y,w){if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
- try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];lib.draw(g,now,true);if(__arm.length)fr.push([i,__arm.slice(-2)]);on=true;lib.letters(g,now);on=false}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;globalThis.__key=undefined}
+ const P=CanvasRenderingContext2D.prototype,f=P.fillText;let now=0,on=false,dangVe=false
+ // chữ vẽ trong cảnh: chỉ nhớ chữ đang đứng yên mà bị mép khung cắt. Ảnh vẽ đè sau khi đã vẽ mặt: tính phần mặt bị che
+ const box=(M,X,Y)=>{const p=[[X[0],Y[0]],[X[1],Y[0]],[X[0],Y[1]],[X[1],Y[1]]].map(([x,y])=>[M.a*x+M.c*y+M.e,M.b*x+M.d*y+M.f]);return [Math.min(...p.map(a=>a[0])),Math.min(...p.map(a=>a[1])),Math.max(...p.map(a=>a[0])),Math.max(...p.map(a=>a[1]))]}
+ const canh={},che=[],lop=[],dI=P.drawImage;let hien=[],trong=[]
+ P.drawImage=function(im,...a){if(dangVe&&im instanceof HTMLImageElement&&a.length>=4&&this.globalAlpha>.6&&__mat.length){const [x,y,w,h]=a.length>4?a.slice(4):a,b=box(this.getTransform(),[x,x+w],[y,y+h]);for(const M of __mat){const f=box(M,[-125,125],[-45,150]),A=(f[2]-f[0])*(f[3]-f[1]);if(f[2]<60||f[0]>1020||A<9000)continue;const o=Math.max(0,Math.min(b[2],f[2])-Math.max(b[0],f[0]))*Math.max(0,Math.min(b[3],f[3])-Math.max(b[1],f[1]))/A;if(o>.5)che.push([now,+o.toFixed(2)])}}return dI.call(this,im,...a)}
+ P.fillText=function(v,x,y,w){if(dangVe&&this.globalAlpha>.6&&String(v).trim().length>2){const M=this.getTransform(),m=this.measureText(v),W=Math.min(w||1e9,m.width),l=this.textAlign==='center'?x-W/2:x,b=box(M,[l,l+W],[y,y]),cao=Math.hypot(M.b,M.d)*parseFloat(this.font.match(/([0-9.]+)px/)?.[1]||0);if(cao>22&&b[1]>120&&b[1]<1800&&b[2]-b[0]>40&&((b[0]<-8&&b[2]>120)||(b[2]>1088&&b[0]<960)))(canh[v]??=[]).push([now,b[0],b[2]]);if(cao>34&&b[0]>-40&&b[2]<1120&&b[1]>120&&b[1]<1800)trong.push(String(v))}
+  if(on&&this.globalAlpha>.5)hien.push(String(v));if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
+ try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm.slice(-2)]);on=true;hien=[];lib.letters(g,now);on=false;if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__key=undefined}
  const shot=t=>{lib.draw(q,t);const d=q.getImageData(0,0,1080,1920).data;let h=0;for(let i=0;i<d.length;i+=97)h=(h*31+d[i])|0;return h},A=[.13,.47,.81].map(u=>u*F/30),a=A.map(shot),b=[...A].reverse().map(shot).reverse()
- return {fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+ return {canh,che,lop,fr,txt,cart,keys,same:a.every((h,i)=>h===b[i]),draft:!!lib.DRAFT}}"""
+def spans(T,least,gap=.12):
+    """Các đoạn liền nhau dài từ `least` giây trong một dãy mốc."""
+    L=[]
+    for t in sorted(set(T)):
+        if L and t-L[-1][1]<=gap:L[-1][1]=t
+        else:L.append([t,t])
+    return [x for x in L if x[1]-x[0]>=least]
+def repeated(lop):
+    """Cụm từ hai chữ trở lên có mặt trong ba dòng chữ khác nhau cùng lúc, kéo dài từ 0,4 giây."""
+    H={}
+    for t,V in lop:
+        n={}
+        for i,v in enumerate(V):
+            w=[plain(x) for x in v.split() if plain(x)]
+            for g in {' '.join(w[a:a+2]) for a in range(len(w)-1)}:n.setdefault(g,set()).add(i)
+        for g,s in n.items():
+            if len(s)>=3:H.setdefault(g,[]).append(t)
+    return [(g,a,b) for g,T in H.items() for a,b in spans(T,.4)][:6]
+def cut_text(canh,least=.7):
+    """Chữ trong cảnh bị cắt mà gần như đứng yên (lệch dưới 60 px, vì máy luôn trôi nhẹ) suốt `least` giây."""
+    L=[]
+    for v,F in canh.items():
+        n=round(least*FPS);T=[]
+        for i in range(len(F)-n):
+            X=[x[1] for x in F[i:i+n+1]]
+            if F[i+n][0]-F[i][0]<least+.05 and max(X)-min(X)<60:T+=[x[0] for x in F[i:i+n+1]]
+        L+=[(v,a,b) for a,b in spans(T,least-.01)]
+    return L[:6]
+def told(job):
+    p=job/'canh.md';m=re.search(r'(?m)^- Số trên ảnh shop:(.*)$',p.read_text('utf-8')) if p.exists() else None
+    return not m or bool(m[1].strip())
 def audit(job):
     F=film(job)['frames']
     with Page(job) as pg:r=pg.evaluate(PROBE.replace('__F__',str(F)))
@@ -328,6 +399,15 @@ def audit(job):
     if (job/'canh.md').exists() and re.search(r'\|  \|  \|  \|  \|',(job/'canh.md').read_text('utf-8')):note.append('canh.md còn dòng trống. Viết đủ việc tay làm cho từng ý trước khi vẽ.')
     for v,b in r['txt'].items():
         if b['x0']<24 or b['x1']>1056 or b['y0']<90 or b['y1']>1830:bad.append(f'Chữ "{v}" ra ngoài khung ở giây {b["t"]:.2f}')
+    moi=bad if kit>=[9,7] else note
+    chinh=repeated([x[:2] for x in r['lop']])
+    for v,a,b in chinh:moi.append(f'Cụm "{v}" hiện cùng lúc ở ba chỗ trong giây {a:.1f}-{b:.1f}. Để tiêu đề hoặc nhãn nói ý khác.')
+    for v,a,b in repeated([[x[0],x[1]+x[2]] for x in r['lop']]):
+        if v not in [x[0] for x in chinh]:note.append(f'Cụm "{v}" có ở cả tiêu đề, phụ đề và nhãn trong cảnh, giây {a:.1f}-{b:.1f}. Nhãn nên nói ý khác.')
+    for v,a,b in cut_text(r['canh']):note.append(f'Chữ "{v}" trong cảnh bị mép khung cắt ở giây {a:.1f}-{b:.1f}. Dời chữ hoặc dời máy cho đọc trọn.')
+    L=spans([t for t,_ in r['che']],.5)
+    if L:note.append('Ảnh sản phẩm nằm trên nửa mặt nhân vật ở giây '+', '.join(f'{a:.1f}-{b:.1f}' for a,b in L[:6])+'. Mở khung đó xem, trừ khi món hàng vốn đội, đeo hay dán lên mặt.')
+    if kit>=[9,7] and not told(job):note.append('canh.md chưa ghi "Số trên ảnh shop". Mở từng ảnh, ghi số in trên đó và so với lời đọc. finish không giao khi còn trống.')
     if not r['cart']:note.append('Không có mũi tên giỏ hàng. Bỏ qua nếu video không gắn giỏ.')
     else:
         low=max(c['tip'] for c in r['cart']);x=r['cart'][0]['x']
@@ -435,6 +515,7 @@ def finish(o):
     if (job/'cues.py').stat().st_mtime>(job/'mix.wav').stat().st_mtime:raise SystemExit('cues.py mới hơn mix.wav. Chạy lại mix.')
     a=audit(job)
     if a['fail']:raise SystemExit('Chưa đạt phần soát:\n'+'\n'.join(a['fail']))
+    if (f.get('kit') or [0])>=[9,7] and not told(job):raise SystemExit('canh.md chưa ghi "Số trên ảnh shop". Mở từng ảnh, ghi số in trên đó và so với lời đọc rồi mới giao.')
     n=1+max([int(d.name[4:]) for d in job.glob('ban-*') if d.name[4:].isdigit()]+[0]);d=job/f'ban-{n:02}';d.mkdir();mp4=d/'science.mp4';rate=min(8000,int((LIMIT_MB*8000/D-256)*.97))
     run('ffmpeg','-v','error','-y','-i',job/'picture.mp4','-i',job/'mix.wav','-c:v','libx264','-preset','medium','-crf','20','-maxrate',f'{rate}k','-bufsize',f'{rate*2}k','-pix_fmt','yuv420p','-c:a','aac','-b:a','256k','-t',f'{D:.4f}','-movflags','+faststart',mp4)
     info=json.loads(out('ffprobe','-v','error','-count_packets','-show_streams','-show_format','-of','json',mp4).stdout);v=next(s for s in info['streams'] if s['codec_type']=='video')
@@ -453,7 +534,7 @@ def finish(o):
         first=next(iter(f['photos'].values()));load(SKILL/'scripts/poster.py','science_poster').compose(d/'anh-bia.jpg',jpg,{'version':9,'poster':f['poster'],'title':f['poster'].get('title')},job/first,ROOT)
     elif old:(d/'anh-bia.jpg').write_bytes(jpg)
     else:
-        p,note=cover_plan(job,f);(_,_,b),=make_covers(job,[p]);(d/'anh-bia.jpg').write_bytes(b);q['cover']={**p,'note':note};(d/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=1),'utf-8')
+        p,note=cover_plan(job,f);(_,r,b),=make_covers(job,[p]);(d/'anh-bia.jpg').write_bytes(b);keep_pose(job,r['pose']);q['cover']={**{k:v for k,v in p.items() if k!='thu'},'pose':r['pose'],'side':r['side'],'badgeAt':r['badge'],'note':note};(d/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=1),'utf-8')
         for n in note:print('BÌA ',n)
     print(json.dumps(q,ensure_ascii=False,indent=1))
     if wrong:raise SystemExit('CHƯA ĐẠT: '+', '.join(wrong))

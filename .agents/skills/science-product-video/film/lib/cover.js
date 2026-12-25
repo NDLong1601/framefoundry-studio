@@ -204,7 +204,7 @@ function letters(q,th,title){
  group(q,540,y,1,()=>{L.forEach((v,i)=>{const Y=h*(i+.53);q.font=size+'px Display';q.lineWidth=size*.3;q.strokeStyle=th.ink;q.strokeText(v,0,Y+size*.075);q.strokeText(v,0,Y)});L.forEach((v,i)=>{const Y=h*(i+.53);q.font=size+'px Display';q.lineWidth=size*.1;q.strokeStyle='#ffffff';q.strokeText(v,0,Y);txt(q,v,0,Y+size*.03,size,th.punch[2],1000,'Display');txt(q,v,0,Y,size,grad(q,0,Y-size*.42,0,Y+size*.4,...th.punch),1000,'Display')})},-.025)
  return {top:252,bottom:y+h*L.length+14,size,lead:s1}
 }
-function badge(q,x,y,v,[bg,c]){group(q,x,y,1,()=>{q.beginPath();for(let i=0;i<32;i++){const R=i%2?92:106,a=tau*i/32;q.lineTo(R*cos(a),R*sin(a))}q.closePath();q.save();shadow(q,'#00000055',16,0,8);q.fillStyle=white;q.fill();q.restore();circle(q,0,0,86,bg);circle(q,0,0,76,null,c+'88',4);const L=v.split('\n');q.font='60px Display';const s=Math.min(L.length>1?56:70,...L.map(l=>{q.font='60px Display';return 60*134/q.measureText(l).width}));L.forEach((l,i)=>txt(q,l,0,(i-(L.length-1)/2)*s*.98+3,s,c,150,'Display'))},.14)}
+function badge(q,x,y,v,[bg,c],k=1){group(q,x,y,k,()=>{q.beginPath();for(let i=0;i<32;i++){const R=i%2?92:106,a=tau*i/32;q.lineTo(R*cos(a),R*sin(a))}q.closePath();q.save();shadow(q,'#00000055',16,0,8);q.fillStyle=white;q.fill();q.restore();circle(q,0,0,86,bg);circle(q,0,0,76,null,c+'88',4);const L=v.split('\n');q.font='60px Display';const s=Math.min(L.length>1?56:70,...L.map(l=>{q.font='60px Display';return 60*134/q.measureText(l).width}));L.forEach((l,i)=>txt(q,l,0,(i-(L.length-1)/2)*s*.98+3,s,c,150,'Display'))},.14)}
 // Cắt lề trong suốt; ảnh còn nền thì đặt trong thẻ bo góc để không lộ hình chữ nhật trắng.
 export function cutout(im){
  const k=Math.min(1,900/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h
@@ -220,15 +220,28 @@ const doc=im=>im.getContext('2d',{willReadFrequently:true}).getImageData(0,0,im.
 function day_(im){const d=doc(im);let n=0,a=0;for(let i=3;i<d.length;i+=4*7){n++;if(d[i]>60)a++}return a/n}
 // Mép gần người của món hàng ở độ cao v (0 đỉnh, 1 đáy), trả về 0..1 theo bề ngang
 function mep(im,v,s){const d=doc(im),y=Math.round(v*(im.height-1));for(let i=0;i<im.width;i++){const x=s>0?i:im.width-1-i;if(d[(y*im.width+x)*4+3]>120)return x/im.width}return .5}
-// Chỗ đặt huy hiệu: thử quanh sản phẩm và phía bên kia, lấy chỗ không đè sản phẩm, mặt, bàn tay, chữ
-function choHuyHieu(t,R,X,Y,k,s,P,tay,ao=[]){
- const r=112,clip=(v,a,b)=>Math.max(a,Math.min(b,v)),de=(x,y,[a,b,c,d])=>Math.max(0,Math.min(x+r,c)-Math.max(x-r,a))*Math.max(0,Math.min(y+r,d)-Math.max(y-r,b))
- const mat=[X-215*k,Y-150*k,X+215*k,Y+240*k],chu=[60,250,1020,t.bottom+6],C=[]
- for(const x of [P+s*150,P,P-s*150,X-s*270,X-s*200,130,950,540])for(const y of [t.bottom+122,t.bottom+190,R[1]-122,R[1]-60,Y+330,Y+250,1480])C.push([clip(x,128,952),clip(y,t.bottom+118,1490)])
- let best=null;C.forEach(([x,y],i)=>{const c=de(x,y,R)*8+de(x,y,mat)*5+de(x,y,chu)*9+tay.reduce((a,h)=>a+de(x,y,[h.x-70,h.y-100,h.x+70,h.y+60])*4,0)+ao.reduce((a,[u,v])=>{const dx=v[0]-u[0],dy=v[1]-u[1],q=Math.max(0,Math.min(1,((x-u[0])*dx+(y-u[1])*dy)/(dx*dx+dy*dy||1))),g=Math.hypot(x-u[0]-q*dx,y-u[1]-q*dy);return a+Math.max(0,r+66-g)*260},0)+Math.hypot(x-P,y-R[1])*12;if(!best||c<best[0])best=[c,x,y]});return best
+// Chỗ đặt huy hiệu: đo trên chính hình người, mũ, tay áo và hàng vừa vẽ (thu nhỏ bốn lần), chỉ nhận chỗ trống hẳn.
+// Thử cỡ đủ trước rồi nhỏ dần. Không có chỗ thì trả về null, không ép huy hiệu đè lên ai.
+const NHO=4,CO=[1,.9,.8]
+function choHuyHieu(ve,top,bottom,P,Ry){
+ const w=W/NHO,h=H/NHO,c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d',{willReadFrequently:true});g.scale(1/NHO,1/NHO);g.lineCap=g.lineJoin='round';ve(g)
+ const a=g.getImageData(0,0,w,h).data,D=new Float32Array(w*h),r2=Math.SQRT2,y0=Math.ceil(top/NHO),y1=Math.floor(bottom/NHO)
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++)D[y*w+x]=y<y0||y>=y1||a[(y*w+x)*4+3]>90?0:1e6
+ const m=(i,j,v)=>{if(D[j]+v<D[i])D[i]=D[j]+v}
+ for(let y=1;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x;m(i,i-w,1);if(x)m(i,i-1,1),m(i,i-w-1,r2);if(x<w-1)m(i,i-w+1,r2)}
+ for(let y=h-2;y>=0;y--)for(let x=w-1;x>=0;x--){const i=y*w+x;m(i,i+w,1);if(x<w-1)m(i,i+1,1),m(i,i+w+1,r2);if(x)m(i,i+w-1,r2)}
+ for(const k of CO){const r=106*k,can=(r+18)/NHO*1.04;let best=null
+  for(let y=y0;y<y1;y+=2)for(let x=Math.ceil((r+14)/NHO);x<=(W-r-14)/NHO;x+=2)if(D[y*w+x]>=can){const u=Math.hypot(x*NHO-P,y*NHO-Ry);if(!best||u<best[0])best=[u,x*NHO,y*NHO,k]}
+  if(best)return best}
+ return null
 }
-// o: {theme,look,title,sub,badge,img,pose,side}. Trả về các khung để soát.
+// o: {theme,look,title,sub,badge,img,pose,side,thu}. thu = các [dáng, phía] thay thế khi dáng đầu không chừa chỗ cho huy hiệu.
 export function cover(q,o){
+ const L=[[o.pose,o.side],...(o.badge===''?[]:o.thu||[])];let r
+ for(const [pose,side] of L){r=bia(q,{...o,pose,side});if(r.badge||o.badge==='')return r}
+ return bia(q,o)   // không dáng nào đủ chỗ: giữ dáng đầu, bỏ huy hiệu
+}
+function bia(q,o){
  const th0=themeOf(o.theme);if(!th0)throw Error('Không có loại bìa '+o.theme)
  const V=CANH[o.theme]||[{}],th={...th0,...V[(o.scene||0)%V.length]}
  const im=cutout(o.img),hep=im.width/im.height<.5,mong=day_(im)<.45&&im.width>im.height*.7,xin=o.pose==='om'&&hep?'khoe':o.pose,D=DANG[mong&&/^(cam|khoe|om)$/.test(xin)?'hai':xin]||DANG[CU[th.gesture]||th.gesture],h0=D.h||'dung',om=h0==='om',cam=h0==='cam'
@@ -243,17 +256,20 @@ export function cover(q,o){
  if(cam){const v=Math.min(h*.36,190),m=mep(im,1-v/h,s)*w-w/2,[gx,gy]=ve(m-s*4,-v);tay.near=g(gx,gy,s,s*1.0,'nam',[s*.35,1,-.2])}
  if(om)for(const [k,S] of [['near',s],['far',-s]])tay[k]=g(540+S*(w/2-6),foot-Math.min(h*.3,120),S,-S*.35,'grip',[S*.9,.6,-.2])
  const F={joy:1,...D.mat},{dx,dy,tilt,...mat}=F,L=limbs(D,s,X,Y,tay)
- const a=actor(q,.5,{x:X,y:Y,k:K,look:o.look,hat:/^nam/.test(o.look)&&/^(xuan|8-3)$/.test(th.hat)?null:HAT[th.hat],turn:om?s*.1:s*.35,dx:om?0:s*(dx??.7),dy:dy??(om?.5:.25),tilt:s*(tilt??-.05),lean:om?0:s*.02,...mat,...L})
- th.g(q);if(!om)th.d(q,540+s*272,Py)
- const hang=()=>{if(lift)oval(q,P,Py+4,w*.4,20,'#1b0f2c44');group(q,P,foot,1,()=>{q.save();shadow(q,'#1b0f2c77',30,8,16);q.drawImage(im,-w/2,-h,w,h);q.restore()},ng)}
- const giu=[a[s>0?'R':'L'],a[s>0?'L':'R']]   // [gần, xa]
- if(om){for(const v of giu){v.fore();v.hand('palm')}hang();for(const v of giu)v.hand('fingers')}
- else if(cam){giu[1].fore();giu[1].hand('all');giu[0].fore();giu[0].hand('all');hang();giu[0].hand('thumb')}
- else{for(const v of giu){v.fore();v.hand('all')}hang()}
- if(!om&&!cam)th.cover?.(q,P,Py)
- th.f(q)
+ // vẽ người và hàng lên p; day = vẽ cả cảnh trước người (chỉ cho ảnh thật, không cho hình đo chỗ)
+ const nguoi=(p,day)=>{
+  const a=actor(p,.5,{x:X,y:Y,k:K,look:o.look,hat:/^nam/.test(o.look)&&/^(xuan|8-3)$/.test(th.hat)?null:HAT[th.hat],turn:om?s*.1:s*.35,dx:om?0:s*(dx??.7),dy:dy??(om?.5:.25),tilt:s*(tilt??-.05),lean:om?0:s*.02,...mat,...L})
+  if(day){th.g(p);if(!om)th.d(p,540+s*272,Py)}
+  const hang=()=>{if(lift&&day)oval(p,P,Py+4,w*.4,20,'#1b0f2c44');group(p,P,foot,1,()=>{p.save();if(day)shadow(p,'#1b0f2c77',30,8,16);p.drawImage(im,-w/2,-h,w,h);p.restore()},ng)}
+  const giu=[a[s>0?'R':'L'],a[s>0?'L':'R']]   // [gần, xa]
+  if(om){for(const v of giu){v.fore();v.hand('palm')}hang();for(const v of giu)v.hand('fingers')}
+  else if(cam){giu[1].fore();giu[1].hand('all');giu[0].fore();giu[0].hand('all');hang();giu[0].hand('thumb')}
+  else{for(const v of giu){v.fore();v.hand('all')}hang()}
+  if(day&&!om&&!cam)th.cover?.(p,P,Py)
+ }
+ nguoi(q,1);th.f(q)
  const t=letters(q,th,o.title);let hh=null
- if(o.badge!==''){hh=choHuyHieu(t,[P-w/2-14,top-10,P+w/2+14,foot],X,Y,K,s,P,[L.left,L.right],[a.L,a.R].flatMap(v=>[[v.j.A,v.j.E],[v.j.E,v.j.W]].map(c=>c.map(p=>[X+K*p[0],Y+K*p[1]]))));badge(q,hh[1],hh[2],(o.badge||th.badge).toUpperCase(),th.bc)}
+ if(o.badge!==''){hh=choHuyHieu(nguoi,t.bottom+4,o.sub?1574:1660,P,top);if(hh)badge(q,hh[1],hh[2],(o.badge||th.badge).toUpperCase(),th.bc,hh[3])}
  if(o.sub){let z=50;q.font=z+'px Display';z=Math.min(z,z*820/q.measureText(o.sub).width);q.font=z+'px Display';const m=q.measureText(o.sub).width;q.save();shadow(q,'#00000044',14,0,6);box(q,540-m/2-36,1622-z*.74,m+72,z*1.48,z*.74,th.tag[0]);q.restore();txt(q,o.sub,540,1625,z,th.tag[1],900,'Display')}
- return {titleSize:t.size,leadSize:t.lead,titleBottom:t.bottom,productTop:top,look:o.look,pose:o.pose,badge:hh&&[Math.round(hh[1]),Math.round(hh[2])]}
+ return {titleSize:t.size,leadSize:t.lead,titleBottom:t.bottom,productTop:top,look:o.look,pose:o.pose,side:s,badge:hh&&[Math.round(hh[1]),Math.round(hh[2]),hh[3]]}
 }

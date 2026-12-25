@@ -184,5 +184,48 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         plain, gift = (b for _, _, b in film.make_covers(self.job, [base, {**base, 'badge': 'QUÀ|NOEL'}]))
         self.assertNotEqual(plain, gift)
 
+    def test_short_music_joins_without_a_hole(self):
+        S = film.load(KIT/'film/lib/sound.py', 'sound_loop')
+        for name in ('melodic', 'energetic'):
+            x = S.dec(film.ROOT/f'papercraft/kit/music/{name}.mp3', 2); n = 40*S.R; y = S.loop(x, n); self.assertEqual(len(y), n)
+            level = lambda v: np.array([20*np.log10(np.sqrt((v[i:i+S.R//2]**2).mean())+1e-6) for i in range(S.R, n-S.R, S.R//4)])
+            plain = level(np.vstack([x]*3)[:n]); joined = level(y)
+            self.assertLess(plain.min(), np.median(plain)-10, name); self.assertGreater(joined.min(), np.median(joined)-5, name)
+        self.assertEqual(len(S.loop(x, S.R)), S.R)
+
+    def test_badge_never_touches_person_hat_or_product(self):
+        base = film.cover_plan(self.job, {**film.film(self.job), 'cover': {'title': 'ĐỘI MŨ XONG TÓC XẸP?|CHẢI LẠI LÀ PHỒNG', 'sub': 'Hàng thử', 'theme': 'noel'}})[0]
+        for pose in ('cam', 'suy', 'nho', 'khen'):
+            (_, r, with_), (_, _, without) = film.make_covers(self.job, [{**base, 'pose': pose, 'thu': [], 'badge': b} for b in (None, '')])
+            if not r['badge']: continue
+            x, y, k = r['badge']; a, b = (np.asarray(Image.open(__import__('io').BytesIO(v)).convert('RGB')).astype(int) for v in (with_, without))
+            ys, xs = np.nonzero(np.abs(a-b).max(2) > 60); self.assertLess(np.hypot(xs-x, ys-y).max(), 150*k)
+            self.assertGreaterEqual(k, .8); self.assertGreater(y-106*k, r['titleBottom'])
+        self.assertTrue(film.cover_plan(self.job, film.film(self.job))[0]['thu'])
+
+    def test_cover_poses_are_shared_out(self):
+        d = self.tmp/'chia'; d.mkdir(exist_ok=True); f = film.film(self.job); used = []
+        for i in range(21):
+            j = d/f'hang{i//3}-0{i%3+1}'; p = film.cover_plan(j, {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose']; film.keep_pose(j, p); used.append(p)
+        n = [used.count(p) for p in film.POSES['ke']]; self.assertLessEqual(max(n)-min(n), 1, n)
+        self.assertTrue(all(len(set(used[i:i+3])) == 3 for i in range(0, 21, 3)))
+
+    def test_new_layout_checks(self):
+        ok = ('export const DRAFT=true\n', ''); cart = 'cart(q,t,CTA+.14)'
+        three = cart+";for(const [v,y] of [['CÁN NGẮN',400],['Cán ngắn xíu',600],['cái cán ngắn',800]])txt(q,v,540,y,60,white,900)"
+        self.assertIn('ba chỗ', self.story(ok, (cart, three)))
+        cut = self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'KÍNH KOONG',30,700,120,white,900)}\nfunction far0(q,t){"))
+        self.assertTrue(any('mép khung' in m for m in cut['note']), cut)
+
+    def test_numbers_must_be_compared_with_the_shop_photo(self):
+        self.assertEqual(film.numbers('Dao này kèm ba đầu, giá tám mươi bảy nghìn một miếng, có một cái thôi. Bản 24 lưỡi.'), ['kèm ba đầu', 'giá tám mươi bảy nghìn một miếng', 'Bản 24 lưỡi'])
+        got = film.names('Cây lược XAB này nặng 120 gam nhẹ', heard('cây lược in ét này nặng một trăm gam nhẹ')); self.assertEqual([g[1] for g in got], ['XAB', '120'])
+        p = self.job/'canh.md'; old = p.read_text('utf-8'); self.assertIn('- Số trên ảnh shop:', old); self.assertFalse(film.told(self.job))
+        p.write_text(old.replace('- Số trên ảnh shop: ', '- Số trên ảnh shop: 24 đầu, 71K'), 'utf-8'); self.assertTrue(film.told(self.job)); p.write_text(old, 'utf-8')
+
+    def test_titles_are_solid_from_the_first_frame(self):
+        with film.Page(self.job) as page:
+            self.assertEqual(page.evaluate("async()=>{const m=await import('./motion.js');return [0,1,2,20].map(i=>m.show(1+i/30,1,2)).concat(m.show(2,1,2),m.show(.99,1,2))}"), [1, 1, 1, 1, 0, 0])
+
 
 if __name__ == '__main__': main()

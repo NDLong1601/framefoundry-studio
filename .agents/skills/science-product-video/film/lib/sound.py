@@ -75,6 +75,16 @@ def thin(cues,hero,gap=.13,most=5):
         big=hero is not None and abs(c[0]-hero)<=.12
         if big or (all(abs(c[0]-k[0])>=gap for k in keep) and sum(abs(c[0]-k[0])<.5 for k in keep)<most):keep.append(c)
     return sorted(keep,key=lambda c:c[0])
+def loop(m,N,over=1.5):
+    """Nối bài ngắn cho đủ N mẫu: bỏ đoạn tắt dần ở cuối và lấy đà ở đầu, chồng `over` giây, chỗ nối dời tới khi nhịp hai bên trùng nhau."""
+    if len(m)>=N:return m[:N]
+    h=R//100;e=np.sqrt((m[:len(m)//h*h].mean(1).reshape(-1,h)**2).mean(1));w=np.convolve(e,np.ones(20)/20,'same');on=np.flatnonzero(w>.6*np.median(w));a,b=on[0],on[-1]
+    hit=np.maximum(0,np.diff(np.log(e+1e-4),prepend=np.log(e[0]+1e-4)));k=int(over*100);dau=hit[a:a+k]
+    if b-a<4*k:return np.vstack([m]*(N//len(m)+1))[:N]
+    b=max(range(b-k-60,b-k+1),key=lambda i:float((hit[i:i+k]*dau).sum()))+k     # dời tối đa 0,6 giây để trống rơi đúng phách
+    body=m[a*h:b*h];n=k*h;u=np.linspace(0,np.pi/2,n)[:,None];out_=m[:b*h].copy()
+    while len(out_)<N:out_[-n:]=out_[-n:]*np.cos(u)+body[:n]*np.sin(u);out_=np.vstack([out_,body[n:]])
+    return out_[:N]
 def mix(voice,music,cues,duration,hero,out,calm=False):
     """Write out (wav, -14 LUFS) and return the numbers worth reading. hero = second of the big hit, or None.
     calm (kit 9.6 on): fewer cues, and every effect stays well under the word it falls on; pauses keep their punch."""
@@ -105,7 +115,7 @@ def mix(voice,music,cues,duration,hero,out,calm=False):
         if hero is not None:lim=np.where((t>hero-.05)&(t<hero+.6),1e9,lim)
         fx*=np.minimum(1,smooth(np.minimum(1,lim/e),.03))[:,None]
     fxe=np.sqrt(smooth((fx**2).mean(1),.08));m=dec(music,2)
-    while len(m)<N:m=np.vstack([m,m])
+    m=loop(m,N)
     m=m[:N]*(.05/np.sqrt((m[:N]**2).mean()))
     hush=np.ones(N) if hero is None else 1-.92*np.clip((t-hero+.62)/.25,0,1)*np.clip((hero+.5-t)/.3,0,1)   # music holds its breath for the drop
     m=m*((1-.55*smooth(np.clip(ve/.06,0,1),.15))*(1-.45*smooth(np.clip(fxe/.09,0,1),.1))*hush*np.clip(t/.1,0,1)*np.clip((S-t)/.5,0,1))[:,None]

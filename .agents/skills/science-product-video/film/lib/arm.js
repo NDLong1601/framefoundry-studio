@@ -35,30 +35,48 @@ export function hull(q,p,r,e,f,c){
 }
 const round=hull
 const lerp=(a,b,u)=>[mix(a[0],b[0],u),mix(a[1],b[1],u)]
+// Như hull nhưng đầu xa cắt phẳng, cho cổ tay áo và gấu tay
+const taper=(q,p,r,e,f,c)=>{const dx=e[0]-p[0],dy=e[1]-p[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;circle(q,p[0],p[1],r,c);q.fillStyle=c;q.beginPath();q.moveTo(p[0]+nx*r,p[1]+ny*r);q.lineTo(e[0]+nx*f,e[1]+ny*f);q.lineTo(e[0]-nx*f,e[1]-ny*f);q.lineTo(p[0]-nx*r,p[1]-ny*r);q.closePath();q.fill()}
 export function upperArm(q,j,p,s){
  const {A,E}=j,m=p.slim||1,hull=(q,a,r,b,f,c)=>round(q,a,r*m,b,f*m,c)
  if(p.short){const M=lerp(A,E,.74),d=Math.hypot(E[0]-A[0],E[1]-A[1])||1,ux=(E[0]-A[0])/d,uy=(E[1]-A[1])/d
-  hull(q,A,50,E,45,'#d9694c');hull(q,A,48,E,41,'#ffb26e');hull(q,A,76,M,74,p.shade);hull(q,A,76,M,66,p.coat)
+  hull(q,A,50,E,45,'#d9694c');hull(q,A,48,E,41,'#ffb26e');const G=[M[0]+ux*44,M[1]+uy*44];taper(q,A,76*m,d>90?G:M,73*m,p.shade);taper(q,A,76*m,d>90?G:M,65*m,p.coat)
   if(d>90)group(q,M[0]+ux*44,M[1]+uy*44,m,()=>{box(q,-13,-66,26,132,12,p.trim);box(q,-13,-66,9,132,4,p.shirt)},Math.atan2(uy,ux));return}
  hull(q,A,75,E,74,p.shade);hull(q,A,76,E,64,p.coat)
  const n=[E[1]-A[1],A[0]-E[0]],l=Math.hypot(...n)||1,o=n[0]*s>0?1:-1,nx=n[0]/l*o,ny=n[1]/l*o
  if(l>70)stroke(q,[[A[0]+nx*52,A[1]+ny*52],[E[0]+nx*44,E[1]+ny*44]],s===1?'#ffe9a8':p.light,12)
 }
+// Ống tay liền một khối: viền của cả hai đoạn trước, màu áo của cả hai đoạn sau, nên khuỷu không còn vết ghép.
+// Nếp gấp mọc từ hõm khuỷu, gập càng nhiều càng rõ, duỗi thẳng thì mất.
 // `wear` paints whatever sits on the wrist: local x runs along the arm to the hand, y across it. `slide` bares the wrist.
-export function foreArm(q,j,p,s,skin,wear,slide=0){
- const {A,E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,ux=(W[0]-E[0])/d,uy=(W[1]-E[1])/d,z=1+clamp(W[2],-100,400)/1700,ang=Math.atan2(uy,ux),m=p.slim||1,hull=(q,a,r,b,f,c)=>round(q,a,r*m,b,f*m,c)
- const cut=Math.min(mix(38,146,slide),d*.68),C=[W[0]-ux*cut,W[1]-uy*cut],n=[-uy,ux],o=n[0]*s>0?1:-1
- if(p.short){hull(q,E,49,W,37*z,'#d9694c');hull(q,E,45,W,32*z,skin);if(d>120)stroke(q,[[E[0]+n[0]*o*28,E[1]+n[1]*o*28],[W[0]-ux*30+n[0]*o*20*z,W[1]-uy*30+n[1]*o*20*z]],'#ffd9a0',9)}
- else{
+export function wholeArm(q,j,p,s,skin,wear,slide=0){
+ const {A,E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,u=[(W[0]-E[0])/d,(W[1]-E[1])/d],la=Math.hypot(A[0]-E[0],A[1]-E[1])||1,b=[(A[0]-E[0])/la,(A[1]-E[1])/la],z=1+clamp(W[2],-100,400)/1700,m=p.slim||1,ang=Math.atan2(u[1],u[0])
+ const n=[-u[1],u[0]],trong=n[0]*b[0]+n[1]*b[1]>0?1:-1,goc=Math.acos(clamp(u[0]*b[0]+u[1]*b[1],-1,1)),gap=clamp((2.5-goc)/1.3,0,1),kin=clamp((1-goc)/.35,0,1)
+ const cut=Math.min(mix(38,146,slide),d*.68),C=[W[0]-u[0]*cut,W[1]-u[1]*cut],at=(v,o,r)=>[E[0]+u[0]*v+n[0]*o*r,E[1]+u[1]*v+n[1]*o*r]
+ // mép cẳng tay chạy vào trong khối áo một đoạn: đường gấp ở khuỷu, và là viền khi cẳng tay nằm đè lên bắp tay
+ const mep=(r0,r1,dai,c,w)=>{const L=dai-6,vao=Math.min(r0/Math.tan(Math.max(.2,goc)/2)*.7,r0*1.35);for(const [o,k] of [[trong,gap],[-trong,kin]]){if(k<=.02||L-vao<12)continue;const a=at(vao,o,mix(r0,r1,vao/dai)),e=at(L,o,mix(r0,r1,L/dai));q.save();q.globalAlpha*=k;q.lineCap='round';stroke(q,[a,e],c,w);q.restore()}}
+ const n2=[b[1],-b[0]],o2=n2[0]*s>0?1:-1
+ if(p.short){
+  const vien='#d9694c',M=lerp(A,E,.74)
+  hull(q,A,50*m,E,48*m,vien);hull(q,E,48*m,W,37*z,vien);hull(q,A,46*m,E,43*m,skin);hull(q,E,43*m,W,32*z,skin)
+  const G=la>90?[M[0]-b[0]*44,M[1]-b[1]*44]:M;taper(q,A,76*m,G,73*m,p.shade);taper(q,A,76*m,G,65*m,p.coat)
+  if(la>90)group(q,M[0]-b[0]*44,M[1]-b[1]*44,m,()=>{box(q,-13,-66,26,132,12,p.trim);box(q,-13,-66,9,132,4,p.shirt)},Math.atan2(-b[1],-b[0]))
+  if(goc<1.25){const a0=Math.max(d*.22,46);hull(q,at(a0,1,0),mix(43*m,32*z,a0/d),W,32*z,skin);for(const o of [1,-1])if(o===trong||goc<.8)stroke(q,[at(a0,o,mix(45*m,34*z,a0/d)),at(d-8,o,34*z)],vien,5)}
+  const o=n[0]*s>0?1:-1;if(d>120)stroke(q,[at(goc<1.25?Math.max(d*.22,46)+8:30,o,27),at(d-30,o,20*z)],'#ffd9a0',9)
+ }else{
   hull(q,E,40,W,37*z,'#d9694c');hull(q,E,36,W,32*z,skin)
-  if(slide>.3&&slide<1.1)group(q,W[0]-ux*66,W[1]-uy*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
-  hull(q,E,74,C,60*z,p.shade);hull(q,E,64,C,52*z,p.coat)
-  hull(q,E,63.5,lerp(E,A,.34),65,p.coat)
-  if(d>120)stroke(q,[[E[0]+n[0]*o*42,E[1]+n[1]*o*42],[C[0]-ux*20+n[0]*o*36*z,C[1]-uy*20+n[1]*o*36*z]],p.light,10)
-  for(let i=0;i<3;i++){const c=lerp(E,C,.16+i*.17);if(d>150)stroke(q,[[c[0]-n[0]*o*48,c[1]-n[1]*o*48],[c[0]-n[0]*o*22+ux*12,c[1]-n[1]*o*22+uy*12]],p.fold||'#00000018',7)}
+  if(slide>.3&&slide<1.1)group(q,W[0]-u[0]*66,W[1]-u[1]*66,z,()=>{box(q,-66,-29,130,9,4,'#ffd9a0');box(q,-70,14,130,14,7,'#e98a5466');for(const x of [-6,4])stroke(q,[[x,-20],[x+3,0],[x,20]],'#d9774a66',3)},ang)
+  const f=d-cut,R=60*z*m,r=52*z*m
+  hull(q,A,75*m,E,74*m,p.shade);taper(q,E,74*m,C,R,p.shade);hull(q,A,76*m,E,64*m,p.coat);taper(q,E,64*m,C,r,p.coat)
+  mep(69*m,56*z*m,f,p.shade,9)
+  if(la>90)stroke(q,[[A[0]+n2[0]*o2*52*m,A[1]+n2[1]*o2*52*m],[A[0]-b[0]*la*.72+n2[0]*o2*46*m,A[1]-b[1]*la*.72+n2[1]*o2*46*m]],s===1?'#ffe9a8':p.light,12)
+  const o=n[0]*s>0?1:-1;if(f>90)stroke(q,[at(o===trong?64:16,o,42*m),at(f-20,o,36*z*m)],p.light,10)
+  // hai nếp vải tỏa ra từ hõm khuỷu
+  if(gap>.05&&f>70){const h=at(Math.min(58/Math.tan(Math.max(.5,goc)/2),f*.6),trong,58*m),v=[u[0]+b[0],u[1]+b[1]],l=Math.hypot(...v)||1,x=-v[0]/l,y=-v[1]/l;q.save();q.globalAlpha*=gap;q.lineCap='round'
+   for(const g of [-.42,.42]){const X=x*cos(g)-y*sin(g),Y=x*sin(g)+y*cos(g);stroke(q,[[h[0]+X*20,h[1]+Y*20],[h[0]+X*52*m,h[1]+Y*52*m]],p.fold||'#0000001c',7)}q.restore()}
   group(q,C[0],C[1],z*m,()=>{box(q,-30,-62,60,124,17,p.shade);box(q,-27,-60,54,118,15,p.shirt);box(q,14,-56,6,110,3,p.trim);oval(q,-6,-o*36,8,8,'#ffd36a','#a8702a',2.5)},ang)
  }
- if(wear)group(q,W[0]-ux*68*z,W[1]-uy*68*z,z,()=>wear(q,Math.cos(ang)<-.05),ang)
+ if(wear)group(q,W[0]-u[0]*68*z,W[1]-u[1]*68*z,z,()=>wear(q,Math.cos(ang)<-.05),ang)
 }
 export function wristPoint(j){const {E,W}=j,d=Math.hypot(W[0]-E[0],W[1]-E[1])||1,z=1+clamp(W[2],-100,400)/1700;return [W[0]-(W[0]-E[0])/d*68*z,W[1]-(W[1]-E[1])/d*68*z,Math.atan2(W[1]-E[1],W[0]-E[0]),z]}
 // ---- hands: every pose is the same set of joints, so poses open and close instead of swapping

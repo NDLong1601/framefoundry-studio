@@ -1,4 +1,4 @@
-import {solve,upperArm,foreArm,drawHand,wristPoint,HAND,hull} from './arm.js'
+import {solve,upperArm,wholeArm,drawHand,wristPoint,HAND,hull} from './arm.js'
 import {LOOKS,wrapTorso,lashes,lips,pearl} from './cast.js'
 import {white,mint,orange,sin,cos,group,grad,path,oval,circle,stroke,spark} from './lab.js'
 
@@ -156,14 +156,14 @@ export function actor(q,t,o={}){
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
   arms[s<0?'L':'R']={j,upper:()=>upperArm(q,j,pa,s),
    // vẽ lại cả bắp tay, để tay không đứt khỏi vai khi mặt bàn, ba lô hay kệ hàng đã che phần trên
-   fore:()=>group(q,x,y,k,()=>{if(opt.bridge)hull(q,[j.A[0]-s*opt.bridge,j.A[1]+26],62,j.A,74,pa.coat);upperArm(q,j,pa,s);foreArm(q,j,pa,s,skin,opt.wear,opt.slide)}),
+   fore:()=>group(q,x,y,k,()=>{if(opt.bridge)hull(q,[j.A[0]-s*opt.bridge,j.A[1]+26],62,j.A,74,pa.coat);wholeArm(q,j,pa,s,skin,opt.wear,opt.slide)}),
    hand:part=>drawHand(q,hx,hy,size,s,j.th,opt.pose,part,opt.turn??1)}
  }
  group(q,x,y,k,()=>{
   if(p.behind)group(q,turn*15,nod*21,1,()=>p.behind(q,p,sway),tilt*.6)
   group(q,0,0,1,()=>torso(q,p,{...o,t}),lean,1)
   arms.L.upper();arms.R.upper()
-  group(q,turn*15,nod*21,1,()=>face(q,p,t,{...o,sway}),0,1)
+  group(q,turn*15,nod*21,1,()=>{face(q,p,t,{...o,sway});globalThis.__mat?.push(q.getTransform())},0,1)
  })
  return arms
 }

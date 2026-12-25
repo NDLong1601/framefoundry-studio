@@ -10,7 +10,7 @@ export const K=(t,...a)=>{globalThis.__key?.(a);if(t<=a[0][0])return a[0][1];if(
 // Hand poses: G(t,[time the change starts, pose, seconds it takes],...). The first entry is the pose held at the start.
 export const G=(t,...a)=>{const i=a.findLastIndex(k=>t>=k[0]);if(i<=0)return [a[0][1],a[0][1],0];return [a[i-1][1],a[i][1],step(a[i][0],a[i][0]+(a[i][2]||.2),t)]}
 export const spring=(a,f=17,d=6)=>a<0?0:1-Math.exp(-d*a)*cos(f*a)
-export const show=(t,a,b)=>step(a,a+.07,t)*step(b,b-.08,t)   // chữ rõ ngay từ khung thứ ba, không mờ dần
+export const show=(t,a,b)=>t<a||t>=b?0:step(b,b-.05,t)   // chữ rõ ngay từ khung đầu, chỉ cỡ chữ bật lên; lúc đi mờ đúng một khung
 export const thump=(t,a,s,w=62,d=9)=>t>a&&t<a+1?s*Math.exp(-(t-a)*d)*sin((t-a)*w):0
 // Height above the floor for something that falls for `d` seconds, lands at `hit`, then bounces twice.
 export const fall=(t,hit,from=1700,d=.27)=>{const u=(t-hit+d)/d;if(u<0)return from;if(u<1)return from*(1-(u*u*.75+u*.25));const v=t-hit;return 44*abs(sin(v*14))*Math.exp(-v*9)}
