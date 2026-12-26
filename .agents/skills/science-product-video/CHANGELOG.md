@@ -1,5 +1,12 @@
 # science-product-video
 
+## 10.3.0
+
+- Bộ giải tay giới hạn độ sâu của khuỷu theo chiều dài nhìn thấy của cả hai đoạn tay. Giữ nguyên chiều dài xương và điểm nắm. Khi cổ tay đi qua đường thẳng từ vai theo hướng `pole`, bộ giải giữ hướng gập ổn định.
+- `check` và `finish` kiểm tra từng tay trên khung hình, phát hiện đoạn tay co ngắn, sai chiều dài xương và khuỷu nhảy đột ngột khi cổ tay di chuyển ít. `armProjection` ghi tỉ lệ thấp nhất cùng mốc thời gian cho từng đoạn.
+- Mẫu bàn chải giữ nguyên lời và ảnh gốc. Điều chỉnh hướng khuỷu lúc mở vỉ, cầm bàn chải, thử cốc và lấy điện thoại. Mẫu đi đường và đi xe chuyển hướng khuỷu từ từ khi đổi thao tác.
+- Bổ sung kiểm thử hai bên tay trên 12 tạo hình, các mốc 3,73–4,40 giây và trường hợp hướng khuỷu trùng trục vai–cổ tay.
+
 ## 10.2.1
 
 - Mỗi phim giữ trọn một bản thu. Tự chép lời nếu thiếu kịch bản. Dùng `at()` để khớp hành động, chuyển biến trong cảnh và phản ứng với từng cụm lời.

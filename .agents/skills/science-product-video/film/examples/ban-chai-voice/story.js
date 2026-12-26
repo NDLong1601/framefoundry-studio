@@ -209,8 +209,9 @@ export function letters(q,t){
  })
  if(t>=UNWRAP&&t<cue.close-.08||t>=7.74&&t<11.86){
   const ai=t>=5.57&&t<cue.close-.08
-  const side=t<5.15||t>=9.26
-  textureLabel(q,{x:ai?500:side?(t>10.38?434:700):226,y:ai?1090:side?(t>10.38?1107:1060):1070,ai})
+  // Giữ nhãn ra khỏi điểm tiếp xúc giữa tay, cán chải và cốc.
+  const [x,y]=ai?[500,1090]:t<5.15?[700,1060]:t<9.26?[226,1070]:t<10.21?[201,616]:[545,1060]
+  textureLabel(q,{x,y,ai})
  }
  group(q,80,1044,.56,()=>{q.translate(-112,-1080);gio(q,t,cue.cart+.18)})
 }

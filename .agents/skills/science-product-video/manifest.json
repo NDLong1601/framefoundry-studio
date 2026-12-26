@@ -1,7 +1,7 @@
 {
   "id": "science",
   "name": "science-product-video",
-  "version": "10.2.1",
+  "version": "10.3.0",
   "type": "product-video",
   "renderer": "canvas-2.5d",
   "adapter": "canvas",

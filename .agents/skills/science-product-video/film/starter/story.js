@@ -39,7 +39,7 @@ export function limbs(t,o){
   L=K(t,[TH0,tl(nL-1)],[HIT+.16,[84,950,120]],[HIT+.42,[112,1070,150]],...vay.map(([a,i])=>[a,[i%2?92:108,i%2?890:1000,185]]),[CTA-.1,[72,1296,190]])
   R=K(t,[TH0,r0],[HIT-.06,[r0[0]+90,r0[1]-90,195]],[HIT+.16,[424,1000,140]],[HIT+.42,[432,1090,170]],...vay.map(([a,i])=>[a,[i%2?442:430,i%2?990:1080,187]]),[CTA-.1,[430,1160,200]]);Ra=K(t,[TH0,-.3+c[2]*.5],[HIT+.16,.25],[CTA-.1,0])}
  else{const tp=9*Math.max(0,sin((t-CTA-.16)*7.4))*(t>CTA+.16);L=[72,1296,190];La=0   // chỉ và gõ nhịp về phía mũi tên giỏ hàng
-  R=K(t,[CTA-.1,[430,1160,200]],[CTA+.1,[296,1166,250]]);R=[R[0]-tp*.6,R[1]+tp,R[2]];Ra=K(t,[CTA-.1,0],[CTA+.1,-2.1]);Rp=[.9,-.35,.1]}
+  R=K(t,[CTA-.1,[430,1160,200]],[CTA+.1,[296,1166,250]]);R=[R[0]-tp*.6,R[1]+tp,R[2]];Ra=K(t,[CTA-.1,0],[CTA+.1,-2.1]);Rp=K(t,[CTA-.1,[.6,.55,-.25]],[CTA+.12,[.9,-.35,.1]])}
  return {left:{x:L[0],y:L[1],z:L[2],pose:G(t,[-1,'open'],[CTA-.2,'rest',.08]),angle:La,aim:1,lock:0,grip:0,pole:OUT(-1)},
   right:{x:R[0],y:R[1],z:R[2],pose:G(t,[-1,'grip'],[HIT-.22,'open',.08],[CTA-.02,'aim',.12]),angle:Ra,aim:1,lock,grip:0,pole:Rp}}}
 // ---------- cận cảnh: [vào, ra, điểm mở ra, điểm thu về, hàm vẽ, màu viền]. Điểm mở ra là chính vật trên tay

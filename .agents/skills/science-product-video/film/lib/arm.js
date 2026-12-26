@@ -5,10 +5,67 @@ export const UPPER=285,FORE=262,HAND=54
 const wrap=a=>{a=(a+PI)%(2*PI);return (a<0?a+2*PI:a)-PI}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+// The elbow turns on the circle normal to shoulder -> wrist. Constrain its
+// depth on that circle, preserving BOTH bone lengths and the wrist target.
+// |bone.z| <= L sqrt(1 - projectedFraction²) bounds foreshortening in XY.
+const MIN_VIEW=.44,DEPTH=Math.sqrt(1-MIN_VIEW**2)
+function elbow(A,W,u,a,r,pole,side,guide){
+ const c=A.map((v,i)=>v+u[i]*a),xy=Math.hypot(u[0],u[1])
+ // Orthogonal axes in the elbow plane: across the screen and into depth.
+ // When the wrist points down the lens the XY axis is undefined. Use
+ // the projected pole itself, with an outward fallback for a zero pole.
+ if(xy<1e-7){
+  const [px,py]=Math.hypot(pole[0],pole[1])>1e-8?pole:[side,1]
+  const dir=[px,py,-(u[0]*px+u[1]*py)/u[2]],scale=r/Math.hypot(...dir)
+  return c.map((v,i)=>v+dir[i]*scale)
+ }
+ const x=u[0]/xy,y=u[1]/xy
+ const across=[-y,x,0],deep=[-x*u[2],-y*u[2],xy]
+ const size=Math.hypot(...pole)||1
+ const h=side*dot(pole,across)/size,v=dot(pole,deep)/size
+ const span=r*xy
+ // Close to the shoulder, the visible part of the circle separates into
+ // two arcs. Stay on the same anatomical arc throughout a reach. While
+ // extending, release the guide gradually so the free arm can swing back.
+ const dz=W[2]-A[2]
+ const lo=Math.max(-UPPER*DEPTH,dz-FORE*DEPTH)
+ const hi=Math.min(UPPER*DEPTH,dz+FORE*DEPTH)
+ const z0=c[2]-A[2]
+ const near=step(.24,0,Math.hypot(h,v))
+ const bias=guide+near*(1-guide)
+ const h1=Math.hypot(h,.12)
+ const phi=Math.atan2(v,h)
+ // Blend angles, not vectors, so opposing directions never cancel. Crossing
+ // the phase cut at ±π during a reach must not swap the elbow side.
+ const guided=Math.atan2(v,h1)
+ const theta=mix(phi< -PI/2?phi+2*PI:phi,guided,bias)
+ let z=sin(theta)
+ if(span>1e-8){
+  const lower=(lo-z0)/span,upper=(hi-z0)/span
+  const pad=Math.min(.07,(upper-lower)/2)
+  if(pad>0&&lower<=1&&upper>=-1){
+   const a0=Math.min(pad,1+lower),a1=Math.min(pad,1-upper)
+   if(a0>0&&z<lower+a0)z=lower+a0*Math.exp((z-lower-a0)/a0)
+   if(a1>0&&z>upper-a1)z=upper-a1*Math.exp((upper-a1-z)/a1)
+  }else z=clamp((dz*UPPER/(UPPER+FORE)-z0)/span,-1,1)
+ }
+ z=clamp(z,-1,1)
+ const lateral=side*(cos(theta)<0?-1:1)*Math.sqrt(Math.max(0,1-z*z))
+ return c.map((v,i)=>v+r*(lateral*across[i]+z*deep[i]))
+}
 // A shoulder, T palm centre (x,y,z in actor units), s side, opt.pole = where the elbow would like to be
 export function solve(A0,T,s,opt){
  const up=step(-20,-330,T[1]-A0[1]),A=[A0[0]-s*14*up,A0[1]-46*up,0]
  const pole=opt.pole||[s*.8,.62,-.25],cup=opt.cup||0,size=opt.size||1
+ // Reach progress and the palm target are independent of the iterated
+ // wrist angle. Do not pick a new bend direction at each iteration.
+ const reach=opt.swing!=null?clamp(1.95*(1-opt.swing),0,1):step(560,375,Math.hypot(T[0]-A[0],T[1]-A[1]))
+ // Manual poses often place a hand across the chest. Preserve lateral
+ // direction from the supplied pole, unless it points into the lens.
+ const manual=opt.swing==null&&opt.pole&&opt.elbowSide==null
+ const axial=manual?step(.32,.75,Math.abs(pole[2])/(Math.hypot(...pole)||1)):1
+ const guide=opt.elbowSide==='pole'?0:reach*axial
+ const side=opt.elbowSide===-s?-s:s
  let th=opt.angle??0,W,E,over=0,nat=0
  for(let n=0;n<14;n++){
   const g=opt.grip||0,lx=s*22*g,ly=HAND
@@ -18,9 +75,8 @@ export function solve(A0,T,s,opt){
   const max=UPPER+FORE-3;over=Math.max(0,d-max)
   if(over){v=v.map(c=>c*max/d);W=v.map((c,i)=>A[i]+c);d=max}
   const min=70;if(d<min){const z=Math.sqrt(min*min-Math.min(min*min,v[0]**2+v[1]**2));v[2]=z;W[2]=A[2]+z;d=Math.hypot(...v)}
-  const u=v.map(c=>c/d),a=(UPPER**2-FORE**2+d*d)/(2*d),r=Math.sqrt(Math.max(0,UPPER**2-a*a)),pu=dot(pole,u)
-  let p=pole.map((c,i)=>c-pu*u[i]);const pl=Math.hypot(...p)||1;p=p.map(c=>c/pl)
-  E=[0,1,2].map(i=>A[i]+u[i]*a+p[i]*r)
+  const u=v.map(c=>c/d),a=(UPPER**2-FORE**2+d*d)/(2*d),r=Math.sqrt(Math.max(0,UPPER**2-a*a))
+  E=elbow(A,W,u,a,r,pole,side,guide)
   nat=Math.atan2(W[1]-E[1],W[0]-E[0])+PI/2
   const lock=+(opt.lock||0),free=nat+(opt.angle==null?0:(opt.aim??1)*clamp(wrap(opt.angle-nat),-.85,.85)),want=free+lock*wrap((opt.angle??0)-free)
   th+=wrap(want-th)*.6

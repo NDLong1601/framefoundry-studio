@@ -121,6 +121,12 @@ class Drawing(TestCase):
                            capture_output=True, text=True, encoding='utf-8')
         self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-1400:])
 
+    def test_arm_projection(self):
+        (self.job/'package.json').write_text('{"type":"module"}', 'utf-8')
+        p = subprocess.run(['node', str(KIT/'tests/arm-projection.mjs'), str(self.job)],
+                           capture_output=True, text=True, encoding='utf-8')
+        self.assertEqual(p.returncode, 0, (p.stdout + p.stderr)[-1400:])
+
 
 if __name__ == '__main__':
     main()

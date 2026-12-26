@@ -199,6 +199,7 @@ export function actor(q,t,o={}){
   const size=k*1.05*(p.hand||1)*(1+(opt.z||0)/1700),P=transform(j.W[0],j.W[1],1,j.th,0,-HAND)
   const off=opt.grip?transform(0,0,1,j.th,-s*22*opt.grip,0):[0,0],hx=x+k*(P[0]+off[0]),hy=y+k*(P[1]+off[1])
   globalThis.__arm?.push({s,A:j.A,E:j.E,W:j.W,ang:j.th,bend:j.bend,over:j.over,mode:opt.pose[2]>.5?opt.pose[1]:opt.pose[0],
+   ...(globalThis.__armScreen?{screen:globalThis.__armScreen(q,x,y,k,j)}:{}),
    ...(opt.anchor?{miss:Math.hypot(hx-opt.anchor[0],hy-opt.anchor[1])}:{})})
   // Tay rảnh phía xa khuất sau áo. Khi với hoặc cầm, chỉ vai nằm sau:
   // cẳng tay và ngón vẫn ở đúng lớp của vật dù kịch bản tự gọi fore()/hand().

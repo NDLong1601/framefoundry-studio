@@ -23,10 +23,12 @@ export function stage(t){
  const body=stance(o)
  // Lỗ treo cách tâm vỉ 194. Đầu tiên nhấc khỏi móc, sau đó kéo về phía người.
  const a=.095*sin(5.4*t)*(1-step(1.2,1.5,t))
- const pack=K(t,[1.58,[1060,766,0]],[1.79,[1036,700,-.12]],[2.15,[1021,744,.12]],[2.46,[1034,766,-.09]],[2.8,[846,835,.08]],[3.14,[826,856,-.04]],[UNWRAP,[826,852,0]])
- pack[0]-=S+194*sin(a);pack[1]+=194*(cos(a)-1);pack[2]+=a
- const edge=side=>transform(...pack.slice(0,2),1,pack[2],side<0?-60:mix(7,60,step(2.41,2.78,t)),59)
- const tip=K(t,[3.18,[766,911,0]],[3.45,[564,818,-.13]],[3.72,[599,857,-.2]],[4.07,[573,815,.14]],[4.39,[591,865,-.18]],[4.76,[572,826,-.12]],[5.17,[568,820,.04]])
+ // Khi đưa vỉ về giữa, hai bàn tay trượt lên mép vỉ, giữ đủ khoảng trống dưới mặt.
+ const drop=72*step(2.54,3.14,t)
+ const pack=K(t,[1.58,[1060,766,0]],[1.79,[1036,700,-.12]],[2.15,[1021,744,.12]],[2.46,[1034,766,-.09]],[2.8,[846,806,.08]],[3.14,[826,794,-.04]],[UNWRAP,[826,780,0]])
+ pack[0]-=S+194*sin(a);pack[1]+=drop+194*(cos(a)-1);pack[2]+=a
+ const edge=side=>transform(...pack.slice(0,2),1,pack[2],side<0?-60:mix(7,60,step(2.41,2.78,t)),59-drop)
+ const tip=K(t,[3.18,[766,839,0]],[3.45,[549,798,-.13]],[3.72,[554,837,-.2]],[4.07,[542,806,.14]],[4.39,[559,831,-.18]],[4.76,[556,803,-.12]],[5.17,[568,820,.04]])
  const walk=step(5.25,7.33,t),sway=sin(4*PI*p.c)*p.stepPlan.weight
  const reach=step(cue.cat+.22,cue.choose+.03,t)
  // Nhấc đáy cán qua miệng cốc trước khi hạ tay. Giữ chung tâm cán và cốc.
@@ -38,18 +40,27 @@ export function stage(t){
  const Y=mix(mix(tip[1],869+12*sin(6*t)+9*sway,walk),cy,step(cue.cat+.19,9.03,t))
  const A=mix(mix(tip[2],-.12+.09*sin(6*t),walk),turn,reach)
  const size=.51
+ // Giữ khuỷu buông xuống khi cầm bàn chải. Khi cho vào cốc thì gập tay gần thân.
+ const dip=step(9.16,9.5,t)*(1-step(9.73,10.05,t))
  const b=[X-S,Y,A,size],grip=t<UNWRAP?edge(-1):[b[0],b[1]-44*step(11.11,11.46,t)]
- o.left=contact(body,-1,o,t,[2.22,2.84,11.54,11.85],grip,{
-  z:86+76*arc(10.79,11.49,t),pose:t<UNWRAP?'nam':'grip',pole:[-.64,.79,1.15]
+ o.left=contact(body,-1,o,t,[2.22,2.84,11.65,12.42],grip,{
+  z:146+127*arc(3.08,3.54,t),pose:t<UNWRAP?'nam':'grip',
+  elbowSide:'pole',pole:[-.67+.57*step(3.12,3.52,t)+.39*dip+.46*step(11.2,11.6,t),1,-.08]
  })
+ // Sau khi bung vỉ, tay phải hạ theo cung tròn về hông.
  const pull=step(UNWRAP,3.48,t),right=edge(1)
- right[0]+=202*pull;right[1]-=132*pull
+ right[0]+=202*pull+310*step(3.48,3.98,t);right[1]-=112*pull+69*arc(2.19,2.89,t)
  // Điện thoại đứng trên kệ cho đến khi ngón cái kẹp cạnh phải.
  const phone=K(t,[10.73,[1902,901,0]],[10.99,[1914,865,.065]],
   [11.29,[1934,814,.19]],[11.62,[1916,791,.11]],[11.96,[1931,750,.03]])
  phone[0]-=S
  const edgePhone=transform(...phone.slice(0,2),1,phone[2],36,35)
- o.right=t<7?contact(body,1,o,t,[.96,1.46,3.42,3.91],right,{z:70,pose:'nam',angle:t<2.45?.1:undefined,aim:step(2.45,2.18,t),pole:[.62,.84+.55*step(2.52,2.14,t),1.32]}):
-  contact(body,1,o,t,[10.26,10.73,12.22,12.47],edgePhone,{z:66,pose:'nam',pole:[.61,.77,1.37]})
+ edgePhone[0]+=276*(1-step(10.46,10.73,t))
+ o.right=t<7?contact(body,1,o,t,[.96,1.46,3.48,4.17],right,{
+  z:132+120*arc(2.27,2.97,t)+130*arc(3.11,3.61,t)-108*step(3.54,3.98,t),
+  pose:'nam',elbowSide:'pole',
+  pole:[.11+.59*arc(2.29,3.56,t)-.08*arc(3.45,4.18,t),1,-.05-.57*arc(3.55,4.11,t)]
+ }):
+  contact(body,1,o,t,[10.18,10.73,12.22,12.47],edgePhone,{z:133,pose:'nam',elbowSide:'pole',pole:[.17,1,-.02]})
  return {o,t,S,body,b,pack,phone,tip:transform(b[0],b[1],size,A,0,-400)}
 }

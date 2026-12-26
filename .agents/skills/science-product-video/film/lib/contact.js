@@ -33,7 +33,7 @@ export function contact(S,side,o,t,[a,b,c,d],target,opt={}){
  // hàng trong mặt phẳng hình, khuỷu có thể đổi phía chỉ trong một khung.
  const pole=opt.pole??[0,.85,1.4],turn=step(.68,1,u)
  const hand={
-  ...free,swing:1-u,x:mix(free.x,x,u),y:mix(free.y,y,u),z:mix(free.z,opt.z??24,u),
+  ...free,elbowSide:opt.elbowSide,swing:1-u,x:mix(free.x,x,u),y:mix(free.y,y,u),z:mix(free.z,opt.z??24,u),
   pose:[free.pose[0],pose,u],grip:pose==='grip'?u:0,
   pole:free.pole.map((v,i)=>mix(v,pole[i],u)),
   angle:turn?opt.angle:undefined,aim:turn*(opt.aim??1),lock:turn*(opt.lock??0)

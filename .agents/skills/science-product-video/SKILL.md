@@ -3,11 +3,11 @@ name: science-product-video
 description: Dựng hoạt hình sản phẩm dọc 9:16 từ một bản thu tiếng Việt và ảnh sản phẩm. Giữ nguyên lời và nhịp, tự dàn nhân vật, động tác và bối cảnh theo từng cụm lời. Dùng cho phim Science, sửa phim hoặc dựng nháp theo lô.
 ---
 
-# Science Product Video V10.2.1
+# Science Product Video V10.3.0
 
 **Mỗi phim dùng trọn một tệp giọng gốc.** Giữ đúng lời, thứ tự, tốc độ và khoảng nghỉ. Chỉ cắt, ghép, thay giọng, đảo câu hay đổi tốc độ khi người dùng yêu cầu rõ. Nếu có nhiều bản thu cần dựng, tạo một phim riêng cho mỗi bản. Không cần người dùng viết kịch bản hay chia cảnh.
 
-Xem [mẫu bàn chải V10.2.1](film/examples/ban-chai-voice/README.md) để nối từng cụm lời với đường đi, điểm chạm tay và thay đổi trong phòng tắm.
+Xem [mẫu bàn chải V10.3.0](film/examples/ban-chai-voice/README.md) để nối từng cụm lời với đường đi, điểm chạm tay và thay đổi trong phòng tắm.
 
 ## Mức phải đạt
 
@@ -170,5 +170,6 @@ Sửa đúng thứ người dùng nêu, giữ nguyên bố cục, cỡ nhân v�
 - 10.1 mặc định dùng bảng màu sáng cho sáu khung. Nếu cần bảng cũ, thêm `--tone original` vào `new`. Dùng `film.py texture JOB ten=anh.png` để thêm ảnh minh họa. Soát thời điểm trong `textures.json` và xem trên hình thật.
 - 10.2 mặc định dùng bìa `noi-dung`, lấy câu gợi mở từ lời thoại. `cover --sheet` tạo bốn biến thể cho một phim.
 - 10.2.1 ghi mã SHA-256 của bản gốc và bản WAV trong dự án. `check`, `mix` và `finish` đối chiếu bản thu. `finish` còn kiểm tra bản trộn có khớp giọng và thời lượng.
+- 10.3.0 kiểm tra hình chiếu hai đoạn tay, chiều dài xương và chuyển động của khuỷu. Đọc `armProjection` trong `check.json`, xem khung có tỉ lệ thấp nhất và các khung hai bên. Khi tay bị rút ngắn hoặc đổi phía đột ngột, sửa hướng khuỷu và đường đi của bàn tay.
 
 Danh sách hàm, dáng tay, tên tiếng và quy tắc nằm trong [cách làm phim](references/film.md). Đạo cụ hay dáng tay mới dùng được cho nhiều phim thì đưa vào `film/lib/` và ghi vào CHANGELOG.

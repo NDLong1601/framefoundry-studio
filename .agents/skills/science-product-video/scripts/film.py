@@ -21,7 +21,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 
-SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[10,2,1]
+SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[10,3,0]
 def find_root():
     for d in [Path(os.environ['FRAMEFOUNDRY_ROOT'])] if os.environ.get('FRAMEFOUNDRY_ROOT') else SKILL.parents:
         if (d/'pipeline/transcribe.py').exists() and (d/'papercraft/kit/fonts').exists():return d
@@ -518,7 +518,15 @@ PROBE="""async()=>{const F=__F__,fr=[],txt={},cart=[],keys={},cv=document.create
  P.fillText=function(v,x,y,w){if(dangVe&&this.globalAlpha>.6&&String(v).trim().length>2){const M=this.getTransform(),m=this.measureText(v),W=Math.min(w||1e9,m.width),l=this.textAlign==='center'?x-W/2:x,b=box(M,[l,l+W],[y,y]),cao=Math.hypot(M.b,M.d)*parseFloat(this.font.match(/([0-9.]+)px/)?.[1]||0);if(cao>22&&b[1]>120&&b[1]<1800&&b[2]-b[0]>40&&((b[0]<-8&&b[2]>120)||(b[2]>1088&&b[0]<960)))(canh[v]??=[]).push([now,b[0],b[2]]);if(cao>34&&b[0]>-40&&b[2]<1120&&b[1]>120&&b[1]<1800)trong.push(String(v))}
   if(on&&this.globalAlpha>.5&&/minh họa/i.test(String(v)))tagged.add(now)
   if(on&&this.globalAlpha>.5)hien.push(String(v));if(on&&this.globalAlpha>.5){const m=this.getTransform(),M=this.measureText(v),W=Math.min(w||1e9,M.width),l=this.textAlign==='center'?x-W/2:x,X=[m.a*l+m.c*y+m.e,m.a*(l+W)+m.c*y+m.e],Y=m.b*x+m.d*y+m.f,e=txt[v]??={t:now,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9};e.x0=Math.min(e.x0,...X);e.x1=Math.max(e.x1,...X);e.y0=Math.min(e.y0,Y);e.y1=Math.max(e.y1,Y)}return f.call(this,v,x,y,w)}
- try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];globalThis.__leg=[];globalThis.__ride=[];globalThis.__world=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm.slice(-2)]);if(__leg.length)di.push([i,__leg.at(-1),__ride.at(-1)||null,__world.at(-1)??null]);on=true;hien=[];globalThis.__head=[];lib.letters(g,now);on=false;if(__head.length)dau.push(i);if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__key=undefined;globalThis.__head=globalThis.__leg=globalThis.__ride=globalThis.__world=undefined}
+ // Xét riêng từng đoạn theo máy quay. Khung đo 2×2 vẫn dùng hệ tọa độ phim 1080×1920.
+ globalThis.__armScreen=(q,x,y,k,j)=>{
+  if(q.globalAlpha<=.05)return [false,false]
+  const m=q.getTransform()
+  const [A,E,W]=[j.A,j.E,j.W].map(([a,b])=>m.transformPoint({x:x+k*a,y:y+k*b}))
+  const visible=(a,b)=>Math.max(a.x,b.x)>=0&&Math.min(a.x,b.x)<1080&&Math.max(a.y,b.y)>=0&&Math.min(a.y,b.y)<1920
+  return [visible(A,E),visible(E,W)]
+ }
+ try{for(let i=0;i<F;i++){now=i/30;globalThis.__arm=[];globalThis.__mat=[];globalThis.__leg=[];globalThis.__ride=[];globalThis.__world=[];trong=[];dangVe=true;lib.draw(g,now,true);dangVe=false;if(__arm.length)fr.push([i,__arm]);if(__leg.length)di.push([i,__leg.at(-1),__ride.at(-1)||null,__world.at(-1)??null]);on=true;hien=[];globalThis.__head=[];lib.letters(g,now);on=false;if(__head.length)dau.push(i);if(i%3===0)lop.push([now,[...new Set(hien)],[...new Set(trong)].filter(v=>!hien.includes(v))])}}catch(e){return {error:'giây '+now.toFixed(2)+': '+(e.stack||e)}}finally{P.fillText=f;P.drawImage=dI;globalThis.__mat=undefined;globalThis.__armScreen=undefined;globalThis.__arm=undefined;globalThis.__key=undefined;globalThis.__head=globalThis.__leg=globalThis.__ride=globalThis.__world=undefined}
  // Đọc lặp trên cùng một bộ vẽ CPU. Chrome có thể đổi GPU sang CPU sau hai lần lấy ảnh và làm lệch màu.
  const auditCanvas=document.createElement('canvas');auditCanvas.width=1080;auditCanvas.height=1920
  const stable=auditCanvas.getContext('2d',{alpha:false,willReadFrequently:true})
@@ -687,6 +695,74 @@ def photo_report(job,photos):
         notes.append(f"Ảnh {name} phóng {p['scale']:.2f}× ở giây {p['at']:.2f} ({w:g}×{h:g} lên {W}×{H} px). Soát chữ trên bao bì, ưu tiên ảnh lớn hơn hoặc thu nhỏ cảnh cận.")
     (job/'anh.json').write_text(json.dumps(photos,ensure_ascii=False,indent=1),'utf-8')
     return notes
+ARM_MIN=.27
+ARM_HOLD=.35
+ARM_FRAMES=3
+# Chiều dài chuẩn trong hệ tọa độ của nhân vật, trước khi thu phóng (film/lib/arm.js).
+ARM_LENGTHS={'upper':285,'forearm':262}
+def arm_projection(frames,check_lengths=True):
+    """Tỉ lệ dài trên hình / dài 3D. Tách các lượt vẽ để không nối nhầm hai nhân vật."""
+    tracks={};length_errors={};previous={};flips={}
+    for i,arms in frames:
+        for idx,arm in enumerate(arms):
+            side='left' if arm['s']==-1 else 'right'
+            visible=arm.get('screen',(True,True))
+            # Measure the elbow relative to the shoulder. Compare consecutive
+            # visible poses only, with a near-stationary wrist. This catches
+            # switching sides of the bend circle even at full bone length.
+            actor=(side,idx//2)
+            if check_lengths and all(visible):
+                delta=lambda point:tuple(arm[point][k]-arm['A'][k] for k in (0,1))
+                e,w=delta('E'),delta('W')
+                prev=previous.get(actor)
+                if prev and prev[0]==i-1:
+                    movement=math.dist(prev[1],e)
+                    if movement>.55*ARM_LENGTHS['upper'] and math.dist(prev[2],w)<.28*ARM_LENGTHS['upper']:
+                        flips.setdefault(actor,[]).append(i/FPS)
+                previous[actor]=(i,e,w)
+            for n,(bone,start,end) in enumerate((('upper','A','E'),('forearm','E','W'))):
+                if not visible[n]:continue
+                a,b=arm[start],arm[end]
+                length=math.dist(a,b)
+                ratio=math.dist(a[:2],b[:2])/length if length and math.isfinite(length) else 0.
+                key=side,bone,idx//2
+                tracks.setdefault(key,{})[i]=ratio
+                if check_lengths and abs(length-ARM_LENGTHS[bone])>2:
+                    length_errors.setdefault(key,{})[i]=length
+
+    issues=[];report={}
+    for (side,_),times in flips.items():
+        who='trái' if side=='left' else 'phải'
+        issues.append(f'Khuỷu tay {who} màn hình nhảy khi cổ tay di chuyển ít ở giây {when(times)}. '
+                      'Nối hướng khuỷu giữa hai tư thế.')
+    for key,samples in tracks.items():
+        side,bone,_=key
+        who='tay trái màn hình' if side=='left' else 'tay phải màn hình'
+        segment='bắp tay' if bone=='upper' else 'cẳng tay'
+        if key in length_errors:
+            expected=ARM_LENGTHS[bone]
+            errors=length_errors[key]
+            i=max(errors,key=lambda frame:abs(errors[frame]-expected))
+            issues.append(f'{who}, {segment} sai chiều dài 3D trong {len(errors)} khung. '
+                          f'Ở giây {i/FPS:.2f} đo được {errors[i]:.1f} px, chuẩn {expected} px.')
+        t=min(samples,key=samples.get)
+        part=report.setdefault(side,{}).setdefault(bone,{'frames':0,'minRatio':1.0})
+        part['frames']+=len(samples)
+        if samples[t]<=part['minRatio']:
+            part.update(minRatio=samples[t],at=round(t/FPS,3),frame=t)
+        # Không tính chung hai dải cách nhau bởi một khung tốt, khuất hoặc ngoài hình.
+        lows=[f for f,v in samples.items() if v<ARM_HOLD]
+        failed=[]
+        for a,b in spans(lows,0,gap=1):
+            if b-a+1>=ARM_FRAMES or min(samples[f] for f in range(a,b+1))<ARM_MIN:
+                failed.append(f'{a/FPS:.2f}' if a==b else f'{a/FPS:.2f}–{b/FPS:.2f}')
+        if failed:
+            issues.append(f'{who}, {segment} co ngắn ở giây {", ".join(failed[:6])}. '
+                          f'Ngắn nhất {samples[t]:.1%} chiều dài 3D ở giây {t/FPS:.2f}. '
+                          'Chỉnh hướng khuỷu tay hoặc độ sâu bàn tay.')
+    for arm in report.values():
+        for part in arm.values():part['minRatio']=round(part['minRatio'],4)
+    return issues,report
 def audit(job):
     f=film(job);F=f['frames']
     try:voice_sha256(job,f)
@@ -708,6 +784,8 @@ def audit(job):
         for k,p in r['textures'].items():
             if not p['frames']:note.append(f'Ảnh minh họa {k} chưa được dùng trong cảnh.')
             if p['unlabeled']:bad.append(f'Ảnh {k} thiếu nhãn “Minh họa” trong letters() ở giây {when(p["unlabeled"])}.')
+    arm_issues,projection=arm_projection(r['fr'],check_lengths=kit>=[10,3])
+    (bad if kit>=[10,3] else note).extend(arm_issues)
     for s,who in((-1,'tay trái màn hình'),(1,'tay phải màn hình')):
         rows=[(i,[x for x in a if x['s']==s][-1]) for i,a in r['fr'] if any(x['s']==s for x in a)]
         if len(rows)<3:continue
@@ -762,11 +840,11 @@ def audit(job):
         if low>1108 or not 60<=x<=780:bad.append(f'Mũi tên giỏ hàng chạm vùng TikTok che (x {x}, đỉnh y {low:.0f}). Giữ x 112, đỉnh y tối đa 1108.')
     if kit>=[9,10]:
         for j,ly in trung(so_van(van(job),van_cu()+van_past(job.parent,job.name)[-GAN:])):bad.append(f'Còn giống phim {j}: '+'; '.join(ly)+'. Đổi góc máy, hình mở, hình kết hoặc bộ kiểu (film.py kieu).')
-    return {'fail':bad,'note':note}
+    return {'fail':bad,'note':note,'armProjection':projection}
 def check(o):
     t=time.time();r=audit(o.job)
-    for k,v in r.items():
-        for m in v:print('SỬA ' if k=='fail' else 'XEM ',m)
+    for k in ('fail','note'):
+        for m in r[k]:print('SỬA ' if k=='fail' else 'XEM ',m)
     print(f"{'ĐẠT' if not r['fail'] else 'CHƯA ĐẠT'} ({time.time()-t:.0f} giây)");(o.job/'check.json').write_text(json.dumps(r,ensure_ascii=False,indent=1),'utf-8')
     if r['fail']:raise SystemExit(1)
 
@@ -905,6 +983,7 @@ def finish(o):
     voice,mixed=ear([job/f['voice'],mp4]);m=difflib.SequenceMatcher(None,voice,mixed,False);lost=[(' '.join(voice[i:j]),' '.join(mixed[k:l])) for t,i,j,k,l in m.get_opcodes() if t!='equal']
     q={'size':[v['width'],v['height']],'frames':int(v['nb_read_packets']),'expected':F,'seconds':round(float(info['format']['duration']),2),'MB':round(mp4.stat().st_size/1e6,1),'lufs':lufs,'peak':peak,'voiceStillReadable':round(m.ratio(),3),'misheard':lost[:12],'note':a['note'],'motion':movement(mp4),'sound':json.loads((job/'mix.json').read_text())}
     wrong=[t for t,ok in (('kích thước',q['size']==[1080,1920]),('số khung',q['frames']==F),('độ to',abs(lufs+14)<=1),('đỉnh tiếng',peak<=-1),('dung lượng',q['MB']<=25.5),('độ rõ lời',m.ratio()>=.85)) if not ok]+(verdict(q['motion']) if f.get('kit') else [])+(out_of_range(q['sound']) if (f.get('kit') or [0])>=[9,6] else []);q['passed']=not wrong;q['wrong']=wrong
+    if 'armProjection' in a:q['armProjection']=a['armProjection']
     if kit_(f)>=[10,0]:q['photos']=json.loads((job/'anh.json').read_text('utf-8'))
     if kit_(f)>=[10,1] and f.get('textures'):q['textures']=json.loads((job/'textures.json').read_text('utf-8'))
     (d/'qa.json').write_text(json.dumps(q,ensure_ascii=False,indent=1),'utf-8')

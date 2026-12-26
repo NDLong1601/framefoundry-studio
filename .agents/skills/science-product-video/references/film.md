@@ -1,4 +1,4 @@
-# Cách làm phim Science V10.2.1
+# Cách làm phim Science V10.3.0
 
 ## 1. Dàn cảnh theo bản thu
 
@@ -59,6 +59,14 @@ Nếu lời giới thiệu sản phẩm có khoảng nghỉ tự nhiên, có th�
 Khi lời chuyển ý liền mạch, giữ động tác liên tục và đặt `HERO=None`. Có thể bỏ qua thông báo `XEM` về thiếu cú nhấn trong trường hợp này. Giữ nguyên nhịp bản thu.
 
 ## 3. Diễn và tay
+
+### Giữ khuỷu tay rõ trong hình
+
+Từ V10.3, bộ giải xoay khuỷu quanh trục vai–cổ tay và giới hạn độ sâu để hình chiếu mỗi đoạn tay đạt ít nhất 44% chiều dài xương khi tư thế cho phép. `contact()` giữ hướng gập trong lúc với. Khi cần đặt khuỷu theo đường đã dàn riêng, dùng `elbowSide:'pole'` và nội suy `pole` qua cả lúc lấy lẫn thả vật. Giới hạn độ sâu vẫn áp dụng. Giữ bàn tay ở điểm chạm, điều chỉnh độ sâu `z`, vị trí nhân vật và góc máy khi đích quá khó với.
+
+`check` và `finish` chặn phim V10.3 trở lên nếu một đoạn tay nhìn thấy ngắn hơn 27% chiều dài xương trong một khung hoặc dưới 35% trong ba khung liền nhau. Hai xương dài 285 và 262 đơn vị theo hệ tọa độ nhân vật. Sai quá 2 đơn vị ở từng xương hoặc khuỷu đổi vị trí quá 55% chiều dài bắp tay trong một khung khi cổ tay đi dưới 28% cũng bị chặn. Các dự án cũ nhận cảnh báo về hình chiếu và vẫn giữ bộ kiểm tra cũ.
+
+Trong `check.json` và `qa.json`, `armProjection` ghi bên trái và bên phải màn hình, phần bắp tay và cẳng tay, tỉ lệ nhỏ nhất, giây, chỉ số khung tính từ 0 và tổng số khung đo được. Xem thêm lúc tay đi từ dáng nghỉ đến khi nắm, giữ rồi nhả vật. Dự án đã tạo dùng bản sao thư viện riêng. Khi nâng cấp, so sánh `arm.js`, `rig.js`, `contact.js` với bản trong dự án để giữ mã tùy biến. Cập nhật `kit` trong `film.json`, chạy lại `check` và dựng lại hình.
 
 - `K(t,[giây,giá trị],...)` cho chuyển động. Hai mốc liền nhau cùng giá trị thì vật dừng, còn lại nó trôi qua mốc. Đừng để mọi mốc đều dừng.
 - Mắt tới trước khoảng 0,1 giây, rồi đầu, rồi thân, rồi tay.
