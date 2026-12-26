@@ -36,3 +36,6 @@ projects/*/outputs-*/
 /references/
 /projects/
 /.studio/
+
+# Personal track resolved locally by Science
+/.agents/skills/science-product-video/assets/music/relaxed.mp3
