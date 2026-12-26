@@ -77,12 +77,15 @@ export function product(ctx,s,t,u,age,pan,clean){
  }
  if(cam==='imagine'||cam==='split'||cam==='hero'||cam==='low'){
   const dreamy=cam==='imagine',low=cam==='low'
+  if(ctx.stageLight&&!dreamy)ctx.stageLight(q,t)
+  else{
   box(q,0,0,1080,1920,0,grad(q,0,0,291,1920,...(dreamy?['#6545ac','#f1a0b0','#fff0bf']:['#14799b','#99e6d5','#ffcb72','#e8744a'])))
   group(q,x,748,1,()=>{
    for(let j=0;j<18;j++)group(q,0,0,1,()=>path(q,'M0 0L-177 -1801H171Z','#fff3ac44'),PI*j/9+.061*t)
    circle(q,0,0,477,'#ffe8a8')
    glow(q,0,0,721,'#fffbde9a')
   })
+  }
   if(cam==='split'){
    for(const sign of [-1,1]){
     const xx=530+sign*248,source=sign>0&&s.photo?photos[s.photo]:img
@@ -93,8 +96,8 @@ export function product(ctx,s,t,u,age,pan,clean){
    }
   }else{
    const base=low?1360:1292
-   box(q,-184,base,1458,826,10,grad(q,0,base,0,1966,'#e67a45','#a33b53'))
-   oval(q,521,base,733,low?79:181,'#ffd48a',ink,10)
+   box(q,-184,base,1458,826,10,ctx.stageLight?grad(q,0,base,0,1966,plan.art.palette[2],plan.art.palette[1],plan.art.palette[0]):grad(q,0,base,0,1966,'#e67a45','#a33b53'))
+   oval(q,521,base,733,low?79:181,ctx.stageLight?plan.art.palette[3]:'#ffd48a',ink,10)
    oval(q,x,base,.58*w,59,'#571d3c6b')
    photo(q,img,x,base,h)
   }

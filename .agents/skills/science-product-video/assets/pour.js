@@ -177,7 +177,8 @@ function rippleField(q,f,R,aspect){
  const m=Math.ceil(n*aspect),pitch=2*R/n
  const canvas=document.createElement('canvas')
  canvas.width=n;canvas.height=m
- const ctx=canvas.getContext('2d')
+ // Keep this intermediate surface on the same raster path as the main stage.
+ const ctx=canvas.getContext('2d',{willReadFrequently:true})
  const pixels=ctx.createImageData(n,m),data=pixels.data
  const {time:t,impact:jet,stop,hit}=f
  const fade=1-step(stop+hit,stop+hit+.52,t)

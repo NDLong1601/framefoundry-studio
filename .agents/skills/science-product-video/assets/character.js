@@ -181,7 +181,7 @@ export function actor(q,t,o={}){
   }
  }
  const {x=540,y=600,k=1,lean=0,coat='amber',style='tuft',left,right}=o,profile=q.sceneDirection?.cast?.profile, p=profile?palette(profile):(cast[coat]||cast.amber),body=(profile?.body??1)*(o.threeQuarter?.81:1)
- const glove=profile?.hair==='robot'?p.coat:profile?.hair==='panda'?p.shirt:null
+ const glove=q.sceneDirection?.s?.lipShade&&profile?.hair==='spike'?'#bd7b5e':profile?.hair==='robot'?p.coat:profile?.hair==='panda'?p.shirt:null
  const near=[],wrists=[],turn=o.turn||0,nod=o.nod||0
  group(q,x,y,k,()=>{
   group(q,0,0,body,()=>torso(q,p),lean,1)

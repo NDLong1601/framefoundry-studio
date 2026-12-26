@@ -38,6 +38,9 @@ def ensure_model() -> Path:
 
 
 def find_voice(proj: Path) -> Path:
+    # A revised film may also contain mix.wav and older takes in the same folder.
+    if (proj / "voice.wav").is_file():
+        return proj / "voice.wav"
     for ext in ("wav", "mp3", "m4a", "aac", "ogg", "flac"):
         for p in proj.glob(f"*.{ext}"):
             if p.stem.lower() in ("voice", "giong", "audio") or ext == "wav":
@@ -63,8 +66,11 @@ def recognize(x: np.ndarray, d: Path):
     # chia đoạn 25 giây có chồng lấp nhỏ để xử lý được voice dài 2 phút
     seg, step = 25 * 16000, 25 * 16000
     for off in range(0, len(x), step):
+        chunk = x[off: off + seg]
+        if len(chunk) < 4000:
+            chunk = np.pad(chunk, (0, 4000 - len(chunk)))
         s = r.create_stream()
-        s.accept_waveform(16000, x[off: off + seg])
+        s.accept_waveform(16000, chunk)
         r.decode_stream(s)
         res = s.result
         for tok, t in zip(res.tokens, res.timestamps):

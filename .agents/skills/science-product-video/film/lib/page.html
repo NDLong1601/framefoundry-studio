@@ -4,6 +4,29 @@ try{
 await document.fonts.load('40px Viet');await document.fonts.load('40px Display')
 const film=await (await fetch('film.json')).json();window.film=film;window.photos={}
 for(const [k,f] of Object.entries(film.photos)){const i=new Image();i.src=f;await i.decode();photos[k]=i}
+// Ảnh minh họa tách riêng khỏi ảnh hàng thật và bộ lọc tăng nét.
+window.textures=Object.create(null)
+for(const [key,file] of Object.entries(film.textures||{})){
+ const im=new Image()
+ im.src=file
+ try{await im.decode()}catch(e){throw Error('Không đọc được ảnh minh họa '+key+' ('+file+')')}
+ textures[key]=im
+}
+// Chỉ xử lý những ảnh tĩnh khai trong film.json. Lớp phơi sáng, nền và
+// đạo cụ vẽ tay giữ cách vẽ gốc. PROBE bọc bên ngoài để đo đúng ảnh nguồn.
+if(film.kit?.[0]>=10){
+ const art=await import('./product.js')
+ window.productScale=art.productScale
+ if(film.sharpen!==false){
+  const images=new WeakSet(Object.values(photos)),P=CanvasRenderingContext2D.prototype,draw=P.drawImage
+  P.drawImage=function(im,...a){
+   if(!images.has(im))return draw.apply(this,arguments)
+   return draw.call(this,...art.productArgs(this,im,a))
+  }
+  // Ảnh cắt lề trên bìa là canvas, không còn là đối tượng Image ban đầu.
+  window.registerCutout=im=>images.add(im)
+ }
+}
 window.q=c.getContext('2d',{alpha:false})
 window.lib=await import('./story.js');window.ready=1
 }catch(e){window.failed=String(e.stack||e)}

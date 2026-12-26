@@ -1,4 +1,4 @@
-"""One Science V6 project per voice. Run inside a FrameFoundry workspace."""
+"""One Science V7 project per voice. Run inside a FrameFoundry workspace."""
 
 import argparse
 import hashlib
@@ -20,6 +20,7 @@ sys.path.insert(0, str(KIT.parents[2]))
 from lineup import direction, fingerprint, signature
 from sequence import library
 
+from core import covers
 from core import workspace as ws
 from core.quality import probe
 from pipeline.prepare_product import prepare_video_cutout
@@ -77,7 +78,7 @@ def run(log, *args):
             stdout=out,
             stderr=subprocess.STDOUT,
             cwd=ws.ROOT,
-            env={**os.environ, "PYTHONUTF8": "1"},
+            env={**os.environ, "PYTHONUTF8": "1", "FRAMEFOUNDRY_PUBLISH": "0"},
             stdin=subprocess.DEVNULL,
             check=False,
         )
@@ -145,7 +146,7 @@ def next_name(base):
         n += 1
 
 
-def prepare(base, cut, wav, timeline, source, identity, history, product):
+def prepare(base, cut, wav, timeline, source, identity, history, product, cover=None):
     old = next((x for x in history if x["identity"] == identity), None)
     if old:
         p = ws.project("science", old["name"])
@@ -169,6 +170,8 @@ def prepare(base, cut, wav, timeline, source, identity, history, product):
         "--product",
         cut,
     )
+    if cover:
+        plan["poster"] = {**plan.get("poster", {}), "theme": cover}
     ws.write(tmp / "plan.json", plan)
     ws.write(tmp / "character.json", profile)
     shutil.copyfile(KIT / "templates/episode.js", tmp / "story.js")
@@ -202,7 +205,10 @@ def intact(old):
     return all((base / k).is_file() and digest(base / k) == v for k, v in old["files"].items())
 
 
-def finish(entry, workers, prep, force, row):
+def finish(entry, workers, prep, force, row, visual_history=None):
+    from visual_review import sample, review
+    if visual_history is None:
+        visual_history = {}
     name = entry["name"]
     p = ws.project("science", name)
     plan = ws.read(p / "plan.json")
@@ -223,6 +229,9 @@ def finish(entry, workers, prep, force, row):
     prev = ws.read(last) if last.exists() else None
     if not force and prev and prev["input"] == stamp and intact(prev):
         row.update(status="skipped", **prev["summary"])
+        actual = sample((ws.ROOT / row["video"]).parent)
+        row["visualReview"] = review(actual, visual_history)
+        visual_history[name] = actual
         return
     log = p / "logs/batch.log"
 
@@ -231,12 +240,38 @@ def finish(entry, workers, prep, force, row):
 
     job = "batch-" + uuid.uuid4().hex[:10]
     shots = p / "storyboard"
+    # Inspect clean pixels before encoding. Only retry stock, explicitly automatic takes.
+    stock = (p / "story.js").read_bytes() == (KIT / "templates/episode.js").read_bytes()
+    for attempt in range(3):
+        call("inspect", "--out", "visual", "--width", "270")
+        frames = sample(p / "visual")
+        alerts = review(frames, visual_history)
+        row["preflight"] = alerts
+        collisions = {a["start"] for a in alerts if a.get("paired")}
+        if not collisions or not stock or not plan.get("autoReframe") or attempt == 2:
+            break
+        if project_hash(p) != stamp:
+            raise ValueError("Project changed during visual review")
+        changed = False
+        for scene,(shot,_) in zip(plan["scenes"],frames):
+            if shot["start"] in collisions and (shot["view"]=="offer" or shot["start"]==0):
+                scene["take"] = (scene.get("take", 0) + 1) % 3
+                changed = True
+        if not changed:
+            break
+        ws.write(p / "revisions" / f"{job}-before-{attempt}.json", ws.read(p/"plan.json"))
+        ws.write(p / "plan.json", plan)
+        stamp = project_hash(p)
+    ws.write(p/"visual/review.json", alerts)
+    if collisions and not prep:
+        raise ValueError("Cảnh mở hoặc kết trùng hình. Biên tập lại theo visual/review.json rồi chạy tiếp.")
     call("direct", "--out", "storyboard")
     call("stills", "--out", "storyboard", "--width", "360")
     row.update(storyboard=str((shots / "review.jpg").relative_to(ws.ROOT)), scenes=len(plan["scenes"]))
-    if (shots / "direction.json").exists() and plan.get("version")==6:
+    if (shots / "direction.json").exists() and plan.get("version",1)>=6:
         row["direction"] = ws.read(shots / "direction.json")
     if prep:
+        visual_history[name] = frames
         row["status"] = "prepared"
         return
     out = p / job
@@ -251,7 +286,19 @@ def finish(entry, workers, prep, force, row):
         raise ValueError("Kiểm tra kỹ thuật thất bại hoặc nguồn thay đổi.")
     ws.write(out / "technical.json", tech)
     shutil.copyfile(shots / "review.jpg", out / "review.jpg")
+    actual = sample(out)
+    row["visualReview"] = review(actual, visual_history)
+    ws.write(out/"visual.json", row["visualReview"])
+    if any(a.get("paired") for a in row["visualReview"]):
+        raise ValueError(f"Cảnh trùng sau mã hóa. Xem {out}/visual.json")
     result = ws.publish("science", name, out)
+    visual_history[name] = actual
+    ws.copy(out/"visual.json",result/"review/visual.json")
+    if (out/"motion.json").exists():
+        ws.copy(out/"motion.json",result/"review/motion.json")
+        row["motionCards"]=len(ws.read(out/"motion.json")["selected"])
+    if (out/"contacts.json").exists():
+        ws.copy(out/"contacts.json",result/"review/contacts.json")
     ws.copy(out / "direction.json", result / "review/direction.json")
     for filename in ["character.json", "assignment.json", "plan.json"]:
         ws.copy(p / filename, result / "source" / filename)
@@ -278,9 +325,13 @@ def finish(entry, workers, prep, force, row):
             "source/plan.json",
         )
     }
+    if "motionCards" in row:
+        summary["motionCards"] = row["motionCards"]
+        files["review/motion.json"] = digest(result / "review/motion.json")
     ws.write(
         last, {"name": name, "version": result.name, "input": stamp, "files": files, "summary": summary}
     )
+    ws.tidy(out, result)
     row.update(status="completed", **summary)
 
 
@@ -295,7 +346,7 @@ def normalize_cutout(cut):
     temp.replace(cut)
 
 
-def batch(folder, base, workers=0, prep=False, force=False):
+def batch(folder, base, workers=0, prep=False, force=False, cover=None):
     img, voices = scan(folder)
     source = digest(img)
     cache = STATE / "images" / source
@@ -347,7 +398,7 @@ def batch(folder, base, workers=0, prep=False, force=False):
         # Preserve one output per file even when two inputs contain the same recording.
         identity = job_identity(base, source, audio, copies[audio])
         try:
-            entry = prepare(base, cut, wav, tl, v, identity, history, source)
+            entry = prepare(base, cut, wav, tl, v, identity, history, source, cover)
             profile = library()[entry["actor"]]
             row.update(
                 project=entry["name"],
@@ -370,10 +421,11 @@ def batch(folder, base, workers=0, prep=False, force=False):
             row["repeatedInGroup"] = roles[entry["actor"]] > 1
             if row["repeatedInGroup"]:
                 print("Vai cũ trùng trong nhóm", row["project"], flush=True)
+    visual_history = {}
     for entry, row in jobs:
         try:
             print(row["project"], row["character"], flush=True)
-            finish(entry, workers, prep, force, row)
+            finish(entry, workers, prep, force, row, visual_history)
         except Exception as exc:  # noqa: BLE001 - isolate failures to one voice
             failed(row, exc)
         save()
@@ -394,6 +446,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("folder", type=Path)
     ap.add_argument("--name")
+    ap.add_argument("--cover", type=covers.theme, help="Bìa mặc định theo nội dung, chỉ áp dụng cho dự án mới")
     ap.add_argument("--workers", type=int, choices=range(5), default=0)
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--prepare-only", action="store_true")
@@ -402,7 +455,7 @@ def main():
     folder = a.folder.resolve()
     base = ws.key(ws.slug(a.name or folder.name) or "san-pham")
     with locked():
-        rows = batch(folder, base, a.workers, a.prepare_only, a.rerender)
+        rows = batch(folder, base, a.workers, a.prepare_only, a.rerender, a.cover)
     print(dict(Counter(r["status"] for r in rows)))
     return int(any(r["status"] == "error" for r in rows))
 

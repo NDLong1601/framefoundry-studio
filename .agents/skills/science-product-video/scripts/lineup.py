@@ -26,7 +26,7 @@ def assign(history, text, product=None):
 
 def signature(plan):
     fields = ("stage", "place", "side", "move", "fraction", "mood", "view")
-    if plan.get("version") == 6:
+    if plan.get("version",1) >= 6:
         fields = ("camera", "place", "side", "move", "pose", "event", "transition", "mood")
     return fingerprint([tuple(s.get(k) for k in fields) for s in plan["scenes"]])
 

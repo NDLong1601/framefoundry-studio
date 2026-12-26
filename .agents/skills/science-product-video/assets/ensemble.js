@@ -1,5 +1,7 @@
 import {path,box,group,oval,circle,stroke,grad,spark,white,ink,cos,sin} from './lab.js'
 
+import {portrait as beautyFace} from './portrait.js'
+
 export function palette(profile){
  const [hair,glint,coat,shade,light,shirt,trim]=profile.colors
  return {hair,glint,coat,shade,light,shirt,trim,profile}
@@ -115,6 +117,8 @@ function fringe(q,p,kind){
 export function portrait(q,p,t,o){
  const {dx=0,dy=.2,turn=0,nod=0,tilt=0,startle=0,joy=0,frown=0,close=0}=o
  const a=p.profile,h=a.hair,bot=h==='robot',pet=h==='panda',square=h==='beanie'||h==='spike'
+ const shade=q.sceneDirection?.s?.lipShade
+ if(shade)return beautyFace(q,a,t,0,0,.634,{headOnly:true,shade,look:dx,tilt,smile:.65,concern:frown})
  const outline=bot?p.shade:ink, dark=bot?p.trim:ink
  group(q,0,0,a.sx,()=>{
   if(h==='bob')box(q,-245,-196,490,427,112,p.hair)

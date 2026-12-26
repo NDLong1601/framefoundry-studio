@@ -1,11 +1,19 @@
 // All poses are functions of the voice clock. Local projects may replace individual shots.
+import {cosmetic} from './cosmetic.js'
 import {beverage} from './beverage.js'
 import {perform} from './blocking.js'
 import {product} from './framing.js'
 import {group,step,box} from './lab.js'
 
-export function build(ctx){
+export async function build(ctx){
+ if(ctx.plan.version<8)return classic(ctx)
+ const {direct}=await import('./direction8.js')
+ return direct(ctx,classic(ctx))
+}
+
+function classic(ctx){
  const {q,plan}=ctx
+ if(plan.material==="lip")return cosmetic(ctx)
  const cup=ctx.cup=beverage(ctx)
  return ({t,s,u,age,clean})=>{
   const {camera,event,move}=s

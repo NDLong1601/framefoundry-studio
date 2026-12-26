@@ -1,6 +1,7 @@
 """V9 film route: words, sound levels, and the checks that must refuse a bad film."""
 import importlib.util, json, shutil, subprocess, sys, tempfile, wave
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase, main
 import numpy as np
 from PIL import Image
@@ -77,8 +78,23 @@ class Project(TestCase):
             self.assertIn(a, s); s = s.replace(a, b, 1)
         p.write_text(s, 'utf-8'); return film.audit(self.job)
 
+    def test_voice_only_scene_follows_heard_action(self):
+        src,job=self.tmp/'nguon',self.tmp/'khong-kich-ban'
+        timeline=src/'rot.json'
+        timeline.write_text(json.dumps(dict(duration=6,words=heard('Mình rót nước vào cốc rồi cất lên kệ.'))),'utf-8')
+        subprocess.run([sys.executable,str(KIT/'scripts/film.py'),'new',str(job),
+                        '--voice',str(src/'voice.wav'),'--product',str(src/'anh.png'),
+                        '--timeline',str(timeline)],check=True,capture_output=True)
+        self.assertEqual(film.film(job)['layout'],'rot-nuoc')
+        self.assertIn('rót nước',(job/'canh.md').read_text('utf-8'))
+        self.assertEqual((job/'voice.wav').read_bytes(),(src/'voice.wav').read_bytes())
+        from pipeline.transcribe import find_voice
+        (job/'mix.wav').touch()
+        (job/'giong-v102.wav').touch()
+        self.assertEqual(find_voice(job),job/'voice.wav')
+
     def story(self, *swaps):   # khung khởi đầu luôn trùng chính nó, các lỗi khác mới là thứ đang thử
-        return ' | '.join(m for m in self.audit(*swaps)['fail'] if 'trùng với' not in m)
+        return ' | '.join(m for m in self.audit(*swaps)['fail'] if 'trùng với' not in m and 'Còn giống phim' not in m)
 
     def test_checks(self):
         ok = ('export const DRAFT=true\n', '')
@@ -87,9 +103,9 @@ class Project(TestCase):
         first = json.loads((self.job/'film.json').read_text('utf-8'))['look']
         subprocess.run([sys.executable, str(KIT/'scripts/film.py'), 'cast', str(self.job), '--look', 'nu-dao-pho'], check=True, capture_output=True)
         self.assertNotEqual(first, 'nu-dao-pho'); self.assertEqual(self.story(ok), '')
-        cart = 'cart(q,t,CTA+.14)'
+        cart = 'gio(q,t,CTA+.14)'
         self.assertIn('với quá tầm', self.story(ok, ('[84,950,120]', '[-700,200,120]')))
-        self.assertIn('giỏ hàng', self.story(ok, (cart, 'cart(q,t,CTA+.14,112,1500)')))
+        self.assertIn('giỏ hàng', self.story(ok, (cart, cart+';globalThis.__cart?.push({t,x:112,tip:1500})')))
         self.assertIn('ra ngoài khung', self.story(ok, (cart, cart+";txt(q,'Nhãn dài quá khung hình',1000,700,60,white,900)")))
         self.assertIn('khác', self.story(ok, ('function far(q,t){', "function far(q,t){far0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nfunction far0(q,t){")))
         self.assertIn('Mốc K phải tăng dần', self.story(ok, ('[HIT+.36,[318', '[HIT+.05,[318')))
@@ -105,6 +121,55 @@ class Project(TestCase):
 
     def test_copied_film_is_refused(self):
         self.assertIn('trùng với starter', ' '.join(self.audit(('export const DRAFT=true\n', ''))['fail']))
+
+    def test_voice_and_mix_follow_one_recording(self):
+        job=self.tmp/'voice-lock'
+        job.mkdir()
+        for name in ('sources.json','voice.wav','film.json'):
+            shutil.copy2(self.job/name,job/name)
+        f=film.film(job)
+        voice=film.file_sha256(job/'voice.wav')
+        self.assertEqual(voice,json.loads((job/'sources.json').read_text('utf8'))['voice']['localSha256'])
+        (job/'cues.py').write_text("BUOC=False\nC=[(.5,'pop',-12,0)]\nHERO=None")
+        args=SimpleNamespace(job=job,music='none')
+        report=film.mix(args)
+        self.assertEqual(report['voiceSha256'],voice)
+        film.verify_mix(job,f)
+        with self.assertRaisesRegex(SystemExit,'film.py mix'):
+            film.verify_mix(job,{**f,'frames':f['frames']+1})
+        (job/'mix.wav').write_bytes(b'old mix')
+        with self.assertRaisesRegex(SystemExit,'film.py mix'):film.verify_mix(job,f)
+        (job/'film.json').write_text(json.dumps({**f,'frames':75}))
+        with self.assertRaisesRegex(SystemExit,'ngắn hơn voice'):film.mix(args)
+        (job/'other.wav').write_bytes(b'other recording')
+        (job/'film.json').write_text(json.dumps({**f,'voice':'other.wav'}))
+        self.assertIn('khác bản thu',film.audit(job)['fail'][0])
+        with self.assertRaisesRegex(SystemExit,'khác bản thu'):film.mix(args)
+        with self.assertRaisesRegex(SystemExit,'khác bản thu'):film.verify_mix(job,film.film(job))
+
+    def test_voice_conversion_and_legacy_sources(self):
+        src=self.tmp/'nguon';job=self.tmp/'voice-flac';original=src/'take.flac'
+        film.run('ffmpeg','-v','error','-i',src/'voice.wav',original)
+        film.out(sys.executable,KIT/'scripts/film.py','new',job,'--voice',original,'--music','none',
+                 '--product',src/'anh.png','--timeline',src/'t.json','--script',src/'loi.txt')
+        f=film.film(job);manifest=job/'sources.json'
+        sources=json.loads(manifest.read_text('utf8'))
+        self.assertEqual(sources['voice']['sha256'],film.file_sha256(original))
+        original.unlink()
+        self.assertEqual(film.voice_sha256(job,f),film.file_sha256(job/'voice.wav'))
+        (job/'voice.wav').write_bytes(b'wrong take')
+        with self.assertRaisesRegex(SystemExit,'khác bản thu'):film.voice_sha256(job,f)
+        old={**f,'kit':[10,1]}
+        sources['voice'].pop('localSha256')
+        manifest.write_text(json.dumps(sources))
+        (job/'mix.json').write_text('{}')
+        film.verify_mix(job,old)  # Nguồn FLAC cũ chưa có mã băm WAV cục bộ.
+        sources['voice']['path']='take.wav'
+        manifest.write_text(json.dumps(sources))
+        with self.assertRaisesRegex(SystemExit,'khác bản thu'):film.voice_sha256(job,old)
+        manifest.unlink()
+        film.verify_mix(job,old)
+        with self.assertRaisesRegex(SystemExit,'sources.json'):film.voice_sha256(job,f)
 
     def test_every_picture_file_runs(self):   # mỗi hàm trong act.js và do.js chạy được với bộ nét hiện tại
         extra = '''
@@ -132,10 +197,21 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         for p, r, b in film.make_covers(self.job, [{**plan, 'theme': k} for k in keys]):
             self.assertEqual(Image.open(__import__('io').BytesIO(b)).size, (1080, 1920)); self.assertLess(r['titleBottom'], 760); self.assertGreater(r['titleSize'], 120); pictures.add(b)
         self.assertEqual(len(pictures), len(keys))
-        for day, key in (('2027-01-27', 'tet'), ('2026-12-24', 'noel'), ('2027-07-10', 'he'), ('2026-11-11', 'sale-11.11')):
-            f['cover'].update(theme='auto', date=day); self.assertEqual(film.cover_plan(self.job, f)[0]['theme'], key)
+        for day in ('2027-01-27','2026-12-24','2027-07-10','2026-11-11'):
+            f['cover'].update(theme='auto', date=day)
+            plan, note = film.cover_plan(self.job,f)
+            self.assertEqual((plan['theme'],plan['badge'],note),('noi-dung','',[]))
         with self.assertRaises(SystemExit): film.cover_plan(self.job, f, 'khong-co')
         self.assertTrue(film.cover_plan(self.job, {**f, 'cover': {}})[1])
+
+    def test_cover_uses_the_script(self):
+        f = film.film(self.job)
+        d = self.tmp/'cover-demo'; d.mkdir(exist_ok=True)
+        (d/'script.txt').write_text('Nhìn chiếc vỉ này. Dấu chân mèo ở đâu nữa? Cùng xem nhé.', 'utf-8')
+        plan, _ = film.cover_plan(d, {**f,'cover':{}})
+        self.assertEqual((plan['theme'],plan['title'],plan['badge']), ('noi-dung','Dấu chân mèo ở đâu nữa?',''))
+        p, _ = film.cover_plan(d, {**f,'cover':{'title':'DẤU CHÂN MÈO|Ở ĐÂU NỮA?','badge':'VỈ HỒNG'}})
+        self.assertEqual((p['title'],p['badge']),('DẤU CHÂN MÈO\nỞ ĐÂU NỮA?','VỈ HỒNG'))
 
     def test_covers_of_one_product_differ(self):
         f = film.film(self.job); jobs = [Path('/x')/f'kem-thu-0{i}' for i in range(1, 5)]
@@ -183,6 +259,70 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         f = film.film(self.job); base = film.cover_plan(self.job, {**f, 'cover': {'title': 'A|B', 'theme': 'noel', 'pose': 'cam'}})[0]
         plain, gift = (b for _, _, b in film.make_covers(self.job, [base, {**base, 'badge': 'QUÀ|NOEL'}]))
         self.assertNotEqual(plain, gift)
+
+    def test_short_music_joins_without_a_hole(self):
+        S = film.load(KIT/'film/lib/sound.py', 'sound_loop')
+        for name in ('melodic', 'energetic'):
+            x = S.dec(film.ROOT/f'papercraft/kit/music/{name}.mp3', 2); n = 40*S.R; y = S.loop(x, n); self.assertEqual(len(y), n)
+            level = lambda v: np.array([20*np.log10(np.sqrt((v[i:i+S.R//2]**2).mean())+1e-6) for i in range(S.R, n-S.R, S.R//4)])
+            plain = level(np.vstack([x]*3)[:n]); joined = level(y)
+            self.assertLess(plain.min(), np.median(plain)-10, name); self.assertGreater(joined.min(), np.median(joined)-5, name)
+        self.assertEqual(len(S.loop(x, S.R)), S.R)
+
+    def test_badge_never_touches_person_hat_or_product(self):
+        base = film.cover_plan(self.job, {**film.film(self.job), 'cover': {'title': 'ĐỘI MŨ XONG TÓC XẸP?|CHẢI LẠI LÀ PHỒNG', 'sub': 'Hàng thử', 'theme': 'noel'}})[0]
+        for pose in ('cam', 'suy', 'nho', 'khen'):
+            (_, r, with_), (_, _, without) = film.make_covers(self.job, [{**base, 'pose': pose, 'thu': [], 'badge': b} for b in (None, '')])
+            if not r['badge']: continue
+            x, y, k = r['badge']; a, b = (np.asarray(Image.open(__import__('io').BytesIO(v)).convert('RGB')).astype(int) for v in (with_, without))
+            ys, xs = np.nonzero(np.abs(a-b).max(2) > 60); self.assertLess(np.hypot(xs-x, ys-y).max(), 150*k)
+            self.assertGreaterEqual(k, .8); self.assertGreater(y-106*k, r['titleBottom'])
+        self.assertTrue(film.cover_plan(self.job, film.film(self.job))[0]['thu'])
+
+    def test_cover_poses_are_shared_out(self):
+        d = self.tmp/'chia'; d.mkdir(exist_ok=True); f = film.film(self.job); used = []
+        for i in range(21):
+            j = d/f'hang{i//3}-0{i%3+1}'; p = film.cover_plan(j, {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose']; film.keep_pose(j, p); used.append(p)
+        n = [used.count(p) for p in film.POSES['ke']]; self.assertLessEqual(max(n)-min(n), 1, n)
+        self.assertTrue(all(len(set(used[i:i+3])) == 3 for i in range(0, 21, 3)))
+        self.assertEqual(film.cover_plan(d/'hang2-02', {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose'], used[7])   # giao lại thì giữ dáng cũ
+
+    def test_new_layout_checks(self):
+        ok = ('export const DRAFT=true\n', ''); cart = 'gio(q,t,CTA+.14)'
+        three = cart+";for(const [v,y] of [['CÁN NGẮN',400],['Cán ngắn xíu',600],['cái cán ngắn',800]])txt(q,v,540,y,60,white,900)"
+        self.assertIn('ba chỗ', self.story(ok, (cart, three)))
+        cut = self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'KÍNH KOONG',30,700,120,white,900)}\nfunction far0(q,t){"))
+        self.assertTrue(any('mép khung' in m for m in cut['fail']), cut)
+
+    def test_goods_never_cover_the_face(self):
+        ok = ('export const DRAFT=true\n', ''); on = ("photo(q,'product',700,FL0-235-12*abs(sin(t*7)),470,.02*sin(t*5))", "photo(q,'product',o.x,o.y+30,900)")
+        self.assertIn('che mặt', self.story(ok, on))
+        behind = ('const A=actor(q,t,{...o,...l})', "photo(q,'product',o.x,o.y+30,900);const A=actor(q,t,{...o,...l})"); self.assertNotIn('che mặt', self.story(ok, behind))
+        p = self.job/'film.json'; old = p.read_text('utf-8'); p.write_text(json.dumps({**json.loads(old), 'deo': True}), 'utf-8')
+        try: self.assertNotIn('che mặt', self.story(ok, on))
+        finally: p.write_text(old, 'utf-8')
+
+    def test_text_is_measured_on_the_real_frame(self):
+        ok = ('export const DRAFT=true\n', ''); cart = 'gio(q,t,CTA+.14)'
+        self.assertIn('tương phản', self.story(ok, (cart, cart+";box(q,300,600,480,120,20,'#ffffff');txt(q,'chữ nhạt nhòa',540,660,60,'#dddddd',460)")))
+        self.assertIn('hở một thoáng', self.story(ok, ("titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO],", "titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2]],VO-.1);titles(q,t,[['VIỆC XẢY RA',222,120,'#fff06a',VO],")))
+        sign = lambda after: self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'BIỂN TREO',540,700,60,'#ffffff',400);"+after+"}\nfunction far0(q,t){"))['note']
+        self.assertTrue(any('bị che' in m and 'BIỂN TREO' in m for m in sign("box(q,300,600,480,200,20,'#223355')")))
+
+    def test_text_measures(self):
+        self.assertEqual(film.title_gaps([0, 1, 2, 5, 6, 40]), [(2/30, 2/30)])
+        seen = [[i, 1, 2.0, 60] for i in range(3)]; self.assertEqual(film.dim_text({'a': seen, 'b': [[0, 1, 9, 60]]*3}, 3), [('a', 0, 2.0)])
+        self.assertEqual(film.hidden_text({'a': [[i, .2, 9, 60] for i in range(3)], 'b': seen}), [('a', 0, .2)])
+
+    def test_numbers_must_be_compared_with_the_shop_photo(self):
+        self.assertEqual(film.numbers('Dao này kèm ba đầu, giá tám mươi bảy nghìn một miếng, có một cái thôi. Bản 24 lưỡi.'), ['kèm ba đầu', 'giá tám mươi bảy nghìn một miếng', 'Bản 24 lưỡi'])
+        got = film.names('Cây lược XAB này nặng 120 gam nhẹ', heard('cây lược in ét này nặng một trăm gam nhẹ')); self.assertEqual([g[1] for g in got], ['XAB', '120'])
+        p = self.job/'canh.md'; old = p.read_text('utf-8'); self.assertIn('- Số trên ảnh shop:', old); self.assertFalse(film.told(self.job))
+        p.write_text(old.replace('- Số trên ảnh shop: ', '- Số trên ảnh shop: 24 đầu, 71K'), 'utf-8'); self.assertTrue(film.told(self.job)); p.write_text(old, 'utf-8')
+
+    def test_titles_are_solid_from_the_first_frame(self):
+        with film.Page(self.job) as page:
+            self.assertEqual(page.evaluate("async()=>{const m=await import('./motion.js');return [0,1,2,20].map(i=>m.show(1+i/30,1,2)).concat(m.show(2,1,2),m.show(.99,1,2))}"), [1, 1, 1, 1, 0, 0])
 
 
 if __name__ == '__main__': main()

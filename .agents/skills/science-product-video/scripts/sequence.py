@@ -73,7 +73,7 @@ def draft(words):
     blocked=set();begins=set()
     for i in range(n):
         line=' '.join(w['w'] for w in words[i:i+9]).casefold()
-        m=re.match(r'mỹ phẩm không phải thuốc|không phải thuốc|xịt nhầm chỗ|chỉ cần làm ướt|(?:bấm )?giỏ hàng(?: góc (?:trái|phải))?|đường chân tóc|chân tóc|không (?:nên|phải|kịp|dùng|được)|(?:một|hai|ba|bốn|năm|[0-9]+) (?:tới|đến) (?:hai|ba|bốn|năm|[0-9]+) lần(?: một (?:ngày|tuần|tháng))?|hạn chế|đừng (?:dùng|xịt|thử)|da trơn|bề mặt|bàn chải|điện thoại|vitamin [a-z][0-9]*|mi li lít|xem kỹ',line)
+        m=re.match(r'la làng|rần rần|trà ô long|hoa hồng|mã s(?: không (?:hai|bốn)|[0-9]+)|học sinh|sinh viên|mỹ phẩm không phải thuốc|không phải thuốc|xịt nhầm chỗ|chỉ cần làm ướt|(?:bấm )?giỏ hàng(?: góc (?:trái|phải))?|đường chân tóc|chân tóc|không (?:nên|phải|kịp|dùng|được)|(?:một|hai|ba|bốn|năm|[0-9]+) (?:tới|đến) (?:hai|ba|bốn|năm|[0-9]+) lần(?: một (?:ngày|tuần|tháng))?|hạn chế|đừng (?:dùng|xịt|thử)|da trơn|bề mặt|bàn chải|điện thoại|vitamin [a-z][0-9]*|mi li lít|xem kỹ',line)
         if m:
             begins.add(i)
             if 'giỏ hàng' in m.group():begins.add(i+len(m.group().split()))
@@ -127,7 +127,7 @@ def compile_plan(plan,words,seconds,final=False):
             if cid is not None and cid not in profiles:raise ValueError('Unknown cast id')
             if cid is not None:cast['profile']=profiles[cid]
             else:cast.pop('profile',None)
-    if plan.get("version")==6 and "lid" in plan and not 0<plan["lid"]<1:
+    if plan.get("version",1)>=6 and "lid" in plan and not 0<plan["lid"]<1:
         raise ValueError("Measure the lid fraction from the top of the cutout")
     marks=plan['marks']=locate(words,plan.get('anchors',{}))
     def ix(i):
@@ -148,13 +148,13 @@ def compile_plan(plan,words,seconds,final=False):
         basis=scene['basis'];view=scene['view'];note=scene.get('source','').strip()
         if view not in views or basis not in evidence_bases:raise ValueError(f'Invalid scene {k}')
         if v2:direct_stage(scene)
-        if plan.get("version")==6 and "camera" in scene:
+        if plan.get("version",1)>=6 and "camera" in scene:
             from choreography import CAMERAS, MOVES, PLACES
             if not plan["character"].get("profile"):
                 raise ValueError("V6 camera presets require a character id")
-            if scene["camera"] in ("cutaway","overhead") and plan.get("drink") not in ("coffee","water"):
+            if plan.get("material")!="lip" and scene["camera"] in ("cutaway","overhead") and plan.get("drink") not in ("coffee","water"):
                 raise ValueError("Use a custom shot for this product instead of the drink preset")
-            if scene["camera"]=="split" and not (scene.get("times") or scene.get("photo")):
+            if plan.get("material")!="lip" and scene["camera"]=="split" and not (scene.get("times") or scene.get("photo")):
                 raise ValueError("Provide a second reference or reviewed comparison labels")
             if scene.get("times") and (len(scene["times"])!=2 or basis not in ("seller","quote","source")):
                 raise ValueError("Name a source for both time claims")

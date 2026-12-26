@@ -67,29 +67,56 @@ SYN.update({
  'slideM':lambda:bp(nz(.4),1800,7000)*np.linspace(.3,1,int(.4*R))*(1+.6*np.sin(2*np.pi*60*T(.4))),
  'laserup':lambda:sweep(T(.24),500,2600,.24)*np.linspace(0,1,int(.24*R))*.6+.3*air(.24,900,6000)[:int(.24*R)],
  'laser':lambda:(.5*np.sign(np.sin(2*np.pi*118*T(.8)))*bp(nz(.8),1800,7500)+.35*np.sin(2*np.pi*1180*T(.8)+3*np.sin(2*np.pi*47*T(.8)))+.7*bp(nz(.8),4000,12000)*(rng.random(int(.8*R))>.85))*np.sin(np.pi*np.clip(T(.8)/.8,0,1))**.3})
+def engine(d=1.):                         # máy xe tay ga: tiếng nổ đều từng nhịp, thân tiếng ở 120 đến 400 Hz để loa điện thoại vẫn nghe ra máy
+    t=T(d);f=np.interp(t,[0,.3*d,.6*d,d],[24,40,37,26]);p=np.cumsum(f)/R;a=p%1/f
+    no=sum(g*np.sin(2*np.pi*h*a)*np.exp(-a*k) for h,g,k in((165,.8,60),(255,1,70),(385,.8,85)))
+    return (bp(no,115,1600)+.45*bp(nz(d),500,2400)*np.exp(-a*90))*np.sin(np.pi*np.clip(t/d,0,1))**.3
+def step_():                              # gót giày chạm sàn, rồi mũi giày
+    n=.16;t=T(n);u=np.maximum(0,t-.05);got=np.sin(2*np.pi*np.cumsum(150*np.exp(-t*30)+112)/R)*np.exp(-t*34)+.55*np.sin(2*np.pi*340*t)*np.exp(-t*70)
+    return got+2.2*bp(nz(n),1100,2900)*np.exp(-t*150)+(t>.05)*(.3*np.sin(2*np.pi*210*u)*np.exp(-u*60)+.6*bp(nz(n),900,2600)*np.exp(-u*120))
+def phanh():                              # phanh xe: má phanh rít nhẹ hạ dần, lốp miết đường, khựng
+    n=.42;t=T(n);rit=np.sin(2*np.pi*np.cumsum(np.interp(t,[0,n],[1250,820])*(1+.012*np.sin(2*np.pi*31*t)))/R)*np.sin(np.pi*np.clip(t/.3,0,1))**1.2
+    u=np.maximum(0,t-.3);return .34*rit+.8*bp(nz(n),260,1500)*np.sin(np.pi*np.clip(t/.34,0,1))**.8+(t>.3)*np.sin(2*np.pi*130*u)*np.exp(-u*34)
+SYN.update({'engine':engine,'step':step_,'phanh':phanh})
+NOI={'step','engine','phanh'}             # tiếng của chuyển động toàn thân: ngắn, trầm, được nổi hơn tiếng khác một chút dưới lời
 def names():return sorted(set(SYN)|{p.stem for p in SFX.glob('*.wav')})
 def thin(cues,hero,gap=.13,most=5):
     """Leave room between sounds: the louder cue of a cluster stays, the ones within `gap` s go, and no second holds more than `most`."""
     keep=[]
     for c in sorted(cues,key=lambda c:(hero is None or abs(c[0]-hero)>.12,-c[2],c[0])):
+        if c[1] in NOI:continue
         big=hero is not None and abs(c[0]-hero)<=.12
         if big or (all(abs(c[0]-k[0])>=gap for k in keep) and sum(abs(c[0]-k[0])<.5 for k in keep)<most):keep.append(c)
-    return sorted(keep,key=lambda c:c[0])
-def mix(voice,music,cues,duration,hero,out,calm=False):
+    return sorted(keep+[c for c in cues if c[1] in NOI],key=lambda c:c[0])
+def loop(m,N,over=1.5):
+    """Nối bài ngắn cho đủ N mẫu: bỏ đoạn tắt dần ở cuối và lấy đà ở đầu, chồng `over` giây, chỗ nối dời tới khi nhịp hai bên trùng nhau."""
+    if len(m)>=N:return m[:N]
+    h=R//100;e=np.sqrt((m[:len(m)//h*h].mean(1).reshape(-1,h)**2).mean(1));w=np.convolve(e,np.ones(20)/20,'same');on=np.flatnonzero(w>.6*np.median(w));a,b=on[0],on[-1]
+    hit=np.maximum(0,np.diff(np.log(e+1e-4),prepend=np.log(e[0]+1e-4)));k=int(over*100);dau=hit[a:a+k]
+    if b-a<4*k:return np.vstack([m]*(N//len(m)+1))[:N]
+    b=max(range(b-k-60,b-k+1),key=lambda i:float((hit[i:i+k]*dau).sum()))+k     # dời tối đa 0,6 giây để trống rơi đúng phách
+    body=m[a*h:b*h];n=k*h;u=np.linspace(0,np.pi/2,n)[:,None];out_=m[:b*h].copy()
+    while len(out_)<N:out_[-n:]=out_[-n:]*np.cos(u)+body[:n]*np.sin(u);out_=np.vstack([out_,body[n:]])
+    return out_[:N]
+def mix(voice,music,cues,duration,hero,out,calm=False,seed=5):
     """Write out (wav, -14 LUFS) and return the numbers worth reading. hero = second of the big hit, or None.
-    calm (kit 9.6 on): fewer cues, and every effect stays well under the word it falls on; pauses keep their punch."""
+    calm (kit 9.6 on): fewer cues, and every effect stays well under the word it falls on; pauses keep their punch.
+    music may be None to export voice + SFX only (e.g. when adding trending music directly on TikTok)."""
     global rng
-    rng=np.random.default_rng(5);S=duration;N=round(S*R);t=np.arange(N)/R
+    rng=np.random.default_rng(5 if seed is None else seed);vary=(seed is not None and seed!=5)
+    S=duration;N=round(S*R);t=np.arange(N)/R
     v=dec(voice)[:,0];v=np.pad(v,(0,max(0,N-len(v))))[:N];v=v*(.125/np.sqrt((v[abs(v)>.01]**2).mean()));V=.125
-    fx=np.zeros((N,2));wrote=len(cues)
+    fx=np.zeros((N,2));di=np.zeros((N,2));wrote=len(cues)
     if calm:cues=[(c[0],c[1],c[2]-(5 if hero is not None and abs(c[0]-hero)<=.12 else 0),*c[3:]) for c in thin(cues,hero)]
     for c in cues:
         at,name,db,pan,*k=c
         if name not in SYN and not (SFX/f'{name}.wav').exists():raise SystemExit(f'Khong co tieng "{name}". Co: '+', '.join(names()))
         if not 0<=at<S:raise SystemExit(f'Tieng "{name}" o {at}s nam ngoai phim')
-        x=SYN[name]() if name in SYN else lib(name);x=pitch(x,k[0]) if k else x;x=fadeio(x-x.mean())
+        x=SYN[name]() if name in SYN else lib(name)
+        rate=(k[0] if k else 1.0)*(float(rng.uniform(.97,1.03)) if vary else 1.0)
+        x=pitch(x,rate) if abs(rate-1.0)>1e-4 else x;x=fadeio(x-x.mean())
         w=min(len(x),int(.08*R));e=np.sqrt(np.convolve(x**2,np.ones(w)/w,'valid').max());x=x/e*V*10**(db/20)
-        a=round(at*R);x=x[:N-a];l,r=np.cos((pan*.8+1)*np.pi/4)*2**.5,np.sin((pan*.8+1)*np.pi/4)*2**.5;fx[a:a+len(x)]+=np.stack([x*l,x*r],1)
+        a=round(at*R);x=x[:N-a];l,r=np.cos((pan*.8+1)*np.pi/4)*2**.5,np.sin((pan*.8+1)*np.pi/4)*2**.5;(di if calm and name in NOI else fx)[a:a+len(x)]+=np.stack([x*l,x*r],1)
     # a small room around the effects, a longer one for the hero hit
     def room(d,g):
         u=T(d);h=np.stack([bp(nz(d),300,7000)*np.exp(-u*6.9/d) for _ in range(2)],1);return h/np.sqrt((h**2).sum(0))*g
@@ -104,11 +131,17 @@ def mix(voice,music,cues,duration,hero,out,calm=False):
         e=np.sqrt(smooth((fx**2).mean(1),.07))+1e-6;w=np.sqrt(smooth(v**2,.1));lim=np.where(w>.02,np.maximum(w*.3,.014),V*.6)   # -10 dB dưới chữ đang đọc, -4 dB ở chỗ nghỉ
         if hero is not None:lim=np.where((t>hero-.05)&(t<hero+.6),1e9,lim)
         fx*=np.minimum(1,smooth(np.minimum(1,lim/e),.03))[:,None]
-    fxe=np.sqrt(smooth((fx**2).mean(1),.08));m=dec(music,2)
-    while len(m)<N:m=np.vstack([m,m])
-    m=m[:N]*(.05/np.sqrt((m[:N]**2).mean()))
-    hush=np.ones(N) if hero is None else 1-.92*np.clip((t-hero+.62)/.25,0,1)*np.clip((hero+.5-t)/.3,0,1)   # music holds its breath for the drop
-    m=m*((1-.55*smooth(np.clip(ve/.06,0,1),.15))*(1-.45*smooth(np.clip(fxe/.09,0,1),.1))*hush*np.clip(t/.1,0,1)*np.clip((S-t)/.5,0,1))[:,None]
+    if di.any():                              # -7,5 dB dưới chữ đang đọc
+        di+=.5*echo(di,room(.3,.12));e=np.sqrt(smooth((di**2).mean(1),.05))+1e-6;w=np.sqrt(smooth(v**2,.1));fx=fx+di*np.minimum(1,smooth(np.minimum(1,np.where(w>.02,np.maximum(w*.42,.018),V*.6)/e),.03))[:,None]
+    fxe=np.sqrt(smooth((fx**2).mean(1),.08))
+    if music is None:
+        m=np.zeros((N,2))
+    else:
+        m=dec(music,2)
+        m=loop(m,N)
+        m=m[:N]*(.05/np.sqrt((m[:N]**2).mean()))
+        hush=np.ones(N) if hero is None else 1-.92*np.clip((t-hero+.62)/.25,0,1)*np.clip((hero+.5-t)/.3,0,1)   # music holds its breath for the drop
+        m=m*((1-.55*smooth(np.clip(ve/.06,0,1),.15))*(1-.45*smooth(np.clip(fxe/.09,0,1),.1))*hush*np.clip(t/.1,0,1)*np.clip((S-t)/.5,0,1))[:,None]
     x=(v[:,None]+m+fx).astype('<f4').tobytes();i=['ffmpeg','-hide_banner','-y','-f','f32le','-ar',str(R),'-ac','2','-i','-']
     lim='alimiter=limit=0.62:level=false:attack=2:release=60:latency=1'
     j=json.loads(re.findall(r'{[^{}]*"input_i"[^{}]*}',sp.run(i+['-af',lim+',loudnorm=I=-14:TP=-1.5:LRA=9:print_format=json','-f','null','-'],input=x,capture_output=True).stderr.decode('utf-8','replace'))[-1])

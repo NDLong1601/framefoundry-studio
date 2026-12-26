@@ -1,4 +1,4 @@
 interface:
-  display_name: "Science Product Video V6"
-  short_description: "Biên đạo theo voice, xoay vai và dựng hoạt hình toàn thân"
-  default_prompt: "Dùng $science-product-video V6 dựng từng voice với ảnh sản phẩm chung, xoay vai, chọn góc máy và bối cảnh theo hành động, kiểm tra từng phim trước khi giao."
+  display_name: "Science Product Video V10.2.1"
+  short_description: "Giữ trọn giọng gốc, dàn hành động và bối cảnh theo từng cụm lời"
+  default_prompt: "Dùng $science-product-video V10.2.1 dựng một phim riêng cho mỗi tệp giọng được yêu cầu. Nghe hết bản thu, giữ nguyên lời, thứ tự, khoảng nghỉ và tốc độ. Nếu thiếu kịch bản, tự chép lời và kiểm tra. Tự chọn nơi chốn, đường đi, thao tác, tác động lên đồ vật và phản ứng theo từng cụm lời. Lập canh.md, dùng at() trong story.js để khớp hình với lời. Giữ màu tươi sáng và ảnh sản phẩm đúng mẫu. Chỉ thêm cảnh cận, minh họa có nhãn hoặc cú nhấn khi hợp lời. Làm bìa theo nội dung và câu gợi mở có lời giải trong phim. Thử 5 giây đầu, dựng, trộn và giao bằng scripts/film.py. So hình và tiếng toàn phim với bản thu trước khi trả kết quả."

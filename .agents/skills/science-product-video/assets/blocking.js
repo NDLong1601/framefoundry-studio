@@ -42,7 +42,7 @@ function legs(q,p,hip,cycle,walk,drop,seated,dir,bob){
   else frontShoe(q,p,...ankle,side)
  }
 }
-export function perform({q,img,plan},s,t,u,age,pan){
+export function perform({q,img,plan,world},s,t,u,age,pan){
  const p=palette(plan.character.profile)
  const walk=s.pose==='walk',sit=s.pose==='sit',bend=s.pose==='bend',shock=['realize','problem'].includes(s.pose)
  const close=s.camera==='reaction',medium=s.camera==='medium',dir=s.side==='left'?1:-1
@@ -56,7 +56,8 @@ export function perform({q,img,plan},s,t,u,age,pan){
  const bob=walk?12*cos(4*PI*phase):sit?0:6*sin(t*4)
  const y=(close?576:medium?510:1663-k*(1339-drop*215))+bob
  const track=walk?dx-dir*cycle*4*stride*k:0
- location(q,s,t,pan,track)
+ const place=world?.location||location
+ place(q,s,t,pan,track)
  group(q,x,y,k,()=>{
   const hip=transform(0,0,1,lean,0,744)[0]
   if(sit)group(q,0,0,dir,()=>{
@@ -72,6 +73,12 @@ export function perform({q,img,plan},s,t,u,age,pan){
   const cy=walk?501-28*lift+7*sin(4*PI*phase):597-136*lift+drop*87
   const grip={x:cx+dir*(w*.44-16),y:cy-h*.24,mode:'grip',scale:Math.min(1,w/134),
     elbow:[dir*(317+13*lift)+hip*.44,530+38*(1-lift)+drop*49],angle:0}
+  const roll=s.stick?-s.stick.rotation-dir*(.21+.035*sin(t*4)):0
+  if(s.stick){
+   const anchor=transform(cx,cy-h*.5,h,roll,s.stick.x,s.stick.y)
+   Object.assign(grip,{x:anchor[0]+dir*13,y:anchor[1],scale:.8,angle:roll+s.stick.rotation})
+   q.record?.({kind:'stick',finger:[grip.x-dir*13,grip.y],axis:anchor})
+  }
   const free=freeArm(dir,phase,walk,cheer||pause||shock,lift,cheer,age)
   if(free.mode==='point')free.mode=p.profile.gesture
   if(medium||close){
@@ -104,9 +111,12 @@ export function perform({q,img,plan},s,t,u,age,pan){
     q.drawImage(img,0,0,img.width,img.height*plan.lid*1.06,-w/2,-h*plan.lid,w,h*plan.lid*1.06)
     oval(q,0,0,w*.49,w*.067,ink)
    },lidAngle)
+  }else if(s.stick){
+   group(q,cx,cy-h*.5,1,()=>q.drawImage(img,-w/2,-h/2,w,h),roll)
   }else photo(q,img,cx,cy,h)
   front()
   if(shock||cheer)rays(q,-dir*255,-83,age,p.trim,dir>0?-2.89:-.55)
  })
- foreground(q,s,t,pan)
+ const near=world?.foreground||foreground
+ near(q,s,t,pan)
 }

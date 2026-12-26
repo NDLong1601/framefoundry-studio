@@ -19,7 +19,9 @@ export function subtitleCues(q,captions,words){
    for(let j=i+1;j<=parts.length;j++){
     const text=parts.slice(i,j).join(' '),width=q.measureText(text).width
     if(j>i+1&&width*48/size>inner)break
-    const cost=best[j].cost+1+(1-width/inner)**2+(j===i+1?2:0)
+    const pair=parts.slice(j-1,j+1).join(' ').toLowerCase()
+    const protect=/^(la làng|rần rần|trà ô|ô long|hoa hồng|mã s[0-9]+|học sinh|sinh viên)$/.test(pair)
+    const cost=(protect?100:0)+best[j].cost+1+(1-width/inner)**2+(j===i+1?2:0)
     if(!best[i]||cost<best[i].cost)best[i]={cost,text,width,next:j}
    }
   }

@@ -1,10 +1,11 @@
 """Science product video runner. Project-local files, deterministic frames, no HTTP server."""
-import argparse,base64,hashlib,json,math,shutil,subprocess as sp,time
+import argparse,base64,hashlib,json,math,shutil,subprocess as sp,sys,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from sequence import library,compile_plan
 from choreography import script,review
 from contextlib import contextmanager
+from poster import compose, settings
 from frames import ordered_frames, worker_count
 from PIL import Image,ImageDraw
 
@@ -21,7 +22,13 @@ def sheet(paths,target,columns=5):
         with Image.open(file) as src:im.paste(src.resize((225,400)),(x,y))
         ImageDraw.Draw(im).text((x+5,y+402),title,fill='white',font_size=15)
     im.save(target,quality=92)
+def shared(root):
+    """Studio helpers of the workspace: cover types and the shared delivery step."""
+    if str(root.resolve()) not in sys.path:sys.path.insert(0,str(root.resolve()))
+    from core import covers,workspace
+    return covers,workspace
 def new(a):
+    covers,_=shared(a.root);poster=covers.request(a.cover,a.cover_title,a.cover_sub)
     if not all([a.voice,a.timeline,a.product]):raise ValueError('Supply --voice --timeline --product')
     timeline=read(a.timeline);words=timeline['words'];length=timeline['duration']
     if not words or any(not (w['w'].strip() and 0<=w['s']<=w['e']<=length+.15) for w in words) or any(a['s']>b['s'] for a,b in zip(words,words[1:])):raise ValueError('Invalid word timeline')
@@ -35,8 +42,10 @@ def new(a):
     for key,f in files.items():shutil.copyfile(f,a.project/key)
     put(a.project/'sources.json',{k:digest(f) for k,f in files.items()})
     shutil.copyfile(HERE/'templates/episode.js',a.project/'story.js')
-    put(a.project/'plan.json',script(words,length,library()["mai"],0))
-    print('V6 voice plan created. Check captions, direction and evidence before final render.')
+    plan=script(words,length,library()["mai"],0)
+    if poster:plan['poster']={**plan.get('poster',{}),**poster}
+    put(a.project/'plan.json',plan)
+    print('V8 voice plan created. Check captions, direction and evidence before final render.')
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('op',choices=['new','direct','stills','inspect','render','qa'])
@@ -47,7 +56,9 @@ def main():
     ap.add_argument('--window',help='Pilot interval START,END in original seconds, exclusive end')
     ap.add_argument('--clean',action='store_true',help='Hide on-screen labels in review copies')
     ap.add_argument('--workers',type=int,choices=range(5),default=0,help='Parallel frame lanes, 0 for auto, 1 for serial')
-    a=ap.parse_args()
+    for k in ('cover','cover-title','cover-sub'):ap.add_argument('--'+k,help={'cover':'Mặc định auto theo nội dung phim','cover-title':'Tiêu đề bìa DẪN|NHẤN','cover-sub':'Tên sản phẩm trên bìa'}[k])
+    ap.add_argument('--no-publish',action='store_true',help='Không đưa bản render vào output')
+    a=ap.parse_args();a.project=shared(a.root)[1].home('science',a.project)
     if a.window and a.op!='render':ap.error('--window requires render')
     if a.clean and not (a.op=='stills' or a.window):ap.error('Use clean only for stills or pilots')
     if a.op=='new':return new(a)
@@ -60,7 +71,11 @@ def main():
     voice=d/next(k for k in manifest if k.startswith('voice.'))
     timeline=read(d/'timeline.json');words=timeline['words'];plan=read(d/'plan.json')
     fps=30;frames=math.ceil((audio_seconds(voice)+plan.get('tail',.40))*fps)
-    if plan.get('version') not in (1,2,3,4,5,6):raise ValueError('Expected Science plan v1–v6')
+    if plan.get('version') not in (1,2,3,4,5,6,7,8):raise ValueError('Expected Science plan v1–v8')
+    motion=None
+    if plan['version']>=8 and a.op!='direct':
+        from motion_runtime import resolve
+        motion=resolve(a.root)
     lo,hi=0,frames
     if a.window:
         left,right=map(float,a.window.split(','))
@@ -68,6 +83,7 @@ def main():
         lo,hi=[math.ceil(round(t*fps,8)) for t in (left,right)]
         if lo>=hi:ap.error('Pilot contains no frames')
     keyfile=out/'render.json'
+    if a.op=='qa' and (out/'da-giao.json').exists():return print('Đã soát lúc render. Video đã giao ở',read(out/'da-giao.json')['video'])
     def state():
         paths=[*d.glob('*.js'),d/'plan.json',d/'sources.json',*(d/k for k in manifest)]
         paths.extend(d/v['photo'] for v in plan['scenes'] if v.get('photo'))
@@ -76,6 +92,8 @@ def main():
         if plan['version']>=5:hashes['assets/cast.json']=digest(HERE/'assets/cast.json')
         track=plan.get('music',{}).get('track')
         common=[kit/'fonts/BVPSub.ttf',kit/'fonts/Baloo2-ExtraBold.ttf']
+        if motion:common.append(motion)
+        if settings(plan):common.append(kit.parent/'scripts/cover.py')
         if track in ('energetic','melodic'):common.extend([kit/'music'/(track+'.mp3'),kit.parent/'scripts/music.py'])
         hashes.update({'runtime/'+p.name:digest(p) for p in common})
         return hashes
@@ -94,10 +112,10 @@ def main():
             raise ValueError('Replace the layout draft with original shots.')
         before=state()
     if not locked:put(out/'shots.json',shots)
-    if not locked and plan['version']==6:
+    if not locked and plan['version']>=6:
         report=review(shots)
         put(out/'direction.json',report)
-        if report["warnings"]:print("Review V6:",", ".join(report["warnings"]))
+        if report["warnings"]:print("Review:",", ".join(report["warnings"]))
     if a.op=='direct':
         for shot in shots:print(shot['start'],shot['view'],shot.get('camera',shot.get('stage','')),shot.get('mood',''),shot['basis'],shot['speech'])
         return
@@ -121,6 +139,10 @@ def main():
     for p in d.glob('*.js'):
         if '/'+p.name in files:raise ValueError('Reserved module: '+p.name)
         files['/'+p.name]=p
+    if motion:
+        if '/gsap.min.js' in files and digest(files['/gsap.min.js'])!=digest(motion):
+            raise ValueError('Conflicting GSAP in project')
+        files['/gsap.min.js']=motion
     files.update({'/font.ttf':kit/'fonts/BVPSub.ttf','/product.png':d/'product.png'})
     for shot in plan.get('shots',[]):
         name=shot.get('photo')
@@ -153,11 +175,19 @@ def main():
         return base64.b64decode(data),events
     with open_page() as page:
         print(f'Science • {w} × {w*16//9} • {len(shots)} scenes',flush=True)
+        if plan['version']>=8:
+            report=page.evaluate('window.motionReview || null')
+            if report:
+                put(out/'motion.json',report)
+                if report['omitted']:print('Skipped motion cues:',report['omitted'])
         trace={}
         def frame(t,cover=False):
             data,events=page.evaluate('([t,c,h])=>[window.shot(t,c?.986:.957,c,h),window.trace]',[t,cover,a.clean])
             if events and not cover:trace[round(t*fps)]=events
             return base64.b64decode(data)
+        def poster(name):
+            # Reuse the same clean frame at both preview and final resolution.
+            compose(out/name,frame(plan['cover'],True),plan,d/'product.png',a.root)
         if a.op=='inspect':
             snaps=[]
             for j,s in enumerate(plan.get('shots',[])):
@@ -174,11 +204,11 @@ def main():
             for t in times:
                 f=out/f'at-{t:.2f}.jpg';f.write_bytes(frame(t));snaps.append((f,f'{t:.2f} s'))
             sheet(snaps,out/'review.jpg')
-            (out/'cover-test.jpg').write_bytes(frame(plan['cover'],True))
+            poster('cover-test.jpg')
         else:
             video=out/'picture.mp4'
             if video.exists():raise FileExistsError('Choose a new --out')
-            (out/'anh-bia.jpg').write_bytes(frame(plan['cover'],True))
+            poster('anh-bia.jpg')
             start=time.monotonic()
             proc=sp.Popen(['ffmpeg','-loglevel','error','-n','-f','image2pipe','-framerate','30','-vcodec','mjpeg','-i','-','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','fast','-threads','5','-crf','16','-vf','scale=out_color_matrix=bt709:out_range=tv,format=yuv420p','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709',video],stdin=sp.PIPE)
             try:
@@ -195,6 +225,9 @@ def main():
     if a.op=='render':
         from sound import finish,qa
         put(out/'trace.json',trace)
+        if not a.window and plan.get('material')=='lip' and (d/'story.js').read_bytes()==(HERE/'templates/episode.js').read_bytes():
+            from beauty import check_contacts
+            put(out/'contacts.json',check_contacts(shots,trace))
         if a.window:
             # Preserve sidechain, crossfades and music phase by mixing on the master clock.
             from tempfile import TemporaryDirectory
@@ -214,4 +247,5 @@ def main():
             if lo<=cfg['start'] and hi>cfg['last']:
                 verify(out,cfg)
             else:print('Window excludes part of the action. Surface proof not evaluated.')
+        if w==1080 and not a.window and not a.no_publish:shared(a.root)[1].deliver('science',d.name,out)
 if __name__=='__main__':main()

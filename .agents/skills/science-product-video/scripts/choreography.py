@@ -175,8 +175,12 @@ def beats(words, duration, drink, variant):
 def script(words, duration, profile, index, trial=0):
     plan = draft(words)
     variant = index + trial
-    plan.update(version=6, character={"id": profile["id"]}, scenes=[])
+    plan.update(version=8, poster={"style":"chibi","theme":"auto"}, character={"id": profile["id"]}, scenes=[])
     plan["music"]["track"] = "melodic" if index % 3 == 2 else "energetic"
+    from art_direction import design
+    from beauty import direct
+    if direct(plan, words, duration, variant):
+        return design(plan,words)
     full = " ".join(norm(" ".join(w["w"] for w in words)))
     drink = bool(re.search(r"\b(cốc|bình|ly) giữ nhiệt\b", full))
     # A short excerpt may start after the product name. Require both vessel and drink cues.
@@ -353,7 +357,7 @@ def script(words, duration, profile, index, trial=0):
         elif sound:
             plan["cues"].append([a, sound])
     plan["cover"] = round(min(0.86, duration * 0.54), 3)
-    return plan
+    return design(plan,words)
 
 
 def rhythm(plan):

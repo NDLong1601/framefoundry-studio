@@ -1,4 +1,13 @@
 export const ink='#071733',white='#fff8e9',mint='#64f1d3',orange='#ffae40',hot='#ff604f',cyan='#46cce9',navy='#163265'
+// Cùng ánh sáng cho mặt, tai, cánh tay, bàn tay và chân. Giữ nguyên ảnh shop.
+export const fresh=globalThis.film?.tone!=='original'
+export const complexion=fresh?{
+ face:['#f48b79','#ffb087','#ffcca2','#ffe4b8'],skin:'#ffc095',edge:'#d97864',cheek:'#ff967e',sun:'#ffe1ac',
+ shade:'#c455522d',blush:'#ff7b7692',palm:['#c86357','#ffc095','#ffd0ac','#ffead2'],light:'#ffe4be'
+}:{
+ face:['#eb6356','#ff985f','#ffb870','#ffdb89'],skin:'#ffb26e',edge:'#d9694c',cheek:'#fc765b',sun:'#ffe28c',
+ shade:'#cf455252',blush:'#ff6855b5',palm:['#d2604a','#ffb26e','#ffc082','#ffe0b8'],light:'#ffd9a0'
+}
 export const {sin,cos,PI,abs,sqrt}=Math,tau=PI*2
 export const sat=x=>Math.max(0,Math.min(1,x)),mix=(a,b,t)=>a+(b-a)*t
 export const step=(a,b,t)=>{const k=sat((t-a)/(b-a));return k*k*(3-2*k)}

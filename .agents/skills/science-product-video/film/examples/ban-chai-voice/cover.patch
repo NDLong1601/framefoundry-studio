@@ -1,0 +1,101 @@
+--- a/cover.js
++++ b/cover.js
+@@ -1,4 +1,5 @@
+ // Ảnh bìa Science: mỗi loại là một khung cảnh vẽ riêng, có nhân vật của phim, ảnh thật của sản phẩm và tiêu đề hai tầng.
+ // Chữ và sản phẩm nằm trong vùng y 240-1680, là phần lưới trang cá nhân TikTok (3:4) giữ lại.
++import {bubble} from './lab.js'
+ import {actor} from './rig.js'
+ import {white,sin,cos,PI,mix,sat,rng,group,shadow,grad,path,box,oval,circle,stroke,spark,txt} from './lab.js'
+@@ -263,4 +264,5 @@
+  if(!o.theme||o.theme==='auto')o={...o,theme:'noi-dung'}
+  if(o.theme==='noi-dung'&&!o.badge)o={...o,badge:''}
++ if(o.theme==='noi-dung'&&o.pose==='ngac'&&o.side===-1)return dencare(q,o)
+  const L=[[o.pose,o.side],...(o.badge===''?[]:o.thu||[])];let r
+  for(const [pose,side] of L){r=bia(q,{...o,pose,side});if(r.badge||o.badge==='')return r}
+@@ -299,2 +301,86 @@
+  return {titleSize:t.size,leadSize:t.lead,titleBottom:t.bottom,productTop:top,look:o.look,pose:o.pose,side:s,badge:hh&&[Math.round(hh[1]),Math.round(hh[2]),hh[3]]}
+ }
++
++// Mặt gương xanh trong phòng tắm, vỉ hồng và bạn diễn của phim.
++function dencare(q,o){
++ q.save();q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.lineJoin=q.lineCap='round'
++ const scene=o.scene||0
++ const [a,b,g1,g2]=[
++  ['#fff1ce','#ffbfc6','#36cfbf','#076589'],
++  ['#68f5e9','#19bedf','#405694','#1b4e75'],
++  ['#49d2f5','#99f5ee','#13b9b0','#055278'],
++  ['#e6fff7','#3fd5ec','#028bbb','#19488d']
++ ][scene%4]
++ box(q,0,0,W,H,0,grad(q,0,0,509,875,a,b))
++ // Đường ron gạch nhẹ sau tiêu đề.
++ for(let y=-12;y<1800;y+=160)for(let x=-100+(y%320>100?110:0);x<1100;x+=220)box(q,x,y,213,153,19,'#fffff828','#fff9ee45',3)
++ for(const [r,c] of [[689,'#fff8e4'],[675,grad(q,124,487,998,1028,'#f7b06b','#fff2cd','#eca560')],[657,'#fff9e4'],[644,grad(q,170,627,720,1549,g1,g2)]]){
++  box(q,539-r,1199-r,2*r,1790,r,c)
++ }
++ glow(q,208,1062,501,'#0c507290')
++ glow(q,973,1159,491,'#acf7ed66')
++ for(const [x,y,r] of [[58,663,45],[472,991,31],[562,1281,13],[1045,731,76],[958,592,37],[61,1221,32],[989,1423,45],[73,1483,56],[869,167,42],[111,104,80]])bubble(q,x,y,r)
++ for(const [x,y] of [[745,755],[647,854],[551,953]])line(q,`M${x-333} ${y+300}l550 -580`,'#fffffd10',26)
++ const paw=(x,y,s,c,r=0)=>group(q,x,y,s,()=>{
++  path(q,'M0 -4C22 -4 40 16 36 34C32 50 14 42 0 42C-14 42 -32 50 -36 34C-40 16 -22 -4 0-4Z',c)
++  for(const [a,b,r] of [[-40,-8,.35],[-15,-32,.1],[15,-32,-.1],[40,-8,-.35]])oval(q,a,b,12,16,c,null,0,-r)
++ },r)
++ const show=(v,y,size,w,c)=>{
++  q.save();q.textAlign='center';q.textBaseline='middle';q.font=size+'px Display'
++  q.strokeStyle='#b5596b52';q.lineWidth=size*.18;q.strokeText(v,540,y+12,w)
++  q.strokeStyle='#fffefa';q.lineWidth=size*.165;q.strokeText(v,540,y,w)
++  txt(q,v,540,y,size,c,w,'Display');q.restore()
++ }
++ const [top,...tail]=o.title.includes('\n')?o.title.split('\n'):split(o.title)
++ const bottom=tail.join(' ')
++ const hasBadge=!!o.badge
++ if(hasBadge)group(q,540,291,1,()=>{
++  box(q,-220,-42,440,84,42,'#fff7ef')
++  paw(-175,0,.55,'#b82755');txt(q,o.badge.replaceAll('\n',' '),23,1,58,'#7a1c41',314,'Display')
++ },-.035)
++ const X=743,Y=1107
++ const A=actor(q,.48,{x:X,y:Y,k:.977,look:o.look,turn:-.5,dx:-.96,dy:-.12,tilt:.102,lean:-.022,startle:.32,joy:.86,
++    ...limbs({near:[266,275,'open',.95],far:[204,164,'flat',-.1]},-1,X,Y)})
++ for(const hand of [A.L,A.R]){hand.fore();hand.hand('all')}
++ const im=cutout(o.img),h=848,w=h*im.width/im.height
++ group(q,270,1110,1,()=>{
++  q.imageSmoothingQuality='high'
++  q.save();shadow(q,'#032338a8',28,11,24);q.drawImage(im,-w/2,-h/2,w,h);q.restore()
++ },-.114)
++ for(const [x,y,r] of [[87,926,34],[387,778,33],[428,1105,27],[127,1296,19],[1027,964,31],[491,1220,16]])spark(q,x,y,r,white,.12)
++ // Bong bóng Momo ở cảnh bồn rửa.
++ group(q,884,1445,1.08,()=>{
++  const edge='#1d6173',deep='#15395d'
++  for(const s of [-1,1])group(q,s*60,-58,1,()=>{
++   path(q,'M-38 11Q-20 -32 -4 -62Q0 -72 7 -66Q38 -23 40 20Z','#eaffff',edge,6)
++   path(q,'M-22 -4L0 -46L24 -1Z','#f79dbb')
++  },s*.44)
++  oval(q,0,2,111,99,grad(q,0,-90,6,96,'#feffff','#ddfffa','#97e7e7','#ecdbff'),edge,6)
++  oval(q,-47,-62,35,10,'#fff',null,0,-.44)
++  for(const s of [-1,1]){
++   const a=s*41
++   path(q,'M'+(a-17)+' 2q16 -25 34 0',null,deep,8)
++   oval(q,a*1.52,21,18,10,'#ff97a6')
++   for(let j=0;j<2;j++)stroke(q,[[s*80,7+j*13],[s*123,2+j*24]],edge,4)
++  }
++  path(q,'M-10 6Q0 0 10 6L0 18Z','#fc7597',deep,3)
++  path(q,'M-21 20Q-12 35 0 18Q12 35 21 20',null,deep,5)
++  path(q,'M-12 28Q0 60 12 28Z','#ec6486',deep,4)
++ },-.11)
++ path(q,'M-12 1584 Q320 1551 548 1583 T1095 1534 V1930 H-12Z',grad(q,0,1540,0,1920,'#bcfff4','#3ac6d7','#308dcc'),'#fffdeb',12)
++ if(o.sub)group(q,444,1598,1,()=>{
++  box(q,-375,-61,750,122,61,'#103d58','#91efe2',6)
++  paw(-310,0,.63,'#ffbebd',-.27)
++  txt(q,o.sub,35,0,71,'#fffbeb',566,'Display')
++ },-.032)
++ for(const [x,y,r] of [[817,1540,-.4],[948,1543,.38]]){circle(q,x,y,34,'#fffdf7','#1d6173',6);paw(x,y,.4,'#f16a95',r)}
++ for(const [x,y,r,z] of [[122,1779,.83,-.33],[304,1869,.52,.31],[909,1765,.76,.38],[1020,163,.62,.3],[132,223,.65,-.33]]){
++  circle(q,x,y,74*r,'#fffaff52','#fffdf5b0',4)
++  paw(x,y,r,'#fd7395',z)
++ }
++ const lead=fit(q,top.toUpperCase(),152,902),size=fit(q,bottom.toUpperCase(),174,930)
++ show(top.toUpperCase(),bottom?(hasBadge?430:368):458,lead,902,'#104660')
++ if(bottom)show(bottom.toUpperCase(),hasBadge?586:552,size,930,'#a81d51')
++ q.restore()
++ return {titleSize:size,leadSize:lead,titleBottom:675,productTop:670,look:o.look,pose:o.pose,side:o.side,badge:hasBadge?[540,291,1]:null}
++}

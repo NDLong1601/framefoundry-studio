@@ -4,10 +4,11 @@
 export const DRAFT=true
 import {ink,white,sin,cos,PI,tau,abs,sat,mix,step,pop,group,grad,path,box,oval,circle,stroke,txt} from './lab.js'
 import {actor,transform} from './rig.js'
-import {K,G,thump,look,head,drawn,captions,cart,exposer,into,scenes,wipe} from './motion.js'
+import {K,G,thump,look,drawn,exposer,into,scenes,wipe} from './motion.js'
+import {titles,subs,gio,mau} from './style.js'   // kiểu chữ, phụ đề, mũi tên theo film.json kieu
 import {OUT,bell,blink,photo,hits,stars,twinkle,heroBack,drop3} from './act.js'
 import {E,bb,eyes,mouthy,chi,rays,vien} from './do.js'
-import {D,CAP,PAUSES,at} from './words.js'
+import {D,CAP,WORDS,PAUSES,at} from './words.js'
 // ---------- mốc: lấy từ lời bằng at('cụm từ'), đừng gõ số ước chừng. Mỗi ý một mốc, thường 12 đến 25 mốc một phim
 const nghi=PAUSES.filter(([a,b])=>b-a>=.2&&a>D*.3&&a<D*.75).sort((x,y)=>y[1]-y[0]-x[1]+x[0])
 export const HIT=nghi.length?nghi[0][0]+.06:D*.5     // cú nhấn lớn rơi vào khoảng nghỉ của giọng
@@ -48,20 +49,22 @@ export function camera(t){
  const c=K(t,...n(0,RA,Math.max(4,Math.round(RA/.36)),i=>i%2?[74,-54,.2]:[60,-8,.1]),[HIT,[0,-20,0]],[HIT+.12,[50,40,.15]],[HIT+.4,[34,20,.05]],...n(HIT+.7,CTA-.1,Math.max(2,Math.round((CTA-HIT-.8)/.4)),i=>i%2?[84,36,.17]:[56,20,.08]),[CTA+.12,[16,10,.05]],[CTA+.7,[40,0,.12]],[CTA+1.3,[24,10,.07]],[D+.1,[30,4,.11]])
  return into({x:c[0]+7*sin(t*1.1),y:c[1]+6*sin(t*1.4)+thump(t,HIT,42)+thump(t,VO+.03,28)+thump(t,CTA,11),z:Math.exp(c[2]),r:.013*sin(t*1.2)},t,M)}
 // ---------- bối cảnh: một nơi chốn thật, có lớp xa .4 và lớp người 1, thứ gì ở xa cũng cử động
-function far(q,t){box(q,-900,-900,2900,3500,0,grad(q,0,-200,0,1200,'#4a5ac8','#8a9af0','#ffe0c0'));for(let i=0;i<7;i++)oval(q,((i*330+t*70)%2300)-500,300+(i*97)%300,130,46,'#ffffff55')
- for(let i=0;i<6;i++)box(q,-500+i*340,560+90*bb(i),250,900,20,i%2?'#6a7ad8':'#5a68c8',E,12)}
-function table(q){box(q,-900,T0,2900,T1-T0,0,grad(q,0,T0,0,T1,'#ffd8a0','#ffb870'),E,12);box(q,-900,T1,2900,TH,12,'#e8904a',E,14);box(q,-900,T1+TH,2900,900,0,'#8a4a4a')}
+const phong=mau().phong
+function far(q,t){box(q,-900,-900,2900,3500,0,grad(q,0,-200,0,1200,...(phong?.nen||['#4a5ac8','#8a9af0','#ffe0c0'])));for(let i=0;i<7;i++)oval(q,((i*330+t*70)%2300)-500,300+(i*97)%300,130,46,'#ffffff55')
+ for(let i=0;i<6;i++)box(q,-500+i*340,560+90*bb(i),250,900,20,(phong?.xa||['#5a68c8','#6a7ad8'])[i%2],E,12)}
+function table(q){const [sau,truoc,vienBan,chanBan]=phong?.go||['#ffd8a0','#ffb870','#e8904a','#8a4a4a']
+ box(q,-900,T0,2900,T1-T0,0,grad(q,0,T0,0,T1,sau,truoc),E,12);box(q,-900,T1,2900,TH,12,vienBan,E,14);box(q,-900,T1+TH,2900,900,0,chanBan)}
 // bạn diễn: một con vật hay đồ vật của chính bối cảnh này, có mắt miệng, phản ứng theo từng việc nhân vật làm
 function ban(q,x,y,k,t,{eye='joy',mouth=.7,m='joy',arm=0}={}){group(q,x,y-10*abs(sin(t*6)),k,()=>{for(const s of [-1,1])chi(q,s,80,-110,150,-110-80*arm,'#7ae0c8');path(q,'M-100 0Q-116 -190 0 -196Q116 -190 100 0Z','#5ac8b0',E,14);eyes(q,0,-118,36,22,eye,-1);mouthy(q,0,-70,24,m,mouth)},.05*sin(t*7))}
 const daocu=(q,c)=>group(q,c[0],c[1],c[3],()=>{box(q,-150,-120,300,240,30,'#fffdf4',E,15);txt(q,'ĐẠO CỤ',0,0,60,E,260,'Display')},c[2])
 // ---------- cận: hai ý trở lên thì gạt sang nhau bằng wipe()
-function macro(q,t){const canh1=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,'#0a5ac8','#3ab4f0','#dcfaff'));rays(q,t,540,900,'#ffffff1c','#ffffff0a');for(let i=0;i<14;i++)circle(q,540+360*sin(i*2.4+t*2),900+360*cos(i*1.7+t*2.3),40+20*bb(i),'#ffd86a',E,11)}
- const canh2=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,'#ff8a2a','#ffc45a','#fff4d0'));rays(q,-t,540,900,'#ffffff26','#ffffff0c');vien(q,540,900,1.6+.1*sin(t*9),'CƠ CHẾ',{size:90})}
+function macro(q,t){const canh1=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,...(phong?.can||['#0a5ac8','#3ab4f0','#dcfaff'])));rays(q,t,540,900,'#ffffff1c','#ffffff0a');for(let i=0;i<14;i++)circle(q,540+360*sin(i*2.4+t*2),900+360*cos(i*1.7+t*2.3),40+20*bb(i),'#ffd86a',E,11)}
+ const canh2=()=>{box(q,0,0,1080,1920,0,grad(q,0,0,0,1700,...(phong?.can2||['#ff8a2a','#ffc45a','#fff4d0'])));rays(q,-t,540,900,'#ffffff26','#ffffff0c');vien(q,540,900,1.6+.1*sin(t*9),'CƠ CHẾ',{size:90})}
  canh1();wipe(q,step(Y2-.1,Y2+.08,t),canh2)}
 // ---------- sân khấu: lớp xa, thứ sau lưng, người, bàn, vật trên tay kẹp giữa cẳng tay và ngón, bạn diễn
 export function hall(q,t){
  const cam=camera(t),o=pose(t),l=limbs(t,o)
- look(q,cam,.4,()=>far(q,t));look(q,cam,1,()=>heroBack(q,t,{HIT,X:HX,floor:T1,off:CTA-.2}))
+ look(q,cam,.4,()=>far(q,t));look(q,cam,1,()=>heroBack(q,t,{HIT,X:HX,floor:T1,off:CTA-.2,...phong?.den}))
  look(q,cam,1,()=>{
   const A=actor(q,t,{...o,...l}),FL=()=>{A.L.fore();A.L.hand('all')},FR=()=>{A.R.fore();A.R.hand('all')}
   table(q)
@@ -71,8 +74,8 @@ export function hall(q,t){
  })
 }
 // ---------- chữ: tối đa 5 từ, đổi theo từng ý. Cảnh cơ chế tự vẽ có nhãn "Minh họa"
-function signs(q,t){head(q,'TIÊU ĐỀ Ý ĐẦU',222,112,white,t,-.2,VO);head(q,'VIỆC XẢY RA',222,120,'#fff06a',t,VO,CAN+.1);drawn(q,t,CAN+.1,RA,'Minh họa',326);head(q,'BẤM GIỎ HÀNG',222,122,white,t,CTA,99);cart(q,t,CTA+.14)}
-export const letters=(q,t)=>{signs(q,t);captions(q,t,CAP)}
+function signs(q,t){titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO],['CƠ CHẾ',222,120,white,CAN+.1],['TÊN HÀNG',222,120,white,RA],['CHỌN MUA Ở ĐÂY',222,112,white,CTA]]);drawn(q,t,CAN+.1,RA,'Minh họa',326);gio(q,t,CTA+.14)}
+export const letters=(q,t)=>{signs(q,t);subs(q,t,CAP,WORDS)}
 export function draw(q,t,clean=false){
  t=Math.max(0,Math.min(D-.001,t));q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.lineCap=q.lineJoin='round'
  scenes(q,t,M,hall,camera);if(!clean)letters(q,t)}
