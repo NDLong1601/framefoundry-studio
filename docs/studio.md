@@ -1,4 +1,21 @@
-# FrameFoundry Studio
+# FrameFoundry Studio V2
+
+## Đạo diễn từ giọng đọc
+
+Nhấp đúp **Start Studio.bat**. Nếu V1 còn chạy, chờ các tác vụ hoàn tất rồi dừng cửa sổ cũ bằng Ctrl+C và mở lại. **Đạo diễn V2** là màn hình mặc định. **Tạo thủ công** giữ quy trình V1 và công cụ Reference Analysis.
+
+1. Thả voice WAV, M4A, MP3 hoặc FLAC, dài từ 0,5 giây đến 10 phút. Có thể kèm một ảnh sản phẩm PNG, JPEG hoặc WebP và một timeline JSON tương ứng. Nếu chưa có ảnh, thêm ảnh sau khi xem phân tích. Tối đa 512 MB cho một lần gửi, tối đa 40 megapixel cho ảnh.
+2. Chọn **Phân tích voice**. Studio chép lời tiếng Việt trên máy bằng mô hình của pipeline. Lần đầu có thể phải tải trọng số. Timeline cung cấp sẵn phải có duration và words với w, s, e theo giây, đúng thứ tự và khớp độ dài voice. Nếu nhận sai tên hàng hoặc con số, sửa timeline trong một bản sao rồi phân tích lại với JSON đã sửa.
+3. Nhấn vào dạng sóng hoặc từng dòng để nghe. Kiểm tra lời, mốc và cụm từ làm căn cứ chọn skill. Studio xếp hạng ba phong cách bằng quy tắc từ khóa tiếng Việt. Điểm biểu thị độ khớp và không phải xác suất. Khi thiếu tín hiệu, bảng hiển thị cảnh báo. Nhấn vào thẻ khác để tự chọn. Có thể mở lại cùng phân tích và dựng thêm phong cách khác.
+4. Dùng **Dựng theo quy tắc** để giữ xử lý trên máy. Hoặc ghi chỉ dẫn, đọc thông báo và đánh dấu đồng ý rồi chọn **Codex viết & dựng**. Cần [Codex CLI](https://developers.openai.com/codex/cli/) đăng nhập trên máy. Kiểm tra bằng `codex --version` và `codex login status`. CLI chạy ở chế độ chỉ đọc với thư mục tạm và đầu ra JSON. Studio chuyển lời đã chép, tiêu đề, mô tả cảnh, mốc thời gian, tên skill và ghi chú vào yêu cầu. Tệp media gốc không đính kèm. Dùng Codex có thể tiêu hao hạn mức của tài khoản. Khi lỗi, mở lại phân tích để thử tiếp hoặc chọn dựng cục bộ.
+5. **Duyệt storyboard** hiển thị một ảnh dựng thật cho mỗi cảnh. **Phát storyboard** chạy chuỗi ảnh theo voice, **Nghe đoạn này** dừng ở cuối đoạn. Nhấn vào một ảnh để sửa thẻ chữ, bố cục, máy quay, biểu cảm, điểm nhìn hoặc tiếng động. Bấm **Dựng lại cảnh** để lưu và cập nhật hình. Có thể yêu cầu Codex viết lại riêng cảnh đang chọn. Thao tác này dùng bản đã lưu. Mỗi lần sửa sẽ dựng lại bảng ảnh và bỏ duyệt cảnh sửa cùng những ảnh khác thay đổi đáng kể.
+6. Duyệt lần lượt từng cảnh. Bấm **Bỏ duyệt** khi cần sửa tiếp. Nút **Xuất video** chỉ mở khi đã duyệt tất cả và tệp dự án vẫn khớp. Tệp tay sửa ngoài panel được giữ nguyên. Tạo bản mới từ phân tích để tiếp tục dùng trình điều khiển cảnh V2. Các dự án V1 cũ vẫn giữ cơ chế dựng ban đầu.
+
+### Phạm vi dựng tự động
+
+Mỗi cảnh dùng một trong năm bố cục gồm nhân vật, sản phẩm, cận chi tiết, vấn đề và kết quả. Các trường cấu trúc điều khiển bộ dựng. Mô tả hành động là chỉ dẫn biên tập. Thao tác đặc thù như đóng nắp bằng tay, thay đổi chất liệu theo vệt chà hoặc mặt cắt tùy biến cần biên đạo riêng trong mã của skill. Papercraft dùng sân khấu giấy và âm thanh riêng. Realtoon dùng Three.js. Science dùng nhân vật 2.5D và phóng đại ảnh gốc. Xác minh tuyên bố, nhãn và hành động trước khi xuất.
+
+Phân tích nằm trong `inputs/analysis/<id>/`. Bản đang duyệt nằm ở `projects/<skill>/<mã>/storyboard/board.json`. Mỗi lần dựng tạo một thư mục riêng trong storyboard có ảnh và `script.json`. Các lựa chọn duyệt lưu trên máy, không tải lên Git. Có thể xem lại tác vụ qua **Tiến trình** và vào lại bảng duyệt qua **Dự án**.
 
 ## Mở trên Windows
 
@@ -6,9 +23,9 @@ Nhấp đúp **Start Studio.bat** ở thư mục gốc. Trang mở ở http://12
 
 Nếu chỉ cần xem, mở `output/index.html`. Bản ngoại tuyến cần nằm cùng các thư mục con của `output`. Sau khi đổi tên thư mục gốc, chạy lại tệp BAT từ vị trí mới. Các lệnh dưới đây dùng Python trong `.venv`. Cài Chrome hoặc Chromium, ffmpeg và ffprobe. Cài gói bằng `.\.venv\Scripts\python.exe -m pip install -r requirements.txt`. Phân tích tham chiếu dùng môi trường rea-video riêng tại `%USERPROFILE%\.codex\tools\rea-video\venv\Scripts\python.exe`.
 
-## Từ tư liệu đến video
+## Quy trình thủ công
 
-1. Mở **Tạo dự án** và chọn skill. Thả một ảnh PNG, JPEG hoặc WebP cùng một voice WAV, M4A, FLAC hoặc MP3. Ưu tiên PNG tách nền. Có thể kèm một timeline JSON từ `pipeline/transcribe.py`. Mỗi lần gửi tối đa 512 MB. Mô hình chép lời và tách nền có thể tải về ở lần đầu.
+1. Mở **Tạo thủ công** và chọn skill. Thả một ảnh PNG, JPEG hoặc WebP cùng một voice WAV, M4A, FLAC hoặc MP3. Ưu tiên PNG tách nền. Có thể kèm một timeline JSON từ `pipeline/transcribe.py`. Mỗi lần gửi tối đa 512 MB. Mô hình chép lời và tách nền có thể tải về ở lần đầu.
 2. Chọn **Chuẩn bị dự án**. Theo dõi từng công đoạn trong **Tiến trình**. Các mốc phần trăm biểu thị giai đoạn, không dự đoán thời gian hoàn tất. Hàng đợi chạy tuần tự. Nếu tắt giữa chừng, kiểm tra dữ liệu và chạy lại tác vụ bị gián đoạn.
 3. Với Realtoon hoặc Science, mở bảng cảnh ở kết quả. Biên tập `story.js` và `plan.json` tại `projects/<skill>/<tên>` theo SKILL.md. Với Papercraft, viết `story.json` trong `papercraft/films/<tên>` và biên dịch bằng `story.py` với timeline trong dự án. Thư mục phim giấy vẫn dùng bộ dựng cũ để giữ liên kết tương đối tới kit.
 4. Tải lại **Dự án** sau khi biên tập. Chạy bảng cảnh hoặc kiểm tra cảnh. Science hỗ trợ dựng thử theo giây, ví dụ `9.24:17.24`. Duyệt cảnh, nhãn, tính đúng của thao tác và nhạc trước khi xuất. Nút xuất chỉ mở khi đã có mã cảnh riêng hoặc film.json. Bộ dựng vẫn có thể từ chối cảnh chưa đạt.
@@ -21,14 +38,15 @@ Với **Reference**, chỉ thả một video MP4, MOV, MKV hoặc WebM. Xem bả
 
 **Một nơi giao duy nhất.** Dù chạy bằng panel, `studio.py` hay lệnh riêng của từng skill, bản hoàn thiện đều nằm ở `output/<skill>/<sản-phẩm>-NN/vNNN/` với cùng tên tệp: `video.mp4`, `cover.jpg` (hoặc `subtitles.srt`), `metadata.json`. Các bộ dựng gọi chung hàm `core.workspace.deliver`, hàm này cấp số bản mới, không ghi đè bản cũ và làm mới `output/index.html`. Thư mục như `ban-NN`, `run-…`, `v3` trong `projects/` là bản làm việc, không phải nơi lấy video. Sau khi giao, lệnh tự bỏ bản video trùng và tệp dựng trung gian ở đó, chỉ giữ nguồn, mã cảnh, ảnh soát và báo cáo. Tệp `da-giao.json` ghi video đã giao ở đâu.
 
-**Loại bìa chọn khi tạo dự án.** Một danh sách mã cho mọi skill: `co-ban` `xuan` `he` `thu` `dong` `tet` `valentine` `8-3` `30-4` `1-6` `trung-thu` `20-10` `halloween` `noel` `sale` `sale-luong-ve` `flash-sale` `black-friday` `sale-12.12` và `auto`. Viết có dấu như "Tết", "8/3" cũng nhận. Mã lạ thì lệnh dừng, không tự đổi sang loại khác.
+**Science** lấy ý từ lời mở đầu, dùng bìa theo nội dung và cho phép nhập câu gợi mở. **Papercraft và Realtoon** có các mã bìa theo dịp gồm `co-ban` `xuan` `he` `thu` `dong` `tet` `valentine` `8-3` `30-4` `1-6` `trung-thu` `20-10` `halloween` `noel` `sale` `sale-luong-ve` `flash-sale` `black-friday` `sale-12.12` và `auto`. Viết có dấu như "Tết", "8/3" cũng nhận. Mã lạ thì lệnh dừng, không tự đổi sang loại khác.
 
 | Cách tạo | Chọn bìa |
 | --- | --- |
+| Panel | Ô **Câu gợi mở trên bìa** cho Science, **Loại bìa** và **Tiêu đề bìa** cho các phong cách khác |
 | `studio.py prepare` hoặc `batch` | `--cover tet --cover-title "DẪN\|NHẤN" --cover-sub "Tên hàng"` |
 | Papercraft `batch.py prep` | như trên |
 | Realtoon `studio.py new` | như trên |
-| Science `film.py new` | như trên |
+| Science `film.py new` | `--cover-title "DẪN\|NHẤN" --cover-sub "Tên hàng"` |
 
 | Đường dẫn | Chức năng |
 | --- | --- |
@@ -66,6 +84,10 @@ python -m unittest tests.test_studio tests.test_delivery
 ```
 
 Lệnh batch chuẩn bị mỗi thư mục con thành một dự án. Dùng một thư mục lô riêng để tránh nhập lại toàn bộ lịch sử inbox. Dùng `studio.py gallery` để làm mới trang ngoại tuyến sau khi đổi thư viện bên ngoài panel.
+
+## Phim Science vẽ theo voice
+
+Science V10.2 có đường làm riêng cho phim giao đi, chạy bằng `.agents/skills/science-product-video/scripts/film.py` và mở đầu bằng lệnh `new`. Dự án nằm trong `projects/science/<tên>`, bản xong tự vào Thư viện. Panel chưa mở được dự án loại này để sửa, panel vẫn dùng bộ dựng V8 cho bản nháp. Xem [SKILL.md](../.agents/skills/science-product-video/SKILL.md).
 
 ## Thêm skill
 

@@ -40,11 +40,17 @@ Lệnh cuối liệt kê bốn skill. Riêng [Reference Analysis](#reference) d�
 
 ### Mở panel
 
+**Studio V2** mở ở mục **Đạo diễn V2**. Thả voice, bấm **Phân tích voice**, nghe lại theo mốc rồi xác nhận phong cách được đề xuất. Thêm ảnh sản phẩm và chọn dựng theo quy tắc hoặc dùng Codex CLI để viết kịch bản. Chọn từng cảnh để nghe, chỉnh, dựng lại và duyệt ngay trên panel. [Hướng dẫn Đạo diễn V2](docs/studio.md#đạo-diễn-từ-giọng-đọc) giải thích các bước, dữ liệu gửi Codex và giới hạn của bộ dựng tự động.
+
 Nhấp đúp [**Start Studio.bat**](Start%20Studio.bat) trong thư mục đã tải về. Hoặc chạy `& $py -B studio.py panel --open`. Panel mặc định mở tại `http://127.0.0.1:7865`.
 
-![Panel tạo dự án trên bản cài mới với bốn thẻ skill, vùng thả tệp và các bước sản xuất](docs/readme/studio.jpg)
+![Duyệt 10 cảnh của bộ cốc mẫu, nghe lời theo mốc và chỉnh từng cảnh Science trong Đạo diễn V2](docs/readme/director-v2.jpg)
 
-1. Trong **Tạo dự án**, chọn skill, đặt tên rồi thả một ảnh PNG, JPEG hoặc WebP và một giọng đọc WAV, MP3, M4A hoặc FLAC. Có thể thêm `timeline.json` đã căn lời. Với Reference, chỉ cần một video.
+### Tạo thủ công
+
+![Panel tạo thủ công với bốn thẻ skill và vùng thả tệp](docs/readme/studio.jpg)
+
+1. Để chọn ngay skill, vào **Tạo thủ công**, chọn phong cách, đặt tên rồi thả một ảnh PNG, JPEG hoặc WebP và một giọng đọc WAV, MP3, M4A hoặc FLAC. Có thể thêm `timeline.json` đã căn lời. Với Reference, chỉ cần một video.
 2. Bấm **Chuẩn bị dự án** hoặc **Phân tích video**. Xem công đoạn đang chạy và lỗi nếu có trong **Tiến trình**. Giữ cửa sổ lệnh mở trong lúc xử lý.
 3. Với video sản phẩm, biên tập cảnh theo hướng dẫn từng skill bên dưới. Có thể mở repo bằng Codex và dùng câu lệnh mẫu để nhờ biên tập. **Bản nháp cần được duyệt trước khi xuất.**
 4. Tải lại **Dự án**, kiểm tra cảnh và chọn **Xuất video**. Vào **Thư viện** để mở thành phẩm hoặc chọn hai đến ba phiên bản phát cùng lúc.

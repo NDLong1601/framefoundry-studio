@@ -41,6 +41,11 @@ def schedule(film):
         for e in shot.get('background', []):
             if e['kind'] == 'birds':
                 add(shot['start'] + e['t'], 'wings', shot['id'])
+    for event in film.get('events', []):
+        name = event.get('foley')
+        item = event.get('item')
+        if name and isinstance(item, str) and item in props:
+            add(event['t'], name, item, item=item)
     for p in props.values():
         if p['type'] == 'adventBox':
             for door in p['openings']:

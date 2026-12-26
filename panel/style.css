@@ -47,6 +47,7 @@ small{display:grid;place-items:center;color:var(--accent);background:#eae6ff;bor
 .cols{display:grid;grid-template-columns:1.55fr 1fr;gap:21px;margin-top:24px}
 .box,.row{padding:23px}
 .box label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.box #coverType{width:100%;justify-content:flex-start;margin-bottom:12px}.box #coverTitle,.box #name{margin-bottom:12px}
 input:not([type=file],[type=checkbox]){border:1px solid #d9ddeb;border-radius:9px;padding:10px 13px;width:100%;background:white;min-width:0}
 input::placeholder{color:#9096aa}
 input:focus{outline:2px solid #beafff}

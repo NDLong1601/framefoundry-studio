@@ -13,6 +13,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, request, send_file
 from werkzeug.serving import make_server
 
+from core import covers
 from core.workspace import (
     INPUTS,
     OUTPUT,
@@ -27,6 +28,7 @@ from core.workspace import (
     slug,
     write,
 )
+from panel import director, editor
 from pipeline.studio_jobs import available, classify, execute
 
 HERE = Path(__file__).parent
@@ -73,7 +75,14 @@ def catalog():
             results.append(entry)
         for f in (PROJECTS / i).glob("*/project.json"):
             name = f.parent.name
-            projects.append({"skill": i, "name": name, "ops": available(i, name)})
+            item = {"skill": i, "name": name, "ops": available(i, name)}
+            board = f.parent / "storyboard/board.json"
+            if board.is_file():
+                scenes = read(board)["scenes"]
+                item["board"] = {"total": len(scenes), "approved": sum(s["approved"] for s in scenes)}
+            if (f.parent / "editor/project.json").is_file():
+                item["editor"] = True
+            projects.append(item)
     results.sort(
         key=lambda x: (x["date"][:10], x["skill"], x["name"], int(x["version"][1:])), reverse=True
     )
@@ -85,6 +94,10 @@ def gallery():
     html = (
         (HERE / "index.html")
         .read_text("utf8")
+        .replace('<link rel="stylesheet" href="/director.css">', "")
+        .replace('<link rel="stylesheet" href="/editor.css">', "")
+        .replace('<script src="/director.js"></script>', "")
+        .replace('<script src="/editor.js"></script>', "")
         .replace(
             '<link rel="stylesheet" href="/style.css">',
             "<style>" + (HERE / "style.css").read_text("utf8") + "</style>",
@@ -156,13 +169,13 @@ def create_app():
 
     @app.get("/<file>")
     def assets(file):
-        if file not in ("app.js", "style.css"):
+        if file not in ("app.js", "style.css", "director.css", "director.js", "editor.css", "editor.js"):
             abort(404)
         return send_file(HERE / file)
 
     @app.get("/api/catalog")
     def library():
-        return jsonify(**catalog(), token=token)
+        return jsonify(**catalog(), covers=covers.choices(), token=token)
 
     @app.get("/api/jobs")
     def history():
@@ -196,7 +209,7 @@ def create_app():
         os.startfile(str(target))
         return jsonify(ok=True)
 
-    def work(job, files, interval):
+    def work(job, files, interval, task, cover):
         path = jobs / (job["id"] + ".json")
 
         def update(step, message, name):
@@ -206,7 +219,11 @@ def create_app():
 
         try:
             update(3, "Bắt đầu xử lý", job["name"])
-            out = execute(job["skill"], job["name"], job["op"], update, files, interval)
+            out = (
+                task(job, update)
+                if task
+                else execute(job["skill"], job["name"], job["op"], update, files, interval, cover=cover)
+            )
             gallery()
             job.update(
                 result=out.relative_to(ROOT).as_posix(),
@@ -221,6 +238,29 @@ def create_app():
             job.update(state="error", message=str(exc)[-750:])
         save_job(path, job)
 
+    def new_id():
+        return datetime.now().strftime("%Y%m%d%H%M%S%f") + "-" + uuid.uuid4().hex[:6]
+
+    def submit(i, name, op, files=None, interval="", task=None, id=None, cover=None):
+        id = id or new_id()
+        job = {
+            "id": id,
+            "skill": i,
+            "name": name,
+            "op": op,
+            "progress": 0,
+            "state": "queued",
+            "events": [],
+            "message": "Đang chờ",
+            "time": datetime.now().strftime("%d/%m · %H:%M"),
+        }
+        save_job(jobs / (id + ".json"), job)
+        worker.submit(work, job, files or {}, interval, task, cover)
+        return jsonify(id=id), 202
+
+    director.register(app, submit)
+    editor.register(app, submit)
+
     @app.post("/api/jobs")
     def enqueue():
         try:
@@ -229,8 +269,10 @@ def create_app():
                 raise ValueError("Skill không tồn tại")
             op = request.form["op"]
             name = key(slug(request.form["name"]))
-            id = datetime.now().strftime("%Y%m%d%H%M%S%f") + "-" + uuid.uuid4().hex[:6]
+            id = new_id()
             files = {}
+            cover = {"code": request.form.get("cover"), "title": request.form.get("coverTitle", "")[:80]}
+            covers.request(**cover)
             if op == "prepare":
                 selected = classify([(f.filename, f) for f in request.files.getlist("files")], i)
                 dest = INPUTS / "inbox" / id
@@ -240,20 +282,7 @@ def create_app():
                     f.save(files[role])
             elif op not in available(i, name):
                 raise ValueError("Thao tác chưa khả dụng")
-            job = {
-                "id": id,
-                "skill": i,
-                "name": name,
-                "op": op,
-                "progress": 0,
-                "state": "queued",
-                "events": [],
-                "message": "Đang chờ",
-                "time": datetime.now().strftime("%d/%m · %H:%M"),
-            }
-            write(jobs / (id + ".json"), job)
-            worker.submit(work, job, files, request.form.get("interval", ""))
-            return jsonify(id=id), 202
+            return submit(i, name, op, files, request.form.get("interval", ""), id=id, cover=cover)
         except ValueError as e:
             return jsonify(error=str(e)), 400
 

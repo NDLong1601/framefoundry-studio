@@ -72,10 +72,15 @@ def available(i, name):
                 ops.append("pilot")
     if m["adapter"] == "paper" and (PAPER / "films" / name / "film.json").is_file():
         ops.extend(["check", "render"])
+    if "render" in ops and read(p / "project.json").get("director"):
+        from pipeline.boards import board_path, ready
+
+        if not board_path(p).exists() or not ready(p, read(board_path(p))):
+            ops.remove("render")
     return ops
 
 
-def execute(i, name, op, update, files=None, interval=None, *, cover=None):
+def execute(i, name, op, update, files=None, interval=None, *, board_id=None, cover=None):
     m = registry()[i]
     adapter = m["adapter"]
     folder = SKILLS / m["name"] / "scripts"
@@ -195,7 +200,10 @@ def execute(i, name, op, update, files=None, interval=None, *, cover=None):
         if cover and adapter == "canvas":
             plan = read(p / "plan.json")
             write(p / "plan.json", dict(plan, poster={**plan.get("poster", {}), **cover}))
-        record(i, name, product=base, take=num, **({"cover": cover} if cover else {}))
+        extra = {"director": board_id} if board_id else {}
+        if cover:
+            extra["cover"] = cover
+        record(i, name, product=base, take=num, **extra)
         for sub in [
             "voices",
             "transcripts",
@@ -214,7 +222,7 @@ def execute(i, name, op, update, files=None, interval=None, *, cover=None):
             (cut, "images/cutout"),
         ]:
             copy(f, d / dst / (num + f.suffix.lower()))
-        if adapter == "paper":
+        if adapter == "paper" or board_id:
             return p
         update(81, "Phân cảnh theo lời đọc", name)
         run(*PY, folder / "studio.py", "direct", p, "--out", "storyboard")
