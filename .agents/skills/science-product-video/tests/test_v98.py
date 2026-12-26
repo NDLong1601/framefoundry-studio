@@ -87,7 +87,7 @@ class Layouts(TestCase):
         s = film.starter(layout).read_text('utf-8')
         for a, b in swaps: self.assertIn(a, s); s = s.replace(a, b, 1)
         (self.job/'story.js').write_text(s, 'utf-8'); r = film.audit(self.job)
-        return ' | '.join(m for m in r['fail'] if 'trùng với' not in m), r
+        return ' | '.join(m for m in r['fail'] if 'trùng với' not in m and 'Còn giống phim' not in m), r
 
     def test_new_picks_the_layout(self):
         self.assertEqual(self.first['layout'], 'hanh-trinh')

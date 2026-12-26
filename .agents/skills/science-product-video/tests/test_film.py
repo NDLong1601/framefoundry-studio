@@ -78,7 +78,7 @@ class Project(TestCase):
         p.write_text(s, 'utf-8'); return film.audit(self.job)
 
     def story(self, *swaps):   # khung khởi đầu luôn trùng chính nó, các lỗi khác mới là thứ đang thử
-        return ' | '.join(m for m in self.audit(*swaps)['fail'] if 'trùng với' not in m)
+        return ' | '.join(m for m in self.audit(*swaps)['fail'] if 'trùng với' not in m and 'Còn giống phim' not in m)
 
     def test_checks(self):
         ok = ('export const DRAFT=true\n', '')
@@ -87,9 +87,9 @@ class Project(TestCase):
         first = json.loads((self.job/'film.json').read_text('utf-8'))['look']
         subprocess.run([sys.executable, str(KIT/'scripts/film.py'), 'cast', str(self.job), '--look', 'nu-dao-pho'], check=True, capture_output=True)
         self.assertNotEqual(first, 'nu-dao-pho'); self.assertEqual(self.story(ok), '')
-        cart = 'cart(q,t,CTA+.14)'
+        cart = 'gio(q,t,CTA+.14)'
         self.assertIn('với quá tầm', self.story(ok, ('[84,950,120]', '[-700,200,120]')))
-        self.assertIn('giỏ hàng', self.story(ok, (cart, 'cart(q,t,CTA+.14,112,1500)')))
+        self.assertIn('giỏ hàng', self.story(ok, (cart, cart+';globalThis.__cart?.push({t,x:112,tip:1500})')))
         self.assertIn('ra ngoài khung', self.story(ok, (cart, cart+";txt(q,'Nhãn dài quá khung hình',1000,700,60,white,900)")))
         self.assertIn('khác', self.story(ok, ('function far(q,t){', "function far(q,t){far0(q,t);circle(q,540,300,200*Math.random(),'#fff')}\nfunction far0(q,t){")))
         self.assertIn('Mốc K phải tăng dần', self.story(ok, ('[HIT+.36,[318', '[HIT+.05,[318')))
@@ -212,7 +212,7 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         self.assertEqual(film.cover_plan(d/'hang2-02', {**f, 'cover': {'title': 'A|B', 'theme': 'noel'}})[0]['pose'], used[7])   # giao lại thì giữ dáng cũ
 
     def test_new_layout_checks(self):
-        ok = ('export const DRAFT=true\n', ''); cart = 'cart(q,t,CTA+.14)'
+        ok = ('export const DRAFT=true\n', ''); cart = 'gio(q,t,CTA+.14)'
         three = cart+";for(const [v,y] of [['CÁN NGẮN',400],['Cán ngắn xíu',600],['cái cán ngắn',800]])txt(q,v,540,y,60,white,900)"
         self.assertIn('ba chỗ', self.story(ok, (cart, three)))
         cut = self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'KÍNH KOONG',30,700,120,white,900)}\nfunction far0(q,t){"))
@@ -227,9 +227,9 @@ export const run=q=>{const b=(x,y,R,i)=>{};A.puff(q,1,1,.2);A.hits(q,1,1,.1);A.s
         finally: p.write_text(old, 'utf-8')
 
     def test_text_is_measured_on_the_real_frame(self):
-        ok = ('export const DRAFT=true\n', ''); cart = 'cart(q,t,CTA+.14)'
+        ok = ('export const DRAFT=true\n', ''); cart = 'gio(q,t,CTA+.14)'
         self.assertIn('tương phản', self.story(ok, (cart, cart+";box(q,300,600,480,120,20,'#ffffff');txt(q,'chữ nhạt nhòa',540,660,60,'#dddddd',460)")))
-        self.assertIn('hở một thoáng', self.story(ok, ("heads(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO]],CAN+.1)", "head(q,'TIÊU ĐỀ Ý ĐẦU',222,112,white,t,-.2,VO-.1);head(q,'VIỆC XẢY RA',222,120,'#fff06a',t,VO,CAN+.1)")))
+        self.assertIn('hở một thoáng', self.story(ok, ("titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO],", "titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2]],VO-.1);titles(q,t,[['VIỆC XẢY RA',222,120,'#fff06a',VO],")))
         sign = lambda after: self.audit(ok, ('function far(q,t){', "function far(q,t){far0(q,t);txt(q,'BIỂN TREO',540,700,60,'#ffffff',400);"+after+"}\nfunction far0(q,t){"))['note']
         self.assertTrue(any('bị che' in m and 'BIỂN TREO' in m for m in sign("box(q,300,600,480,200,20,'#223355')")))
 

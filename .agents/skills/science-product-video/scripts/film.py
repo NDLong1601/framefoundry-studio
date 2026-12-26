@@ -3,6 +3,8 @@
   new JOB --voice V --script T --product anh.png [ten=anh2.png ...]   tạo dự án, mốc từng từ, phụ đề
       [--cover tet] [--cover-title 'DẪN|NHẤN'] [--cover-sub 'Tên hàng']   chọn luôn loại bìa. JOB chỉ là tên thì dự án nằm trong projects/science
   cast [JOB] [--who nam|nu] [--look MÃ] [--sheet]                      xem lịch sử vai, đổi vai, hoặc vẽ bảng 12 phong cách
+  kieu [JOB] [chu=nhan ket=net-muc ...]                                xem hoặc đổi bộ kiểu (khung, chữ, chuyển cảnh, cách kết...)
+  giong JOB [--all]              so phim với các phim gần nhất: khung người đứng, hình mở, hình kết, bộ kiểu
   words JOB                      làm lại words.js sau khi sửa script.txt hoặc timeline.json
   sheet JOB [giây ...] [--every S] [--range A B] [--guide]            bảng khung hình để soát
   check JOB                      khớp tay, độ giật, chữ tràn, mũi tên giỏ hàng, lỗi mã
@@ -12,13 +14,13 @@
   motion JOB [tệp.mp4]           đo độ động của phim đã dựng: 5 giây đầu, cả phim, phần đứng yên
   finish JOB [--no-publish]      soát, ghép, kiểm tra tệp cuối, đưa vào thư viện. Phim tĩnh không được giao
 """
-import zlib,argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,tempfile,threading,time
+import itertools,zlib,argparse,base64,difflib,functools,hashlib,http.server,importlib.util,io,json,math,os,re,shutil,subprocess as sp,sys,tempfile,threading,time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np
 from PIL import Image,ImageDraw
 
-SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,8]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
+SKILL=Path(__file__).resolve().parents[1];FILM=SKILL/'film';FPS=30;PARTS=12;LIMIT_MB=24.5;KITV=[9,9]   # ngưỡng mới chỉ chặn phim tạo từ bộ khung 9.4, phim cũ đã duyệt thì chỉ nhắc
 def find_root():
     for d in [Path(os.environ['FRAMEFOUNDRY_ROOT'])] if os.environ.get('FRAMEFOUNDRY_ROOT') else SKILL.parents:
         if (d/'pipeline/transcribe.py').exists() and (d/'papercraft/kit/fonts').exists():return d
@@ -32,6 +34,7 @@ def jobdir(v):
 def film(job):
     if not (job/'film.json').exists():raise SystemExit(f'{job} chưa phải dự án V9. Tạo bằng film.py new.')
     return json.loads((job/'film.json').read_text('utf-8'))
+def kit_(f):return f.get('kit') or [0]
 def load(path,name):
     s=importlib.util.spec_from_file_location(name,path);m=importlib.util.module_from_spec(s);s.loader.exec_module(m);return m
 
@@ -104,7 +107,7 @@ def names(script,heard):
         q=[W[n].strip(',.!?;:…"') for n in range(i,j) if (W[n][:1].isupper() and n and not re.search(r'[.!?…:]["”]?$',W[n-1])) or re.search(r'\d',W[n])]
         if q:L.append((heard[min(k,len(heard)-1)]['s'],' '.join(q),' '.join(b[k:l]) or '(không nghe thấy)'))
     return L
-LAYOUTS={'ban-cao':'nhân vật sau mặt bàn, tay làm việc với món hàng','hanh-trinh':'toàn thân đi, chạy từ nơi này qua cửa sang nơi khác rồi mới vào bàn','chay-xe':'mở phim trên xe máy hoặc xe đạp, dừng lại rồi vào bàn'}
+LAYOUTS={'ban-cao':'nhân vật sau mặt bàn, tay làm việc với món hàng','hanh-trinh':'toàn thân đi, chạy từ nơi này qua cửa sang nơi khác rồi mới vào bàn','chay-xe':'mở phim trên xe máy hoặc xe đạp, dừng lại rồi vào bàn','tu-tren':'chuỗi cảnh quay đổi góc theo từng ý: nhìn từ trên xuống bàn tay, cận, ngang, từ trong ra. Không có sân khấu chính'}
 XE=r'xe (?:máy|đạp|ga)|chạy xe|lái xe|phóng xe|đi xe|mũ bảo hiểm|chở (?:nhau|người|con|bạn|em|anh)|kẹt xe|đèn đỏ'
 RA_NGOAI=r'ra (?:ngoài|đường|phố|quán|biển)|xuống phố|dạo phố|đi (?:làm|học|chơi|chợ|dạo|bộ|biển|ăn|cà phê|cafe|gym|tập|đám cưới|tiệc|du lịch)|chạy bộ|tới (?:quán|công ty|trường|phòng tập)|về (?:nhà|quê)|công viên|du lịch|đường phố'
 def suggest(text):
@@ -118,7 +121,36 @@ def layout(o):
         t,w=suggest((job/'script.txt').read_text('utf-8') if (job/'script.txt').exists() else '');print('Đang dùng:',f.get('layout','ban-cao'));print('Lời đọc gợi ý:',t,'('+', '.join(dict.fromkeys(w))+')' if w else '')
         return [print(f'  {k:11} {v}') for k,v in LAYOUTS.items()]
     if p.exists() and 'export const DRAFT=true' not in p.read_text('utf-8'):raise SystemExit('story.js đã được vẽ riêng, không chép khung đè lên. Lấy phần cần dùng từ '+str(starter(o.name)))
-    shutil.copy2(starter(o.name),p);f['layout']=o.name;(job/'film.json').write_text(json.dumps(f,ensure_ascii=False,indent=1),'utf-8');print('Bố cục:',o.name,'-',LAYOUTS[o.name])
+    shutil.copy2(starter(o.name),p);(job/'film.json').write_text(json.dumps(f,ensure_ascii=False,indent=1),'utf-8');set_kieu(job,{**KIEU_CU,**f.get('kieu',{}),'khung':o.name});print('Bố cục:',o.name,'-',LAYOUTS[o.name])
+# ---------- bộ kiểu của phim: đổi cả bộ khung chứ không chỉ đổi truyện. lib/style.js vẽ theo film.json["kieu"]
+KIEU={'khung':list(LAYOUTS),'chu':['vien','nhan','da','khoi'],'phude':['den','giay','vien','khoi'],'chuyen':['lens','lat','gat','day','muc'],'mo':['roi','tung','quet','rut'],'ket':['mui-ten','net-muc','bien'],'mau':['dem','vo','cam','rung','hong','bien']}
+KIEU_CU={k:v[0] for k,v in KIEU.items()};KIEU_LUU='.kieu-v9.json';GAN,KHAC=10,4   # so với 10 phim gần nhất, phải khác ít nhất 4 trong 7 mục
+def kieu_past(d,but=None):return [h for h in (json.loads((d/KIEU_LUU).read_text('utf-8')) if (d/KIEU_LUU).exists() else []) if h['job']!=but]
+def kieu_khac(a,b):return sum(a.get(k,KIEU_CU[k])!=b.get(k,KIEU_CU[k]) for k in KIEU)
+def pick_kieu(text,H,seed=0,khung=None):
+    """Lấy tổ hợp lâu chưa dùng nhất mà vẫn khác đủ KHAC mục so với GAN phim gần nhất và so với khung cũ. Lời nhắc tới đi đường, chạy xe thì giữ khung hợp lời."""
+    L=([h['kieu'] for h in H] or [KIEU_CU]*3)[-GAN:];goi=khung or suggest(text)[0];chon=dict(KIEU,khung=[goi] if khung or goi!='ban-cao' else ['ban-cao','tu-tren']);diem={}
+    for n,(k,V) in enumerate(chon.items()):
+        for v in V:cach=next((i for i,x in enumerate(reversed(L)) if x.get(k,KIEU_CU[k])==v),GAN);diem[k,v]=cach+((V.index(v)-seed-n)%len(V))*.01
+    T=list(KIEU);so_=[{k:x.get(k,KIEU_CU[k]) for k in T} for x in [*L,KIEU_CU]]
+    tot=lambda c:(min(sum(v!=x[k] for k,v in zip(T,c)) for x in so_),)
+    return dict(zip(T,max(itertools.product(*chon.values()),key=lambda c:(min(tot(c)[0],KHAC),sum(min(diem[k,v],4.5) for k,v in zip(T,c))))))
+def kieu_gan(k,H):return [(h['job'],kieu_khac(k,h['kieu'])) for h in H[-GAN:] if kieu_khac(k,h['kieu'])<KHAC]
+def set_kieu(job,k):
+    f=film(job);f['kieu']=k;f['layout']=k['khung'];(job/'film.json').write_text(json.dumps(f,ensure_ascii=False,indent=1),'utf-8');H=kieu_past(job.parent,job.name)
+    (job.parent/KIEU_LUU).write_text(json.dumps(H+[{'job':job.name,'product':f.get('product',''),'kieu':k}],ensure_ascii=False,indent=1),'utf-8')
+def kieu(o):
+    if not o.job:
+        for h in kieu_past(jobdir('x').parent)[-20:]:print(f"{h['job']:26}",' '.join(h['kieu'].values()))
+        return
+    f=film(o.job);k={**KIEU_CU,**f.get('kieu',{})}
+    for x in o.doi:
+        a,_,b=x.partition('=')
+        if a not in KIEU or b not in KIEU[a]:raise SystemExit(f'Không có {x}. Có: '+'; '.join(f"{a}={'|'.join(v)}" for a,v in KIEU.items()))
+        k[a]=b
+    if o.doi:set_kieu(o.job,k)
+    print('Bộ kiểu: '+', '.join(f'{a}={b}' for a,b in k.items()))
+    for j,n in kieu_gan(k,kieu_past(o.job.parent,o.job.name)):print(f'XEM  chỉ khác {j} {n} trên {len(KIEU)} mục, cần từ {KHAC}.')
 def write_scenes(job,cap,so=()):
     p=job/'canh.md'
     if p.exists():return
@@ -262,7 +294,7 @@ def new(o):
         if not f.is_file():raise SystemExit(f'Không thấy {f}')
     job.mkdir(parents=True,exist_ok=True);photos={};src={'voice':voice}
     for f in [*(FILM/'lib').glob('*.js'),FILM/'lib/page.html',FILM/'starter/cues.py']:shutil.copy2(f,job/f.name)
-    loi=o.script.read_text('utf-8-sig') if o.script else '';ten,vi=suggest(loi);ten=o.layout or ten;shutil.copy2(starter(ten),job/'story.js')
+    loi=o.script.read_text('utf-8-sig') if o.script else '';vi=suggest(loi)[1];bo=pick_kieu(loi,kieu_past(job.parent,job.name),order(job),o.layout);ten=bo['khung'];shutil.copy2(starter(ten),job/'story.js')
     if voice.suffix.lower()=='.wav':shutil.copy2(voice,job/'voice.wav')
     else:run('ffmpeg','-v','error','-y','-i',voice,'-c:a','pcm_s16le',job/'voice.wav')
     if o.script:src['script']=o.script;(job/'script.txt').write_text(o.script.read_text('utf-8-sig').strip()+'\n','utf-8')
@@ -276,7 +308,9 @@ def new(o):
     (job/'sources.json').write_text(json.dumps({k:{'path':str(v),'sha256':hashlib.sha256(Path(v).read_bytes()).hexdigest()} for k,v in src.items()},ensure_ascii=False,indent=1),'utf-8')
     if o.timeline:shutil.copy2(o.timeline,job/'timeline.json')
     else:run(sys.executable,ROOT/'pipeline/transcribe.py',job,'--summary-only')
-    write_words(job);assign(job,o.product_id or voice.parent.name,o.who,o.look);print('Dự án:',job)
+    write_words(job);assign(job,o.product_id or voice.parent.name,o.who,o.look);set_kieu(job,bo);print('Dự án:',job);print('Bộ kiểu: '+', '.join(f'{a}={b}' for a,b in bo.items())+'. Đổi bằng film.py kieu JOB chu=nhan ...')
+    cung=[h['job'] for h in kieu_past(job.parent,job.name) if h['product']==film(job).get('product')]
+    if cung:print(f'NHẮC  sản phẩm này đã có {len(cung)} phim ('+', '.join(cung)+'). TikTok tính nhiều video gần giống trong 7 ngày là nội dung lặp: mỗi sản phẩm nên một phim, phim thứ hai phải khác góc kể và khác bộ kiểu.')
     print(f'Bố cục: {ten}, {LAYOUTS[ten]}.'+(' Lời đọc nhắc: '+', '.join(dict.fromkeys(vi))+'. Nên có ít nhất một lần đổi địa điểm.' if vi else '')+' Đổi bằng film.py layout JOB TÊN')
     print('Bìa:',f"loại {card['theme']}" if card.get('theme') else 'chưa chọn loại, sẽ tự chọn theo ngày đăng (đổi bằng film.py cover JOB --theme MÃ)')
 
@@ -405,6 +439,41 @@ def dim_text(chu,least):
 def hidden_text(chu,least=.75):
     """Chữ có mặt từ khoảng 0,7 giây mà phần lớn thời gian bị người, tay hay đồ vật che."""
     return [(v,A[0][0],middle([a[1] for a in A])) for v,A in chu.items() if len(A)>=3 and middle([a[1] for a in A])<least]
+# ---------- phim này có trông giống phim gần đây không
+VAN='.van-v9.json';LUC=[(i+.5)/24 for i in range(24)];CHUP=(.02,.97)
+def van(job):
+    """Dấu vân của một phim: mặt nhân vật đứng đâu, to cỡ nào ở 24 thời điểm, cùng hình mở và hình kết thu nhỏ, không kèm chữ."""
+    D=film(job)['duration']
+    with Page(job) as pg:
+        M=pg.evaluate("""L=>L.map(t=>{globalThis.__mat=[];lib.draw(q,t,true);const m=globalThis.__mat.filter(m=>Math.hypot(m.a,m.b)>.12).at(-1);globalThis.__mat=undefined;return m?[Math.round(m.e),Math.round(m.f),+Math.hypot(m.a,m.b).toFixed(3)]:null})""",[u*D for u in LUC])
+        A=[base64.b64encode(np.asarray(Image.open(io.BytesIO(frame(pg,u*D,'clean'))).convert('RGB').resize((36,64),1)).tobytes()).decode() for u in CHUP]
+    return {'job':job.name,'mat':M,'anh':A,'kieu':{**KIEU_CU,**film(job).get('kieu',{})}}
+def giong_mat(a,b):
+    """Phần thời lượng mà người đứng cùng chỗ, cùng cỡ. Hai phim cùng không có mặt ở một lúc thì tính nửa điểm."""
+    n=0
+    for x,y in zip(a,b):
+        if x is None or y is None:n+=.5*(x is None and y is None)
+        else:n+=max(0,1-math.hypot(x[0]-y[0],x[1]-y[1])/380-abs(math.log(x[2]/y[2]))/.9)
+    return n/len(a)
+def giong_anh(a,b):
+    I=[np.frombuffer(base64.b64decode(v),np.uint8).reshape(64,36,3)/255 for v in (a,b)];c=1-2.2*np.abs(I[0][::4,::4]-I[1][::4,::4]).mean()
+    def canh(v):g=v.mean(-1);return np.stack([np.abs(np.diff(g,axis=1))[:60,:32],np.abs(np.diff(g,axis=0))[:60,:32]],-1).reshape(15,4,8,4,2).mean((1,3)).ravel()
+    e,f=(canh(v)-canh(v).mean() for v in I);return .5*max(0,c)+.5*max(0,float(e@f/math.sqrt((e@e)*(f@f)+1e-9)))
+def van_past(d,but=None):return [v for v in (json.loads((d/VAN).read_text('utf-8')) if (d/VAN).exists() else []) if v['job']!=but]
+def van_cu():p=FILM/'van-cu.json';return json.loads(p.read_text('utf-8')) if p.exists() else []
+MAT,ANH=.3,.42                                                     # đo trên 7 phim đã đăng: phim nào cũng có phim khác giống từ .35 (người), .36 (mở), .41 (kết); phim mẫu 9.9 cao nhất .19, .31, .29
+def so_van(v,H):return [(h['job'],giong_mat(v['mat'],h['mat']),giong_anh(v['anh'][0],h['anh'][0]),giong_anh(v['anh'][1],h['anh'][1]),kieu_khac(v['kieu'],h['kieu'])) for h in H]
+def trung(R):
+    L=[]
+    for j,m,a,b,k in R:
+        ly=[x for x,on in ((f'người đứng cùng chỗ, cùng cỡ {m:.0%} thời lượng',m>MAT),(f'hình mở giống {a:.2f}',a>ANH),(f'hình kết giống {b:.2f}',b>ANH),(f'bộ kiểu chỉ khác {k} trên {len(KIEU)} mục',k<KHAC)) if on]
+        if ly:L.append((j,ly))
+    return L
+def giong(o):
+    v=van(o.job);H=van_past(o.job.parent,o.job.name);R=so_van(v,van_cu()+(H if o.all else H[-GAN:]))
+    for j,m,a,b,k in sorted(R,key=lambda x:-x[1]):print(f'{j:28} người {m:.2f}  mở {a:.2f}  kết {b:.2f}  kiểu khác {k}/{len(KIEU)}')
+    T=trung(R);[print('SỬA ',j+':','; '.join(ly)) for j,ly in T];print('KHÁC HẲN các phim gần nhất' if not T else 'CÒN GIỐNG')
+def keep_van(job,v):(job.parent/VAN).write_text(json.dumps((van_past(job.parent,job.name)+[v])[-40:],ensure_ascii=False),'utf-8')
 def told(job):
     p=job/'canh.md';m=re.search(r'(?m)^- Số trên ảnh shop:(.*)$',p.read_text('utf-8')) if p.exists() else None
     return not m or bool(m[1].strip())
@@ -527,6 +596,8 @@ def audit(job):
     else:
         low=max(c['tip'] for c in r['cart']);x=r['cart'][0]['x']
         if low>1108 or not 60<=x<=780:bad.append(f'Mũi tên giỏ hàng chạm vùng TikTok che (x {x}, đỉnh y {low:.0f}). Giữ x 112, đỉnh y tối đa 1108.')
+    if kit>=[9,9]:
+        for j,ly in trung(so_van(van(job),van_cu()+van_past(job.parent,job.name)[-GAN:])):bad.append(f'Còn giống phim {j}: '+'; '.join(ly)+'. Đổi góc máy, hình mở, hình kết hoặc bộ kiểu (film.py kieu).')
     return {'fail':bad,'note':note}
 def check(o):
     t=time.time();r=audit(o.job)
@@ -662,6 +733,7 @@ def finish(o):
         for n in note:print('BÌA ',n)
     print(json.dumps(q,ensure_ascii=False,indent=1))
     if wrong:raise SystemExit('CHƯA ĐẠT: '+', '.join(wrong))
+    if kit_(f)>=[9,9]:keep_van(job,van(job))
     if not o.no_publish:
         from core.workspace import deliver
         deliver('science',job.name,d)
@@ -673,6 +745,7 @@ if __name__=='__main__':
     c=cmd('new',new);c.add_argument('--voice',type=Path,required=True);c.add_argument('--script',type=Path);c.add_argument('--product',nargs='+',required=True);c.add_argument('--timeline',type=Path);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--product-id');c.add_argument('--cover','--theme');c.add_argument('--cover-title');c.add_argument('--cover-sub');c.add_argument('--music',help='nhạc nền số 1, 2, 3 hoặc tên bài; bỏ trống thì tự xoay vòng');c.add_argument('--layout',choices=list(LAYOUTS),help='bố cục mở phim; bỏ trống thì chọn theo lời đọc')
     c=cmd('layout',layout);c.add_argument('name',nargs='?',choices=list(LAYOUTS))
     c=s.add_parser('cast');c.add_argument('job',type=job,nargs='?');c.set_defaults(fn=cast);c.add_argument('--who',choices=['nam','nu']);c.add_argument('--look');c.add_argument('--sheet',action='store_true')
+    c=s.add_parser('kieu');c.add_argument('job',type=job,nargs='?');c.add_argument('doi',nargs='*');c.set_defaults(fn=kieu);c=cmd('giong',giong);c.add_argument('--all',action='store_true')
     cmd('words',lambda o:write_words(o.job))
     c=cmd('sheet',sheet);c.add_argument('times',nargs='*',type=float);c.add_argument('--every',type=float);c.add_argument('--range',nargs=2,type=float);c.add_argument('--out',default='bang');c.add_argument('--width',type=int);c.add_argument('--guide',action='store_true');c.add_argument('--blur',action='store_true')
     cmd('check',check);c=cmd('render',render);c.add_argument('--parts',nargs='+',type=int);c.add_argument('--window',nargs=2,type=float);c.add_argument('--workers',type=int)

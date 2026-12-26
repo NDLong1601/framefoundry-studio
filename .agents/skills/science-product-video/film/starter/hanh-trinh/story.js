@@ -5,12 +5,13 @@
 export const DRAFT=true
 import {ink,white,sin,cos,PI,tau,abs,sat,mix,step,pop,group,grad,path,box,oval,circle,stroke,txt} from './lab.js'
 import {actor,transform} from './rig.js'
-import {K,G,thump,look,project,head,heads,drawn,captions,cart,exposer,into,scenes,wipe} from './motion.js'
+import {K,G,thump,look,project,drawn,exposer,into,scenes,wipe} from './motion.js'
+import {titles,subs,gio} from './style.js'   // kiểu chữ, phụ đề, mũi tên theo film.json kieu
 import {OUT,bell,blink,photo,hits,stars,twinkle,heroBack,drop3} from './act.js'
 import {E,bb,eyes,mouthy,chi,rays,vien} from './do.js'
 import {person,stance,swing} from './body.js'
 import {world,front,journey,matchFace} from './world.js'
-import {D,CAP,PAUSES,at} from './words.js'
+import {D,CAP,WORDS,PAUSES,at} from './words.js'
 // ---------- mốc: lấy từ lời bằng at('cụm từ'), đừng gõ số ước chừng. Mỗi ý một mốc, thường 12 đến 25 mốc một phim
 const nghi=PAUSES.filter(([a,b])=>b-a>=.2&&a>D*.3&&a<D*.75).sort((x,y)=>y[1]-y[0]-x[1]+x[0])
 export const HIT=nghi.length?nghi[0][0]+.06:D*.5     // cú nhấn lớn rơi vào khoảng nghỉ của giọng
@@ -88,11 +89,11 @@ export function hall(q,t){
  })
 }
 // ---------- chữ: tối đa 5 từ, đổi theo từng ý. Cảnh cơ chế tự vẽ có nhãn "Minh họa"
-function signs(q,t){heads(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO]],CAN+.1);drawn(q,t,CAN+.1,RA,'Minh họa',326);head(q,'BẤM GIỎ HÀNG',222,122,white,t,CTA,99);cart(q,t,CTA+.14)}
+function signs(q,t){titles(q,t,[['TIÊU ĐỀ Ý ĐẦU',222,112,white,-.2],['VIỆC XẢY RA',222,120,'#fff06a',VO],['CƠ CHẾ',222,120,white,CAN+.1],['TÊN HÀNG',222,120,white,RA],['CHỌN MUA Ở ĐÂY',222,112,white,CTA]]);drawn(q,t,CAN+.1,RA,'Minh họa',326);gio(q,t,CTA+.14)}
 // Cảnh toàn thân nối cảnh bàn: 0,34 giây cuối khuôn mặt trùng khít hai bên, nét gạt đi qua nên không thấy nhảy hình
 function mo(q,t){const u=step(DEN-.34,DEN,t),c=camera(t),o=pose(t);matchFace(q,u,mat(t),[...project(c,[o.x,o.y]),o.k*c.z],()=>duong(q,t))}
 function san(q,t){if(t<DEN-.09)return mo(q,t);if(t<DEN+.09){mo(q,t);return wipe(q,step(DEN-.09,DEN+.09,t),()=>hall(q,t),'#fff06a')}hall(q,t)}
-export const letters=(q,t)=>{signs(q,t);captions(q,t,CAP)}
+export const letters=(q,t)=>{signs(q,t);subs(q,t,CAP,WORDS)}
 export function draw(q,t,clean=false){
  t=Math.max(0,Math.min(D-.001,t));q.setTransform(1,0,0,1,0,0);q.globalAlpha=1;q.lineCap=q.lineJoin='round'
  scenes(q,t,M,san,camera);if(!clean)letters(q,t)}
