@@ -76,6 +76,8 @@ def catalog():
         for f in (PROJECTS / i).glob("*/project.json"):
             name = f.parent.name
             item = {"skill": i, "name": name, "ops": available(i, name)}
+            if i == "papercraft" and read(f).get("variant") == "papercraft-music-video":
+                item["musicVideo"] = True
             board = f.parent / "storyboard/board.json"
             if board.is_file():
                 scenes = read(board)["scenes"]

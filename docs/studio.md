@@ -89,6 +89,10 @@ Lệnh batch chuẩn bị mỗi thư mục con thành một dự án. Dùng mộ
 
 Science V10.2 có đường làm riêng cho phim giao đi, chạy bằng `.agents/skills/science-product-video/scripts/film.py` và mở đầu bằng lệnh `new`. Dự án nằm trong `projects/science/<tên>`, bản xong tự vào Thư viện. Panel chưa mở được dự án loại này để sửa, panel vẫn dùng bộ dựng V8 cho bản nháp. Xem [SKILL.md](../.agents/skills/science-product-video/SKILL.md).
 
+## Video âm nhạc giấy
+
+Dùng [papercraft-music-video](../.agents/skills/papercraft-music-video/SKILL.md) khi nhận lời bài hát hoặc đoạn nhạc. Skill dựng hoạt hình giấy nhiều lớp với keyframe, lời hiện theo mốc và ảnh bìa. Tạo, soát và xuất bằng dòng lệnh riêng của skill. Dự án và bản giao dùng thư mục Papercraft của Studio. Bản xuất xuất hiện trong Thư viện và có thể chạy **Kiểm tra MP4** từ panel.
+
 ## Thêm skill
 
 Chạy `python studio.py new-skill cinematic-product-video`. Bổ sung hướng dẫn, bộ dựng, kiểm thử và manifest. Chọn bộ điều hợp tương thích trong `pipeline/studio_jobs.py` hoặc viết bộ mới khi định dạng khác. Kiểm tra nguồn mới, từ chối bản nháp, dựng thử, xuất, kiểm tra và chạy lại để xác minh không ghi đè. Đổi `manifest.draft.json` thành `manifest.json` khi sẵn sàng. ID chữ thường, số và gạch nối, duy nhất trong kho. Tên thư mục skill khớp trường name, trường output trùng id. Studio tự đọc registry khi tải lại trang. Dùng `config/skills.yaml` để đổi thứ tự hoặc tạm ẩn skill.

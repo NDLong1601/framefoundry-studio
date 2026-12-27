@@ -112,7 +112,7 @@ async function submit(i,name,op,list=[],interval=''){
 }
 function projects(){
  $('section').innerHTML=db.projects.filter(p=>skill(p.skill).adapter!=='audit').map((p,j)=>`<div class="row"><div><b>${skill(p.skill).label}</b><h3>${esc(p.name)}</h3>
- <p>${p.editor?'Dự án dựng hybrid (timeline thật)':p.board?`Đã duyệt ${p.board.approved}/${p.board.total} cảnh`:p.ops.includes('render')?'Có cảnh dựng · Kiểm tra trước khi xuất':'Cần biên tập '+(p.skill==='papercraft'?'story.json trong papercraft/films':'story.js và plan.json')}</p></div>
+ <p>${p.musicVideo?'Video âm nhạc giấy · Dựng bằng $papercraft-music-video':p.editor?'Dự án dựng hybrid (timeline thật)':p.board?`Đã duyệt ${p.board.approved}/${p.board.total} cảnh`:p.ops.includes('render')?'Có cảnh dựng · Kiểm tra trước khi xuất':'Cần biên tập '+(p.skill==='papercraft'?'story.json trong papercraft/films':'story.js và plan.json')}</p></div>
  <div class="buttons">${p.editor?`<a href="#editor?name=${encodeURIComponent(p.name)}">Mở trình dựng →</a>`:''}${p.board?`<a href="#director?skill=${p.skill}&name=${p.name}">Duyệt storyboard →</a>`:''}${p.ops.map(o=>`<button data-run="${p.skill} ${p.name} ${o}" class="${o==='render'?'primary':''}">${actions[o]}</button>`).join('')}</div></div>`).join('')||'<p>Chưa có dự án.</p>';
  all('[data-run]').forEach(b=>b.onclick=()=>{
   const [i,n,o]=b.dataset.run.split(' ');

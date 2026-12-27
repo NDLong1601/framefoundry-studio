@@ -1,0 +1,4 @@
+interface:
+  display_name: "Video âm nhạc giấy"
+  short_description: "Dựng video giấy theo lời hát hoặc đoạn nhạc"
+  default_prompt: "Dùng $papercraft-music-video để dựng video giấy dọc từ lời bài hát hoặc đoạn nhạc tôi gửi."

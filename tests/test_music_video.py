@@ -1,0 +1,177 @@
+import math
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from itertools import pairwise
+from pathlib import Path
+from unittest.mock import patch
+
+from PIL import Image, ImageDraw
+
+from core import workspace as ws
+from core.quality import probe
+
+sys.path.insert(0, str(ws.SKILLS / "papercraft-music-video/scripts"))
+import music_video as mv
+
+
+def audio_fixture(path):
+    rate = 16000
+    with wave.open(str(path), "wb") as out:
+        out.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+        values = [
+            int(12000 * math.sin(math.tau * (330 if i < rate / 2 else 660) * i / rate))
+            for i in range(rate * 2)
+        ]
+        out.writeframes(struct.pack(f"<{len(values)}h", *values))
+
+
+class MusicVideoTests(unittest.TestCase):
+    def setUp(self):
+        (ws.ROOT / "tmp").mkdir(exist_ok=True)
+        temp = tempfile.TemporaryDirectory(dir=ws.ROOT / "tmp")
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        for target in (
+            patch.object(ws, "PROJECTS", self.root / "projects"),
+            patch.object(ws, "OUTPUT", self.root / "output"),
+            patch.object(mv, "FILMS", self.root / "papercraft/films"),
+            patch("panel.server.gallery"),
+        ):
+            target.start()
+            self.addCleanup(target.stop)
+        self.lyrics = self.root / "lời ca.txt"
+        self.lyrics.write_text("Đèn lên bên hiên", "utf-8")
+        self.audio = self.root / "đoạn nhạc.wav"
+        audio_fixture(self.audio)
+
+    def stage(self, job):
+        assets = job / "assets"
+        Image.new("RGB", (270, 480), "#25405e").save(assets / "night.png")
+        Image.new("RGB", (270, 480), "#c57e48").save(assets / "dawn.png")
+        lamp = Image.new("RGBA", (120, 100))
+        ImageDraw.Draw(lamp).ellipse((10, 5, 110, 95), fill="#ffd871")
+        lamp.save(assets / "lamp.png")
+        self.plan = mv.FILMS / job.name / "music-video.json"
+        self.story = {
+            "schema": 1,
+            "cover_at": 1.0,
+            "scenes": [
+                {
+                    "start": 0,
+                    "end": 0.6,
+                    "background": "night.png",
+                    "layers": [
+                        {
+                            "image": "lamp.png",
+                            "x": 0.32,
+                            "y": 0.60,
+                            "width": 0.25,
+                            "pivot": [0.3, 0.4],
+                            "keys": [{"t": 0.5, "x": 0.66, "angle": 16}],
+                        },
+                    ],
+                },
+                {
+                    "start": 0.6,
+                    "end": 1.2,
+                    "background": "dawn.png",
+                    "transition": "paper",
+                    "transition_seconds": 0.2,
+                    "particles": "dust",
+                },
+            ],
+            "captions": [
+                {
+                    "start": 0.1,
+                    "end": 0.54,
+                    "text": "Đèn lên bên hiên",
+                    "words": [0.1, 0.2, 0.3, 0.4],
+                }
+            ],
+        }
+        ws.write(self.plan, self.story)
+
+    def test_shots_motion_and_timed_text(self):
+        job = mv.create("Đèn lên", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        film = mv.load_film(job, ws.read(job / "project.json"), draft=True)
+        self.assertEqual(film.picture(0).getpixel((170, 590))[:3], (255, 216, 113))
+        self.assertNotEqual(film.picture(0.5).getpixel((170, 590))[:3], (255, 216, 113))
+        self.assertEqual(film.picture(0.6).getpixel((5, 5))[:3], (37, 64, 94))
+        self.assertEqual(film.picture(0.81).getpixel((5, 5))[:3], (197, 126, 72))
+        caption_crop = (0, 80, 540, 220)
+        unlettered = film.picture(0.09).crop(caption_crop)
+        first_word = film.picture(0.15).crop(caption_crop)
+        full_line = film.picture(0.45).crop(caption_crop)
+        self.assertNotEqual(unlettered.tobytes(), first_word.tobytes())
+        self.assertNotEqual(first_word.tobytes(), full_line.tobytes())
+        self.assertTrue(mv.preview(job.name, at=[0.7]).is_file())
+        self.story["scenes"][1]["start"] = 0.7
+        ws.write(self.plan, self.story)
+        with self.assertRaisesRegex(ValueError, "nối tiếp"):
+            mv.preview(job.name)
+
+    @unittest.skipUnless(
+        shutil.which("ffmpeg") and shutil.which("ffprobe"), "Cần FFmpeg và FFprobe"
+    )
+    def test_audio_slice_and_delivery_versions(self):
+        job = mv.create("Đèn lên", lyrics=self.lyrics, duration=1.2, cover="Tết")
+        self.stage(job)
+        with self.assertRaisesRegex(ValueError, "attach-audio"):
+            mv.render(job.name)
+        self.assertFalse(ws.OUTPUT.exists())
+        self.assertEqual(mv.attach(job.name, self.audio, start=0.5, duration=1.2), 1.2)
+        audio_job = mv.create("Đèn lên", audio=self.audio, start=0.5)
+        self.assertEqual((job.name, audio_job.name), ("den-len-01", "den-len-02"))
+        self.assertEqual(ws.read(audio_job / "project.json")["duration"], 1.5)
+        self.assertEqual(ws.read(job / "project.json")["cover"]["theme"], "tet")
+
+        first = mv.render(job.name)
+        movie = first / "video.mp4"
+        self.assertTrue(probe(movie)["passed"])
+        self.assertEqual(ws.read(first / "metadata.json")["variant"], mv.VARIANT)
+        self.assertEqual(
+            ws.read(job / "da-giao.json")["video"],
+            first.relative_to(ws.ROOT).as_posix(),
+        )
+        with Image.open(first / "cover.jpg") as cover:
+            self.assertEqual(cover.size, (1080, 1920))
+            cover.verify()
+        decoded = subprocess.check_output(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-i",
+                movie,
+                "-t",
+                "0.25",
+                "-vn",
+                "-ac",
+                "1",
+                "-ar",
+                "16000",
+                "-f",
+                "s16le",
+                "pipe:1",
+            ]
+        )
+        samples = [sample for (sample,) in struct.iter_unpack("<h", decoded)]
+        crossings = sum(a < 0 <= b for a, b in pairwise(samples))
+        self.assertTrue(150 < crossings < 180, crossings)
+
+        before = movie.read_bytes()
+        second = mv.render(job.name, silent=True)
+        self.assertEqual((first.name, second.name), ("v001", "v002"))
+        self.assertEqual(movie.read_bytes(), before)
+        self.assertTrue((second / "video.mp4").is_file())
+        self.assertEqual(list(job.rglob("*.mp4")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

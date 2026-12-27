@@ -130,7 +130,7 @@ def copy(src, dst):
         shutil.copy2(src, dst)
 
 
-def publish(i, name, src, *, version=None, legacy=False, pilot=False, origin=None):
+def publish(i, name, src, *, version=None, legacy=False, pilot=False, origin=None, variant=None):
     project(i, name)
     parent = OUTPUT / i / name
     parent.mkdir(exist_ok=True, parents=True)
@@ -158,7 +158,9 @@ def publish(i, name, src, *, version=None, legacy=False, pilot=False, origin=Non
     }
     for f in src.glob("*"):
         target = files.get(f.name)
-        if re.fullmatch(r"(science|realtoon(-v\d+)?|video-giay)\.mp4", f.name):
+        if re.fullmatch(r"(science|realtoon(-v\d+)?|video-giay)\.mp4", f.name) or (
+            i == "papercraft" and f.name == "music-video.mp4"
+        ):
             target = "preview/preview.mp4" if pilot else "video.mp4"
         if i == "reference-analysis" and re.fullmatch(r"(?:board|check)-[0-9]+\.jpg", f.name):
             # Keep the relative image links in the exported Markdown report valid.
@@ -182,6 +184,8 @@ def publish(i, name, src, *, version=None, legacy=False, pilot=False, origin=Non
     }
     if not legacy:
         info["skillVersion"] = registry()[i]["version"]
+    if variant:
+        info["variant"] = variant
     write(stage / "source/manifest.json", info)
     n = max([int(d.name[1:]) for d in parent.glob("v*") if d.name[1:].isdigit()] + [0]) + 1
     while True:
@@ -237,14 +241,14 @@ def home(i, path):
     return project(i, path.name) if len(path.parts) == 1 and not path.exists() else path.resolve()
 
 
-def deliver(i, name, src, *, origin=None):
+def deliver(i, name, src, *, origin=None, variant=None):
     """Last step of every skill: one new version in output/<skill>/<name>/vNNN, then refresh the library page.
 
     Callers that publish by themselves (Studio, batches) set FRAMEFOUNDRY_PUBLISH=0 for the scripts they start.
     """
     if os.environ.get("FRAMEFOUNDRY_PUBLISH") == "0":
         return None
-    result = publish(i, slug(name), Path(src).resolve(), origin=origin and Path(origin).resolve())
+    result = publish(i, slug(name), Path(src).resolve(), origin=origin and Path(origin).resolve(), variant=variant)
     try:
         from panel.server import gallery
 
