@@ -96,6 +96,76 @@ class MusicVideoTests(unittest.TestCase):
         }
         ws.write(self.plan, self.story)
 
+    def test_two_bone_reach_and_expression(self):
+        from acting import add, expression_at, reach, reaction, rotate
+        from features import paint
+
+        for bend in (-1, 1):
+            for target, end in [((3, 4), (3, 4)), ((0, 0), (0, 0)), ((0, 12), (0, 10))]:
+                a, b, joint, tip = reach((0, 0), (target), (3, 4), (0, 5), bend)
+                self.assertLess(math.dist(rotate((3, 4), a), joint), 1e-6)
+                self.assertLess(math.dist(add(joint, rotate((0, 5), b)), end), 1e-6)
+                self.assertLess(math.dist(tip, end), 1e-6)
+        self.assertEqual(reaction(1, 6), 1.2)
+        beats = [(0, "worry"), (0.5, "laugh")]
+        self.assertLess(expression_at(0, beats)[3], 0)
+        self.assertGreater(expression_at(1, beats)[3], 0)
+        rig = {
+            "beats": beats,
+            "look": [[0, 0.6]],
+            "blinks": [0.16],
+            "skin": "tan",
+            "mouth": [55, 83],
+            "eyes": [[30, 40, 13, 14, "tan"], [80, 40, 13, 14, "tan"]],
+            "cheeks": [[30, 65], [80, 65]],
+            "brows": [[30, 16, 14, 6, "tan"], [80, 16, 14, 6, "tan"]],
+        }
+        self.assertNotEqual(
+            paint((110, 100), rig, 0).tobytes(), paint((110, 100), rig, 0.16).tobytes()
+        )
+
+    def test_planted_foot_gaze_and_reaction(self):
+        from acting import plant
+        from performance import audit
+
+        job = mv.create("Steps", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        shot = self.story["scenes"][0]
+        foot = shot["layers"][0]
+        foot.update(id="boot")
+        plant(shot, ["boot", 0.3, 0.4], 0, 0.5)
+
+        def check():
+            ws.write(self.plan, self.story)
+            return mv.load_film(job, ws.read(job / "project.json"), draft=True)
+
+        self.assertEqual(audit(check())["examples"][0][1], "slide")
+        foot["keys"] = [{"t": 0.5, "angle": 20}]
+        shot["layers"].append(
+            {"id": "peer", "image": "lamp.png", "x": 0.9, "width": 0.1}
+        )
+        shot["ribbons"] = [
+            {
+                "start": ["boot", 0.5, 0.5],
+                "end": {"keys": [[0, ["boot", 0.8, 0.8]], [0.3, ["peer", 0.4, 0.4]]]},
+                "sag": [[0, 0], [0.5, 0.1]],
+                "knit": True,
+            }
+        ]
+        check().picture(0.21)
+        self.assertTrue(mv.preview(job.name, cuts=True).exists())
+        foot["face"] = {"look": [[0, 1]]}
+        shot["checks"] += [
+            {"point": ["boot", 0.3, 0.4], "look_at": "peer"},
+            {"point": ["boot", 0.3, 0.4], "response": 0, "from": 0.4, "degrees": 10},
+        ]
+        self.assertEqual(audit(check())["failures"], 0)
+        foot["face"]["look"] = [[0, -1]]
+        self.assertEqual(audit(check())["examples"][0][1], "gaze")
+        foot["face"]["look"] = [[0, 1]]
+        foot["keys"] = []
+        self.assertEqual(audit(check())["examples"][0][1], "response")
+
     def test_contact_and_obstruction_checks(self):
         from performance import audit
         from puppet import grasp, protect

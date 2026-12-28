@@ -37,3 +37,7 @@ $mv = ".agents/skills/papercraft-music-video/scripts/music_video.py"
 Với hoạt hình nhân vật, dùng [khớp, nét mặt và kiểm tra chuyển động](references/acting.md) khi viết cảnh. Lập mốc hành động từ từng câu hát. Chọn một vật hoặc hình ảnh xuyên suốt để chuyển ý. Dành chỗ cho phản ứng của người nghe sau nhịp chính. Dùng chữ `ink` và phông viết tay đã rà dấu tiếng Việt cho phong cách mẫu.
 
 Kiểm tra bằng `audit` sau khi đặt điểm ở khớp, ngón cầm, mắt và vùng vật cấm xuyên qua. Đọc `storyboard/motion.json` và xem các khung quanh mốc bị báo. Khi dựng lại với yêu cầu giữ nguyên âm thanh, so sánh luồng AAC của cả hai bản bằng `ffmpeg -v error -i <video> -map 0:a:0 -c:a copy -f streamhash -hash sha256 -`.
+
+## Khi dựng hai nhân vật
+
+Theo [quy trình diễn xuất](references/acting.md#dựng-một-hành-động-chung), ghi mốc lấy đà, chạm, đáp lại và buông cho từng người. Chọn chân trụ, dùng IK khi cần giữ điểm chạm và điều khiển mắt trước đầu. Giữ cả hai người trong hình qua nhịp đáp lại. Chạy thêm `preview <mã-dự-án> --cuts` để xem 7 khung quanh từng lần đổi cảnh. Kiểm tra cả ảnh MP4 sau nén và độ rõ của biểu cảm khi thu nhỏ.

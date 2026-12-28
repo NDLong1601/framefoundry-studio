@@ -6,6 +6,7 @@ from math import ceil, cos, isfinite, radians, sin
 from pathlib import Path
 from random import Random
 
+import features
 import performance
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
@@ -144,6 +145,7 @@ class Layer:
     def __init__(self, source, spec, duration):
         self.parent = None
         self.source = source
+        self.face = spec.get("face")
         self.width = number(spec["width"], "width", 0.01, 3)
         self.pivot = tuple(
             number(p, "pivot", 0, 1) for p in spec.get("pivot", (0.5, 0.5))
@@ -225,6 +227,11 @@ class Layer:
                 "Một lớp vượt 32 megapixel khi phóng. Hãy giảm width hoặc scale."
             )
         sprite = self.resized(width, height)
+        if self.face:
+            overlay = features.paint(self.source.size, self.face, seconds)
+            sprite = Image.alpha_composite(
+                sprite, overlay.resize(sprite.size, Image.Resampling.LANCZOS)
+            )
         theta = radians(angle)
         dx = width * (0.5 - self.pivot[0])
         dy = height * (0.5 - self.pivot[1])

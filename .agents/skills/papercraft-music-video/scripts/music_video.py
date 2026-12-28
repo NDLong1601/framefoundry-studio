@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 import sys
@@ -169,10 +170,25 @@ def load_film(job, info, draft=False):
     )
 
 
-def preview(name, at=()):
+def preview(name, at=(), cuts=False):
     job, info = project(name)
     film = load_film(job, info, draft=True)
     times = sorted({*(s.start + (s.end - s.start) * 0.5 for s in film.scenes), *at})
+    if cuts:
+        times = sorted(
+            {
+                i / film.fps
+                for shot in film.scenes[1:]
+                for i in range(
+                    math.ceil(shot.start * film.fps - 1e-7) - 3,
+                    math.ceil(shot.start * film.fps - 1e-7) + 4,
+                )
+                if 0 <= i < film.frames
+            }
+            | set(at)
+        )
+        if not times:
+            raise ValueError("No cuts to preview")
     w, h = 216, 384
     cols = min(4, len(times))
     sheet = Image.new(
@@ -369,6 +385,7 @@ def main():
         parser.add_argument("--duration", type=float)
     check = subs.add_parser("preview")
     check.add_argument("project")
+    check.add_argument("--cuts", action="store_true")
     check.add_argument("--at", type=float, nargs="+", default=[])
     subs.add_parser("audit").add_argument("project")
     delivery = subs.add_parser("render")
@@ -402,7 +419,7 @@ def main():
             if report["failures"]:
                 return cli.exit(1)
         elif args.command == "preview":
-            print("Ảnh soát", preview(args.project, args.at))
+            print("Ảnh soát", preview(args.project, args.at, args.cuts))
         else:
             render(args.project, args.silent)
     except (

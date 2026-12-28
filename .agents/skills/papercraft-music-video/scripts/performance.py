@@ -1,7 +1,9 @@
 """Articulated cutouts, screen-space contact, camera and lyric animation."""
 
+import itertools
 from math import cos, hypot, pi, radians, sin
 
+from acting import track
 from PIL import Image, ImageDraw, ImageFilter
 
 
@@ -53,9 +55,19 @@ def ribbon(frame, named, spec, t):
         x, y = point(node.pose(t), node, (u, v))
         return x * frame.width, y * frame.height
 
-    x, y = endpoint(spec["start"])
-    end_x, end_y = endpoint(spec["end"])
-    sag = spec.get("sag", 0.08) * frame.height
+    if not spec.get("from", 0) <= t < spec.get("until", float("inf")):
+        return
+
+    def moving(pin):
+        if isinstance(pin, list):
+            return endpoint(pin)
+        keys = [(at, endpoint(anchor)) for at, anchor in pin["keys"]]
+        return tuple(track(t, [(at, p[i]) for at, p in keys]) for i in (0, 1))
+
+    x, y = moving(spec["start"])
+    end_x, end_y = moving(spec["end"])
+    sag = spec.get("sag", 0.08)
+    sag = (track(t, sag) if isinstance(sag, list) else sag) * frame.height
     pen = ImageDraw.Draw(frame)
     width = max(5, round(frame.width * spec.get("width", 0.05)))
     curve = []
@@ -75,6 +87,23 @@ def ribbon(frame, named, spec, t):
             width=max(1, round(width * weight)),
             joint="curve",
         )
+
+    if spec.get("knit"):
+        # Tangent-aligned stitches, distributed by arc length.
+        run = 0
+        for (x, y), (ex, ey) in itertools.pairwise(curve):
+            dx, dy = ex - x, ey - y
+            length = hypot(dx, dy)
+            run += length
+            if run < 0.22 * width or not length:
+                continue
+            run %= 0.22 * width
+            nx, ny = -dy / length * width * 0.33, dx / length * width * 0.33
+            pen.line(
+                [(x - nx, y - ny), (x + ny * 0.18, y - nx * 0.18), (x + nx, y + ny)],
+                fill="#ae3143",
+                width=max(1, round(width * 0.05)),
+            )
 
 
 def frame_camera(image, zoom, center):
@@ -202,6 +231,9 @@ class Lyrics:
 def audit(film):
     """Check authored joint pairs and alpha coverage at protected screen points."""
     issues = []
+    locks = {}
+    measured = set()
+    expected = {id(r) for shot in film.scenes for r in shot.checks if r.get("lock")}
     checks = 0
     for i in range(film.frames):
         t = i / film.fps
@@ -221,7 +253,24 @@ def audit(film):
                 continue
             x, y = point(state, layer, (u, v))
             checks += 1
-            if "match" in rule:
+            if "look_at" in rule:
+                target = scene.named[rule["look_at"]]
+                dx = target.pose(elapsed)[0] - x
+                gaze = track(elapsed, layer.face["look"])
+                if gaze * dx <= 0:
+                    issues.append([i, "gaze", name, target.label])
+            elif "response" in rule:
+                initial = layer.pose(rule["response"])
+                delta = abs((state[3] - initial[3] + 180) % 360 - 180)
+                if delta < rule.get("degrees", 3):
+                    issues.append([i, "response", name, round(delta, 2)])
+            elif rule.get("lock"):
+                measured.add(id(rule))
+                tx, ty = locks.setdefault(id(rule), (x, y))
+                error = hypot((x - tx) * 1080, (y - ty) * 1920)
+                if error > rule.get("px", 4):
+                    issues.append([i, "slide", name, round(error, 2)])
+            elif "match" in rule:
                 other, a, b = rule["match"]
                 target = scene.named[other]
                 tx, ty = point(target.pose(elapsed), target, (a, b))
@@ -249,6 +298,7 @@ def audit(film):
                         and target.source.getpixel((sx, sy))[3] * alpha > 128
                     ):
                         issues.append([i, rule.get("kind", "collision"), name, other])
+    issues.extend([None, "unmeasured lock"] for _ in expected - measured)
     return {
         "frames": film.frames,
         "checks": checks,

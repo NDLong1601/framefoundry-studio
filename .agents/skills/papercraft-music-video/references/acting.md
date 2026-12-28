@@ -35,3 +35,32 @@ Ví dụ một cảnh có các lớp được gắn tên và điểm đo
 ```
 
 `match` đo lệch theo pixel 1080×1920. `avoid` tra độ đục ảnh tại điểm đã chọn, dùng `kind: "face"` cho mắt và miệng. Chỉ liệt kê vật cản có thể che mặt ở phía trước. Dùng `from` và `until` theo giây trong cảnh nếu cần giới hạn thời gian đo. `protect` thêm nhiều điểm cùng lúc. Báo cáo ghi khung từ 0 và tối đa 40 ví dụ. Kiểm tra chạy trước khi xuất cảnh có khai báo checks. Nếu checks bằng 0, cần đặt điểm đo. Xem riêng mép cắt, va chạm ngoài điểm đã đặt, dải khăn, chữ và vùng bị cắt do máy quay.
+
+## Dựng một hành động chung
+
+1. Chọn chân chịu lực. Trong [acting.py](../scripts/acting.py), dùng `reach(hip, ankle, thigh_vector, shin_vector, bend=-1)` trên sân khấu 1080×1920, trước camera. Hai vector đo từ pivot tới chốt kế tiếp khi ảnh chưa xoay. Hàm trả góc tuyệt đối của hai mảnh, tọa độ gối và cổ chân thực sự đạt được. Với lớp con xoay theo cha, trừ góc cha khỏi góc tuyệt đối. Giữ giày ngang bằng góc đối của ống chân. Dùng `plant(scene, ["boot", .5, .95], start, end)` cho từng khoảng trụ. Rút ngắn sải hoặc hạ hông khi vượt tầm với.
+2. Đặt `face` trên lớp đầu có vùng mặt trống hoặc màu da tương thích. Mẫu dưới dùng tọa độ pixel của ảnh đầu gốc. Nhập hai mắt và hai mày theo thứ tự trái sang phải, mỗi hàng gồm tâm x, y, bán kính ngang, dọc và màu da. Mẫu nét vẽ dành cho mặt chibi cỡ 300 px. Canh lại kích thước nếu đổi thiết kế. Điều chỉnh `look` từ −1 đến 1 theo hướng màn hình. Chớp mắt tính theo giây tại tâm nhịp. Các trạng thái còn có listen, shy, worry, lost, bright, mischief.
+3. Dùng `track` cho đường cong lấy đà, kết thúc và nhún nhẹ, `reaction(t, frames, fps)` cho mốc trễ. Thử mắt sớm 2–3 khung, vai trễ 3–5, vải trễ 4–8. Ghi các cặp thời gian và từ điển tư thế bằng `bake` từ giây 0. Giữ cùng chiều góc tại điểm nối.
+4. Gắn vật cứng bằng grasp. Với vải mềm, đặt đầu tự do lần lượt tại các chốt đang di chuyển bằng `keys`. Dùng `from` và `until` để giới hạn đoạn hiện. Độ võng âm nâng vải lên. Kiểm tra vải có che mắt hay ngón tay trong ảnh xuất.
+5. Cho cánh tay xa đi sau người, bàn tay lộ trên vai. Chọn một điểm trên tay và một điểm độc lập trên áo để đo bằng match. Dành 4–7 khung cho phản ứng sau khi chạm. Đặt điểm nhìn riêng cho cả hai người.
+6. Đổi góc sau phản ứng. Dùng `preview --cuts` với mã dự án, đối chiếu vị trí hai người và trạng thái vật trước và sau mỗi lần cắt. Kiểm thêm cuối chuyển cảnh dài bằng --at. Xem chậm từng nhịp ôm, ngồi, đi và dừng.
+7. Kiểm bằng audit. lock đo khoảng cách tới mẫu đầu tiên trong khoảng trụ. look_at kiểm chiều ngang giữa mắt và đích. response đo thay đổi góc đầu so với giây kích thích. Mọi thời gian đều cục bộ theo cảnh. Các phép đo không xác nhận ý nghĩa cảm xúc hoặc phần ảnh bị che, cần xem lại ở cỡ điện thoại.
+
+Ví dụ cấu hình lớp đầu
+
+```json
+{"face":{"eyes":[[92,143,14,22,"#e8aa77"],[168,156,24,23,"#edb37f"]],"brows":[[96,98,14,6,"#e1a370"],[161,109,12,5,"#e7a978"]],"mouth":[119,195],"skin":"#efb480","cheeks":[[88,174],[167,191]],"beats":[[0,"listen"],[0.65,"startle"],[1.2,"relief"],[1.8,"laugh"]],"look":[[0,0.3],[0.4,-1]],"blinks":[0.8]}}
+```
+
+Ví dụ dải khăn và kiểm tra trong cảnh có các lớp collar, cheek, head, peer và boot
+
+```json
+{
+  "ribbons":[{"start":["collar",0.8,0.5],"end":{"keys":[[0,["collar",1,2]],[0.47,["cheek",0.5,0.5]]]},"sag":[[0,0.04],[0.4,-0.02]],"knit":true}],
+  "checks":[
+    {"point":["boot",0.5,0.95],"lock":true,"from":0,"until":0.5,"px":4},
+    {"point":["head",0.5,0.5],"look_at":"peer","from":0.42,"until":0.55},
+    {"point":["head",0.5,0.5],"response":0.47,"degrees":4,"from":0.65,"until":0.74}
+  ]
+}
+```
