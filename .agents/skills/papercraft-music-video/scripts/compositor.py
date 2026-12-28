@@ -286,7 +286,12 @@ class Scene:
             Layer(load(layer["image"]), layer, span) for layer in spec.get("layers", [])
         ]
         self.named = performance.bind(self.layers, spec.get("layers", []))
-        self.ribbons = spec.get("ribbons", [])
+        self.ribbons = {}
+        for ribbon in spec.get("ribbons", []):
+            before = ribbon.get("before")
+            if before is not None and before not in self.named:
+                raise ValueError(f"Unknown ribbon layer {before}")
+            self.ribbons.setdefault(before, []).append(ribbon)
         self.checks = spec.get("checks", [])
         self.camera = spec.get("camera", {})
         self.zoom = [number(self.camera.get(k, 1), k, 1, 3) for k in ("start", "end")]
@@ -311,8 +316,11 @@ class Scene:
     def picture(self, seconds):
         frame = self.background.copy()
         for layer in self.layers:
+            if layer.label:
+                for ribbon in self.ribbons.get(layer.label, ()):
+                    performance.ribbon(frame, self.named, ribbon, seconds - self.start)
             layer.paint(frame, max(0, seconds - self.start))
-        for ribbon in self.ribbons:
+        for ribbon in self.ribbons.get(None, ()):
             performance.ribbon(frame, self.named, ribbon, seconds - self.start)
         if self.particles:
             color, fall = PARTICLES[self.particles]

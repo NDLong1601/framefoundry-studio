@@ -64,3 +64,15 @@ Ví dụ dải khăn và kiểm tra trong cảnh có các lớp collar, cheek, h
   ]
 }
 ```
+
+## Khăn bay theo bước chân
+
+Ở cảnh hai người đứng cùng mặt phẳng, đặt đế giày trên cùng đường nền rồi so độ cao từ giày đến đỉnh đầu với cảnh kế. Khi chỉnh tỉ lệ, thay cả chiều rộng lớp con, tọa độ các khớp gốc và bóng chân quanh điểm trụ. Rà lại bước cuối bằng lock.
+
+Với đuôi khăn tự do, thay lớp hình chữ nhật cứng bằng một phần tử trong `ribbons` như sau.
+
+```json
+{"start":["collar",0.1,0.54],"before":"collar","length":0.234,"width":0.042,"wind":[[0,1],[1.7,0.9],[2.1,0.25],[2.35,0.4],[2.8,0.22]]}
+```
+
+Ghim start vào mép trái cổ áo. before chỉ lớp vẽ ngay sau đuôi khăn. Bỏ before để vẽ trên cùng. length và width theo chiều rộng khung. Từng cặp wind ghi giây trong cảnh và sức gió từ 0 (rủ xuống) đến 1 (bay về trái). Giảm gió khi dừng, cho vải nảy nhẹ một lần rồi hạ. Độ cong truyền chậm tới tua khăn trong 0,24 giây. Kiểm tra ngay trước và sau lúc dừng để khăn không vắt qua mắt hoặc biến mất sau thân. Khi hai đầu đều được giữ, dùng end và sag thay cho wind.

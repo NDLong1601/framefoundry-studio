@@ -166,6 +166,41 @@ class MusicVideoTests(unittest.TestCase):
         foot["keys"] = []
         self.assertEqual(audit(check())["examples"][0][1], "response")
 
+    def test_wind_carries_a_constant_length_tail_behind_collar(self):
+        from performance import tail_curve
+
+        wind = [[0, 1], [0.22, 0]]
+        for t in (0, 0.12, 0.24, 0.5):
+            pts = tail_curve(t, wind, 160)
+            self.assertEqual(pts[0], (0, 0))
+            self.assertAlmostEqual(sum(math.dist(a, b) for a, b in pairwise(pts)), 160)
+        self.assertLess(tail_curve(0, wind, 160)[-1][0], -120)
+        self.assertGreater(tail_curve(0.5, wind, 160)[-1][1], 120)
+        job = mv.create("Wind", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        scene = self.story["scenes"][0]
+        scene["layers"][0].update(id="collar", x=0.6, keys=[])
+        tail = {
+            "start": ["collar", 0.5, 0.5],
+            "width": 0.06,
+            "length": 0.35,
+            "wind": wind,
+            "before": "collar",
+        }
+        scene["ribbons"] = [tail]
+
+        def render():
+            ws.write(self.plan, self.story)
+            film = mv.load_film(job, ws.read(job / "project.json"), draft=True)
+            return film.picture(0, False)
+
+        behind = render()
+        del tail["before"]
+        self.assertNotEqual(behind.tobytes(), render().tobytes())
+        tail["before"] = "unknown"
+        with self.assertRaisesRegex(ValueError, "Unknown ribbon layer"):
+            render()
+
     def test_contact_and_obstruction_checks(self):
         from performance import audit
         from puppet import grasp, protect

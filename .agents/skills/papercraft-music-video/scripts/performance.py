@@ -65,6 +65,9 @@ def ribbon(frame, named, spec, t):
         return tuple(track(t, [(at, p[i]) for at, p in keys]) for i in (0, 1))
 
     x, y = moving(spec["start"])
+    if "wind" in spec:
+        flowing_tail(frame, (x, y), spec, t)
+        return
     end_x, end_y = moving(spec["end"])
     sag = spec.get("sag", 0.08)
     sag = (track(t, sag) if isinstance(sag, list) else sag) * frame.height
@@ -305,3 +308,86 @@ def audit(film):
         "failures": len(issues),
         "examples": issues[:40],
     }
+
+
+def tail_curve(t, wind, length):
+    """Integrate equal lengths from collar to hem. Wind travels down the fabric."""
+    x = y = 0
+    points = [(0, 0)]
+    for i in range(64):
+        u = (i + 0.5) / 64
+        strength = track(t - 0.24 * u, wind)
+        angle = radians(
+            84
+            - 79 * strength
+            - 39 * (1 - u) ** 5
+            + (6 + 23 * strength) * sin(8.4 * u - 7.4 * t + 0.2)
+            + 6 * u * sin(11.7 * t - 4 * u)
+        )
+        x -= cos(angle) * length / 64
+        y += sin(angle) * length / 64
+        points.append((x, y))
+    return points
+
+
+def flowing_tail(frame, anchor, spec, t):
+    """Shade a woven strip along the curve normal, with a hem and loose fringe."""
+    length = spec["length"] * frame.width
+    width = spec["width"] * frame.width
+    if not 0 < width <= length <= frame.width:
+        raise ValueError("Invalid fabric dimensions")
+    curve = tail_curve(t, spec["wind"], length)
+    pad = round(width * 1.5) + 3
+    left = min(x for x, y in curve) - pad
+    top = min(y for x, y in curve) - pad
+    size = (
+        round(max(x for x, y in curve) - left) + pad,
+        round(max(y for x, y in curve) - top) + pad,
+    )
+    patch = Image.new("RGBA", tuple(2 * n for n in size))
+    pen = ImageDraw.Draw(patch)
+
+    def pt(i, u, extension=0):
+        x, y = curve[i]
+        a, b = curve[max(i - 1, 0)]
+        c, d = curve[min(i + 1, 64)]
+        scale = hypot(c - a, d - b)
+        dx, dy = (c - a) / scale, (d - b) / scale
+        offset = width * u * (0.88 + 0.12 * sin(i / 14 - 4 * t))
+        return round(2 * (x - left + dy * offset + extension * dx)), round(
+            2 * (y - top - dx * offset + extension * dy)
+        )
+
+    def band(a, b, color, start=0, end=64):
+        pen.polygon(
+            [pt(i, a) for i in range(start, end + 1)]
+            + [pt(i, b) for i in range(end, start - 1, -1)],
+            fill=color,
+        )
+
+    for k in range(9):
+        u = (k - 4) * 0.104
+        pen.line(
+            [
+                pt(64, u),
+                pt(64, u + 0.03 * sin(t * 5 + k), width * (0.34 + 0.06 * sin(k * 4))),
+            ],
+            fill="#a02339" if k % 2 else "#d04a55",
+            width=max(2, round(0.12 * width)),
+        )
+    band(-0.5, 0.54, "#852439")
+    band(-0.5, 0.43, "#bd354b")
+    band(-0.48, -0.39, "#ef7c77")
+    band(-0.35, 0.25, "#d84c59")
+    for i in range(2, 58, 2):
+        pen.line(
+            [pt(i, -0.35), pt(i + 1, 0), pt(i, 0.34)],
+            fill="#bd384b",
+            width=max(1, round(width * 0.045)),
+        )
+    for i in (58, 61):
+        band(-0.49, 0.42, "#ffbb92", i, i + 1)
+    frame.alpha_composite(
+        patch.resize(size, Image.Resampling.LANCZOS),
+        (round(anchor[0] + left), round(anchor[1] + top)),
+    )
