@@ -4,6 +4,7 @@ import itertools
 from math import cos, hypot, pi, radians, sin
 
 from acting import track
+from direction import action_time
 from PIL import Image, ImageDraw, ImageFilter
 
 
@@ -66,7 +67,8 @@ def ribbon(frame, named, spec, t):
 
     x, y = moving(spec["start"])
     if "wind" in spec:
-        flowing_tail(frame, (x, y), spec, t)
+        goal = moving(spec["end"]) if "end" in spec else None
+        flowing_tail(frame, (x, y), spec, t, goal)
         return
     end_x, end_y = moving(spec["end"])
     sag = spec.get("sag", 0.08)
@@ -156,7 +158,7 @@ class Lyrics:
         self.sprites = []
         w, h = size
         top = round(h * cue.get("y", 0.10))
-        stroke = max(2, round(w * 0.0037))
+        stroke = max(2, round(w * cue.get("outline", 0.0037)))
         i = 0
         for line in lines:
             x = (w - font.getlength(line)) / 2
@@ -241,29 +243,43 @@ def audit(film):
     for i in range(film.frames):
         t = i / film.fps
         scene = film.at(t)
-        elapsed = max(0, t - scene.start)
+        wall = max(0, t - scene.start)
+        elapsed = action_time(wall, scene.hold)
+        if i and film.at((i - 1) / film.fps) is not scene:
+            old = film.at((i - 1) / film.fps)
+            for pin in scene.handoffs:
+                checks += 1
+                error = tail_jump(
+                    old, scene, pin, (i - 1) / film.fps - old.start, elapsed
+                )
+                if error > pin.get("px", 8):
+                    issues.append([i, "handoff", pin["id"], round(error, 2)])
         for rule in scene.checks:
             if (
                 not rule.get("from", 0)
-                <= elapsed
+                <= wall
                 < rule.get("until", scene.end - scene.start)
             ):
                 continue
             name, u, v = rule["point"]
             layer = scene.named[name]
-            state = layer.pose(elapsed)
+            state = layer.pose(wall if layer.realtime else elapsed)
             if state[-1] < 0.5:
                 continue
             x, y = point(state, layer, (u, v))
             checks += 1
             if "look_at" in rule:
                 target = scene.named[rule["look_at"]]
-                dx = target.pose(elapsed)[0] - x
+                dx = target.pose(wall if target.realtime else elapsed)[0] - x
                 gaze = track(elapsed, layer.face["look"])
                 if gaze * dx <= 0:
                     issues.append([i, "gaze", name, target.label])
             elif "response" in rule:
-                initial = layer.pose(rule["response"])
+                initial = layer.pose(
+                    rule["response"]
+                    if layer.realtime
+                    else action_time(rule["response"], scene.hold)
+                )
                 delta = abs((state[3] - initial[3] + 180) % 360 - 180)
                 if delta < rule.get("degrees", 3):
                     issues.append([i, "response", name, round(delta, 2)])
@@ -276,14 +292,18 @@ def audit(film):
             elif "match" in rule:
                 other, a, b = rule["match"]
                 target = scene.named[other]
-                tx, ty = point(target.pose(elapsed), target, (a, b))
+                tx, ty = point(
+                    target.pose(wall if target.realtime else elapsed), target, (a, b)
+                )
                 error = hypot((x - tx) * 1080, (y - ty) * 1920)
                 if error > rule.get("px", 6):
                     issues.append([i, "joint", name, other, round(error, 1)])
             else:
                 for other in rule["avoid"]:
                     target = scene.named[other]
-                    cx, cy, s, angle, alpha = target.pose(elapsed)
+                    cx, cy, s, angle, alpha = target.pose(
+                        wall if target.realtime else elapsed
+                    )
                     dx, dy = x - cx, (y - cy) * 16 / 9
                     a = radians(angle)
                     k = target.source.width / (s * target.width)
@@ -330,13 +350,25 @@ def tail_curve(t, wind, length):
     return points
 
 
-def flowing_tail(frame, anchor, spec, t):
+def flowing_tail(frame, anchor, spec, t, goal=None):
     """Shade a woven strip along the curve normal, with a hem and loose fringe."""
     length = spec["length"] * frame.width
     width = spec["width"] * frame.width
     if not 0 < width <= length <= frame.width:
         raise ValueError("Invalid fabric dimensions")
-    curve = tail_curve(t, spec["wind"], length)
+    phase = t + spec.get("phase", 0)
+    curve = tail_curve(phase, spec["wind"], length)
+    if goal:
+        mix = track(t, spec["catch"])
+        sag = track(t, spec["sag"]) * frame.height
+        dx, dy = goal[0] - anchor[0], goal[1] - anchor[1]
+        curve = [
+            (
+                x * (1 - mix) + mix * dx * i / 64,
+                y * (1 - mix) + mix * (dy * i / 64 + sag * sin(pi * i / 64)),
+            )
+            for i, (x, y) in enumerate(curve)
+        ]
     pad = round(width * 1.5) + 3
     left = min(x for x, y in curve) - pad
     top = min(y for x, y in curve) - pad
@@ -351,9 +383,9 @@ def flowing_tail(frame, anchor, spec, t):
         x, y = curve[i]
         a, b = curve[max(i - 1, 0)]
         c, d = curve[min(i + 1, 64)]
-        scale = hypot(c - a, d - b)
+        scale = max(1e-6, hypot(c - a, d - b))
         dx, dy = (c - a) / scale, (d - b) / scale
-        offset = width * u * (0.88 + 0.12 * sin(i / 14 - 4 * t))
+        offset = width * u * (0.88 + 0.12 * sin(i / 14 - 4 * phase))
         return round(2 * (x - left + dy * offset + extension * dx)), round(
             2 * (y - top - dx * offset + extension * dy)
         )
@@ -365,7 +397,7 @@ def flowing_tail(frame, anchor, spec, t):
             fill=color,
         )
 
-    for k in range(9):
+    for k in range(9 if t < spec.get("tuck", float("inf")) else 0):
         u = (k - 4) * 0.104
         pen.line(
             [
@@ -391,3 +423,47 @@ def flowing_tail(frame, anchor, spec, t):
         patch.resize(size, Image.Resampling.LANCZOS),
         (round(anchor[0] + left), round(anchor[1] + top)),
     )
+
+
+def tail_jump(old, new, rule, previous, current):
+    """Compare free hem and collar pin relative to the same garment across a cut."""
+
+    def sample(scene, t):
+        candidates = [
+            r
+            for group in scene.ribbons.values()
+            for r in group
+            if r.get("id") == rule["id"]
+        ]
+        if len(candidates) != 1 or "wind" not in candidates[0]:
+            raise ValueError(f"Missing or duplicate free tail {rule['id']}")
+        tail = candidates[0]
+        if not tail.get("from", 0) <= t < tail.get("until", float("inf")):
+            raise ValueError("Tail is hidden at cut")
+        start = tail["start"]
+        if isinstance(start, dict):
+            keys = start["keys"]
+            label = keys[0][1][0]
+            if any(pin[0] != label for _, pin in keys):
+                raise ValueError("Expected one garment")
+            u, v = (track(t, [(at, pin[j]) for at, pin in keys]) for j in (1, 2))
+        else:
+            label, u, v = start
+        if label != rule["garment"] or (
+            "catch" in tail and track(t, tail["catch"]) != 0
+        ):
+            raise ValueError("Expected a free tail on the same garment")
+        collar = scene.named[label]
+        unit = collar.width * collar.pose(t)[2]
+        x, y = tail_curve(t + tail.get("phase", 0), tail["wind"], tail["length"])[-1]
+        return (
+            u,
+            v * collar.source.height / collar.source.width,
+            x / unit,
+            y / unit,
+            tail["width"] / unit,
+        ), unit
+
+    a, _ = sample(old, action_time(previous, old.hold))
+    b, width = sample(new, current)
+    return 1080 * width * hypot(*(x - y for x, y in zip(a, b, strict=True)))

@@ -83,6 +83,7 @@ def bake(layer, samples):
 
 # opening, brow lift, inner brow slope, smile, mouth opening, blush, gaze down
 EMOTIONS = {
+    "yawn": (0, 0.65, 0.5, 0.05, 1, 0.25, 0),
     "listen": (1, 0, 0, 0.35, 0, 0.2, 0),
     "startle": (1.08, 1, 0, 0, 0.85, 0.25, 0),
     "shy": (0.78, 0.15, 0.55, 0.55, 0, 0.95, 0.55),

@@ -201,6 +201,101 @@ class MusicVideoTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown ribbon layer"):
             render()
 
+    def test_frozen_action_keeps_realtime_layers_and_lyrics_moving(self):
+        from direction import action_time, aside, place_group
+
+        job = mv.create("Frost", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        scene = self.story["scenes"][0]
+        scene.update(freeze=[0.12, 0.49], particles="snow")
+        scene["layers"][0]["id"] = "lamp"
+        scene["beams"] = [
+            {
+                "source": ["lamp", 0.5, 0.5],
+                "path": [[0, 0.4, 0.6], [0.4, 0.2, 0.4]],
+                "power": [[0, 0.8]],
+            }
+        ]
+        self.story["captions"][0].update(style="ink", outline=0.002, font_scale=0.09)
+
+        def load():
+            ws.write(self.plan, self.story)
+            return mv.load_film(job, ws.read(job / "project.json"), draft=True)
+
+        self.assertAlmostEqual(action_time(0.56, scene["freeze"]), 0.19)
+        movie = load()
+        a, b = 0.16, 0.38
+        self.assertEqual(
+            movie.picture(a, False).tobytes(), movie.picture(b, False).tobytes()
+        )
+        self.assertNotEqual(movie.picture(a).tobytes(), movie.picture(b).tobytes())
+        note = aside(mv.FONT, "Gió lên")
+        note.save(job / "assets/note.png")
+        layers = [
+            {
+                "image": "note.png",
+                "id": "note",
+                "width": 0.3,
+                "realtime": True,
+                "x": 0.1,
+                "y": 0.1,
+                "keys": [{"t": 0.5, "x": 0.5}],
+            }
+        ]
+        place_group(layers, [0.1, 0.1], [0.3, 0.3], 0.5)
+        self.assertAlmostEqual(layers[0]["keys"][0]["x"], 0.5)
+        scene["layers"].extend(layers)
+        film = load()
+        self.assertNotEqual(
+            film.picture(a, False).tobytes(), film.picture(b, False).tobytes()
+        )
+        scene["freeze"] = [0.41, 0.1]
+        with self.assertRaisesRegex(ValueError, "Freeze"):
+            load()
+
+    def test_scarf_cut_uses_garment_scale_and_free_end(self):
+        from performance import audit
+
+        job = mv.create("Wind shift", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        first, second = self.story["scenes"]
+        for i, scene in enumerate([first, second]):
+            scale = 1 + 0.2 * i
+            scene["layers"] = [
+                {"image": "lamp.png", "width": 0.25 * scale, "id": "collar"}
+            ]
+            scene["ribbons"] = [
+                {
+                    "id": "tail",
+                    "start": ["collar", 0.1, 0.5],
+                    "width": 0.04 * scale,
+                    "length": 0.24 * scale,
+                    "wind": [[0, 1], [0.8, -1]],
+                    "phase": i * 17 / 30,
+                }
+            ]
+        second["handoffs"] = [{"id": "tail", "garment": "collar", "px": 3}]
+        tail = second["ribbons"][0]
+        tail.update(
+            end=["collar", 1.7, 0.5],
+            catch=[[0, 0], [0.4, 1]],
+            sag=[[0, 0.1]],
+            tuck=0.32,
+        )
+
+        def run():
+            ws.write(self.plan, self.story)
+            film = mv.load_film(job, ws.read(job / "project.json"), draft=True)
+            film.picture(1.04)
+            return audit(film)
+
+        self.assertEqual(run()["failures"], 0)
+        tail["start"][1] = 0.84
+        self.assertEqual(run()["examples"][0][:3], [18, "handoff", "tail"])
+        second["ribbons"] = []
+        with self.assertRaisesRegex(ValueError, "Missing"):
+            run()
+
     def test_contact_and_obstruction_checks(self):
         from performance import audit
         from puppet import grasp, protect

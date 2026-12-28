@@ -343,7 +343,7 @@ def check_motion(job, film):
 def render(name, silent=False):
     job, info = project(name)
     film = load_film(job, info)
-    if any(scene.checks for scene in film.scenes):
+    if any(scene.checks or scene.handoffs for scene in film.scenes):
         report = check_motion(job, film)
         if report["failures"]:
             raise ValueError(f"Kiểm tra va chạm trong {job / 'storyboard/motion.json'}")

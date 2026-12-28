@@ -41,3 +41,7 @@ Kiểm tra bằng `audit` sau khi đặt điểm ở khớp, ngón cầm, mắt 
 ## Khi dựng hai nhân vật
 
 Theo [quy trình diễn xuất](references/acting.md#dựng-một-hành-động-chung), ghi mốc lấy đà, chạm, đáp lại và buông cho từng người. Chọn chân trụ, dùng IK khi cần giữ điểm chạm và điều khiển mắt trước đầu. Giữ cả hai người trong hình qua nhịp đáp lại. Chạy thêm `preview <mã-dự-án> --cuts` để xem 7 khung quanh từng lần đổi cảnh. Kiểm tra cả ảnh MP4 sau nén và độ rõ của biểu cảm khi thu nhỏ.
+
+## Từ câu hát đến hành động
+
+Với MV kể chuyện, đọc [Dàn cảnh và nối động tác](references/direction.md) trước khi dựng. Ghi rõ ai làm gì, vật nào thay đổi và ai đáp lại. Dùng `beams` cho đèn có nguồn, `freeze` cho nhịp dừng hình, `realtime` cho hiệu ứng tiếp tục, `catch` cho lúc vải chạm đích và `handoffs` để đo qua cắt. Giữ vùng trống cho phụ đề và lời phụ. Kiểm tra nhịp màu theo cảm xúc, xem lại khi tắt tiếng và duyệt các mốc tương ứng trên MP4 đã xuất.

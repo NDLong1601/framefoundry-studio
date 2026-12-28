@@ -6,6 +6,7 @@ from math import ceil, cos, isfinite, radians, sin
 from pathlib import Path
 from random import Random
 
+import direction
 import features
 import performance
 from PIL import Image, ImageDraw, ImageFont, ImageOps
@@ -87,10 +88,19 @@ class Caption:
         font, lines = text_layout(
             text,
             font_path,
-            round(width * (0.086 if kinetic else 0.063)),
+            round(
+                width
+                * (
+                    number(cue.get("font_scale", 0.086), "font_scale", 0.05, 0.11)
+                    if kinetic
+                    else 0.063
+                )
+            ),
             round(width * (0.87 if kinetic else 0.82)),
             min_size=round(width * 0.044) if kinetic else 34,
         )
+        if kinetic:
+            number(cue.get("outline", 0.0037), "outline", 0, 0.02)
         self.ink = performance.Lyrics(cue, size, font, lines) if kinetic else None
         if self.ink:
             number(cue.get("y", 0.10), "y", 0.08, 0.23)
@@ -145,6 +155,7 @@ class Layer:
     def __init__(self, source, spec, duration):
         self.parent = None
         self.source = source
+        self.realtime = spec.get("realtime", False)
         self.face = spec.get("face")
         self.width = number(spec["width"], "width", 0.01, 3)
         self.pivot = tuple(
@@ -286,6 +297,21 @@ class Scene:
             Layer(load(layer["image"]), layer, span) for layer in spec.get("layers", [])
         ]
         self.named = performance.bind(self.layers, spec.get("layers", []))
+        self.handoffs = spec.get("handoffs", [])
+        if self.handoffs and index == 0:
+            raise ValueError("A handoff needs a preceding scene")
+        self.hold = spec.get("freeze")
+        if self.hold is not None and (
+            len(self.hold) != 2 or not 0 <= self.hold[0] < self.hold[1] <= span
+        ):
+            raise ValueError("Freeze outside scene")
+        self.beams = spec.get("beams", [])
+        for beam in self.beams:
+            if beam["source"][0] not in self.named:
+                raise ValueError("Missing source for light beam")
+            number(beam.get("radius", 0.14), "radius", 0.001, 2)
+            for _, power in beam["power"]:
+                number(power, "power", 0, 1)
         self.ribbons = {}
         for ribbon in spec.get("ribbons", []):
             before = ribbon.get("before")
@@ -315,11 +341,20 @@ class Scene:
 
     def picture(self, seconds):
         frame = self.background.copy()
+        wall = max(0, seconds - self.start)
+        local = direction.action_time(wall, self.hold)
+        seconds = self.start + local
         for layer in self.layers:
             if layer.label:
                 for ribbon in self.ribbons.get(layer.label, ()):
                     performance.ribbon(frame, self.named, ribbon, seconds - self.start)
-            layer.paint(frame, max(0, seconds - self.start))
+            layer.paint(frame, wall if layer.realtime else local)
+            for beam in self.beams:
+                if beam["source"][0] == layer.label:
+                    origin = performance.point(
+                        layer.pose(local), layer, beam["source"][1:]
+                    )
+                    direction.light(frame, origin, beam, local)
         for ribbon in self.ribbons.get(None, ()):
             performance.ribbon(frame, self.named, ribbon, seconds - self.start)
         if self.particles:
