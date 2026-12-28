@@ -96,6 +96,54 @@ class MusicVideoTests(unittest.TestCase):
         }
         ws.write(self.plan, self.story)
 
+    def test_contact_and_obstruction_checks(self):
+        from performance import audit
+        from puppet import grasp, protect
+
+        job = mv.create("Gặp nhau", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        scene = self.story["scenes"][0]
+        scene["checks"] = []
+        hand = scene["layers"][0]
+        hand["id"] = "hand"
+        hand["keys"][0].update(angle=73, scale=1.4)
+        prop = {"id": "ring", "image": "lamp.png", "width": 0.1}
+        scene["layers"].append(grasp(scene, "hand", [0.65, 0.28], prop, [0.5, 0.5]))
+
+        def run():
+            ws.write(self.plan, self.story)
+            return audit(mv.load_film(job, ws.read(job / "project.json"), draft=True))
+
+        self.assertEqual(run()["failures"], 0)
+        protect(scene, "hand", [(0.65, 0.28)], ["ring"])
+        self.assertEqual(run()["failures"], 18)
+        prop["pivot"] = [0.01, 0.01]
+        self.assertEqual(run()["examples"][0][1], "joint")
+        hand["attach"] = ["ring", 0.5, 0.5]
+        with self.assertRaisesRegex(ValueError, "Vòng lặp"):
+            run()
+
+    def test_ink_camera_and_wipes(self):
+        from puppet import beat
+
+        job = mv.create("Nắng", lyrics=self.lyrics, duration=1.2)
+        self.stage(job)
+        first, second = self.story["scenes"]
+        caption = self.story["captions"][0]
+        caption.update(style="ink", accent=["Đèn"])
+        first["camera"] = {"start": 1.1, "end": 1}
+        self.assertAlmostEqual(beat(first, caption, 1, -0.03), 0.17)
+        for transition in ["iris", "scarf"]:
+            second["transition"] = transition
+            ws.write(self.plan, self.story)
+            film = mv.load_film(job, ws.read(job / "project.json"), draft=True)
+            self.assertNotEqual(
+                film.picture(0.16).tobytes(), film.picture(0.16, False).tobytes()
+            )
+            self.assertNotEqual(
+                film.picture(0.71).tobytes(), film.picture(0.81).tobytes()
+            )
+
     def test_shots_motion_and_timed_text(self):
         job = mv.create("Đèn lên", lyrics=self.lyrics, duration=1.2)
         self.stage(job)

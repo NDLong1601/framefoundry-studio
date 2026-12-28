@@ -23,6 +23,7 @@ $py = ".\.venv\Scripts\python.exe"
 $mv = ".agents/skills/papercraft-music-video/scripts/music_video.py"
 & $py -B -X utf8 $mv new "Tên video" --audio "đoạn-nhạc.wav" --lyrics "lời.txt"
 & $py -B -X utf8 $mv preview ten-video-01 --at 0.7 2.1
+& $py -B -X utf8 $mv audit ten-video-01
 & $py -B -X utf8 $mv render ten-video-01
 ```
 
@@ -30,3 +31,9 @@ $mv = ".agents/skills/papercraft-music-video/scripts/music_video.py"
 2. Viết `papercraft/films/<mã-dự-án>/music-video.json` theo [cú pháp dựng](references/timeline.md). Đặt ảnh nền và PNG trong suốt trong `projects/papercraft/<mã-dự-án>/assets/`. Dùng ImageGen hoặc tài nguyên người dùng đưa để chuẩn bị lớp hình. Giữ cùng một thiết kế nhân vật qua các tư thế và biểu cảm. Dùng công cụ dựng hình, cắt lớp và keyframe cho chuyển động.
 3. Mở ảnh từ `preview`, kiểm chính tả có dấu, độ tương phản, vị trí mặt, tay, chữ và đạo cụ ở các mốc quan trọng. Cắt cảnh theo chuyển ý hoặc nhấn âm nhạc đã nghe. Cho đoạn nhạc lặng đủ khoảng trống.
 4. Chạy `render`, xem bản MP4 và bìa do lệnh in ra. Rà lúc vào chữ, cảnh cắt, đoạn kết và âm thanh. Sửa nguồn rồi xuất lại khi cần. Bản giao nằm ở `output/papercraft/<mã-dự-án>/vNNN/`. Trả hai đường dẫn `video.mp4` và `cover.jpg` của phiên bản đã duyệt.
+
+## Đạo diễn theo lời và diễn xuất
+
+Với hoạt hình nhân vật, dùng [khớp, nét mặt và kiểm tra chuyển động](references/acting.md) khi viết cảnh. Lập mốc hành động từ từng câu hát. Chọn một vật hoặc hình ảnh xuyên suốt để chuyển ý. Dành chỗ cho phản ứng của người nghe sau nhịp chính. Dùng chữ `ink` và phông viết tay đã rà dấu tiếng Việt cho phong cách mẫu.
+
+Kiểm tra bằng `audit` sau khi đặt điểm ở khớp, ngón cầm, mắt và vùng vật cấm xuyên qua. Đọc `storyboard/motion.json` và xem các khung quanh mốc bị báo. Khi dựng lại với yêu cầu giữ nguyên âm thanh, so sánh luồng AAC của cả hai bản bằng `ffmpeg -v error -i <video> -map 0:a:0 -c:a copy -f streamhash -hash sha256 -`.

@@ -6,6 +6,7 @@ from math import ceil, cos, isfinite, radians, sin
 from pathlib import Path
 from random import Random
 
+import performance
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 POSE = {
@@ -81,9 +82,18 @@ class Caption:
             if sorted(self.words) != self.words or self.words[-1] >= self.end:
                 raise ValueError("Mốc từ cần tăng theo thứ tự và nằm trước cuối câu.")
         width, height = size
+        kinetic = cue.get("style") == "ink"
         font, lines = text_layout(
-            text, font_path, round(width * 0.063), round(width * 0.82)
+            text,
+            font_path,
+            round(width * (0.086 if kinetic else 0.063)),
+            round(width * (0.87 if kinetic else 0.82)),
+            min_size=round(width * 0.044) if kinetic else 34,
         )
+        self.ink = performance.Lyrics(cue, size, font, lines) if kinetic else None
+        if self.ink:
+            number(cue.get("y", 0.10), "y", 0.08, 0.23)
+            return
         self.lines = []
         top = round(
             height * number(cue.get("y", 0.11), "Vị trí dọc của lời", 0.08, 0.23)
@@ -111,6 +121,8 @@ class Caption:
             top += max(patch.height + stroke, round(font.size * 1.18))
 
     def paint(self, frame, seconds):
+        if self.ink:
+            return self.ink.paint(frame, seconds)
         if self.words is not None and not self.start <= seconds < self.end:
             return
         remaining = (
@@ -130,6 +142,7 @@ class Caption:
 
 class Layer:
     def __init__(self, source, spec, duration):
+        self.parent = None
         self.source = source
         self.width = number(spec["width"], "width", 0.01, 3)
         self.pivot = tuple(
@@ -162,6 +175,25 @@ class Layer:
         self.last_sprite = None
 
     def pose(self, seconds):
+        state = self.local_pose(seconds)
+        if self.parent is None:
+            return state
+        parent = self.parent.pose(seconds)
+        u, v = self.pin
+        x, y = performance.point(
+            parent,
+            self.parent,
+            (u + state[0] - self.keys[0][1][0], v + state[1] - self.keys[0][1][1]),
+        )
+        return (
+            x,
+            y,
+            state[2] * parent[2],
+            state[3] + (parent[3] if self.follow else 0),
+            state[4] * parent[4],
+        )
+
+    def local_pose(self, seconds):
         i = bisect_right(self.times, seconds) - 1
         start, left, _ = self.keys[i]
         if i == len(self.keys) - 1:
@@ -222,11 +254,11 @@ class Scene:
             raise ValueError("Mỗi cảnh cần có ít nhất một khung hình.")
         span = self.end - self.start
         self.transition = spec.get("transition", "cut")
-        if self.transition not in {"cut", "paper", "dissolve"} or (
+        if self.transition not in {"cut", "paper", "dissolve", "iris", "scarf"} or (
             index == 0 and self.transition != "cut"
         ):
             raise ValueError(
-                "Chuyển cảnh cần là cut, paper hoặc dissolve. Cảnh đầu dùng cut."
+                "Chuyển cảnh cần là cut, paper, iris, scarf hoặc dissolve. Cảnh đầu dùng cut."
             )
         self.fade = (
             0
@@ -246,6 +278,11 @@ class Scene:
         self.layers = [
             Layer(load(layer["image"]), layer, span) for layer in spec.get("layers", [])
         ]
+        self.named = performance.bind(self.layers, spec.get("layers", []))
+        self.ribbons = spec.get("ribbons", [])
+        self.checks = spec.get("checks", [])
+        self.camera = spec.get("camera", {})
+        self.zoom = [number(self.camera.get(k, 1), k, 1, 3) for k in ("start", "end")]
         self.particles = spec.get("particles")
         if self.particles is not None and self.particles not in PARTICLES:
             raise ValueError("particles cần là snow, dust hoặc petals.")
@@ -268,6 +305,8 @@ class Scene:
         frame = self.background.copy()
         for layer in self.layers:
             layer.paint(frame, max(0, seconds - self.start))
+        for ribbon in self.ribbons:
+            performance.ribbon(frame, self.named, ribbon, seconds - self.start)
         if self.particles:
             color, fall = PARTICLES[self.particles]
             pen = ImageDraw.Draw(frame)
@@ -276,7 +315,11 @@ class Scene:
                 y = ((y + seconds * speed * fall) % 1) * frame.height
                 r = radius * frame.width / 1080
                 pen.ellipse((x - r, y - r, x + r, y + r), fill=color)
-        return frame
+        u = max(0, min(1, (seconds - self.start) / (self.end - self.start)))
+        zoom = self.zoom[0] + (self.zoom[1] - self.zoom[0]) * u * u * (3 - 2 * u)
+        return performance.frame_camera(
+            frame, zoom, self.camera.get("center", (0.5, 0.5))
+        )
 
 
 class Film:
@@ -325,16 +368,20 @@ class Film:
         if self.cover_at >= duration:
             raise ValueError("cover_at cần nằm trước cuối phim.")
 
+    def at(self, seconds):
+        return self.scenes[bisect_right(self.starts, seconds + 1e-8) - 1]
+
     def picture(self, seconds, captions=True):
-        i = bisect_right(self.starts, seconds + 1e-8) - 1
-        scene = self.scenes[i]
+        scene = self.at(seconds)
         picture = scene.picture(seconds)
         if scene.fade and seconds - scene.start < scene.fade:
             last_frame = ceil(scene.start * self.fps - 1e-7) - 1
-            previous = self.scenes[i - 1].picture(last_frame / self.fps)
+            previous = self.at(last_frame / self.fps).picture(last_frame / self.fps)
             u = max(0, (seconds - scene.start) / scene.fade)
             if scene.transition == "paper":
                 picture = paper_wipe(previous, picture, u)
+            elif scene.transition in {"iris", "scarf"}:
+                picture = performance.wipe(previous, picture, u, scene.transition)
             else:
                 picture = Image.blend(previous, picture, u)
         if captions:

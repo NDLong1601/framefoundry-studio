@@ -316,9 +316,21 @@ def encode(film, job, info, dest, silent):
         )
 
 
+def check_motion(job, film):
+    from performance import audit
+
+    report = audit(film)
+    ws.write(job / "storyboard/motion.json", report)
+    return report
+
+
 def render(name, silent=False):
     job, info = project(name)
     film = load_film(job, info)
+    if any(scene.checks for scene in film.scenes):
+        report = check_motion(job, film)
+        if report["failures"]:
+            raise ValueError(f"Kiểm tra va chạm trong {job / 'storyboard/motion.json'}")
     with TemporaryDirectory(prefix="music-", dir=job / "revisions") as temp:
         run = Path(temp)
         make_cover(film, info, run / "anh-bia.jpg")
@@ -358,6 +370,7 @@ def main():
     check = subs.add_parser("preview")
     check.add_argument("project")
     check.add_argument("--at", type=float, nargs="+", default=[])
+    subs.add_parser("audit").add_argument("project")
     delivery = subs.add_parser("render")
     delivery.add_argument("project")
     delivery.add_argument("--silent", action="store_true")
@@ -382,6 +395,12 @@ def main():
                 attach(args.project, args.audio, args.start, args.duration),
                 "giây",
             )
+        elif args.command == "audit":
+            job, info = project(args.project)
+            report = check_motion(job, load_film(job, info))
+            print(report)
+            if report["failures"]:
+                return cli.exit(1)
         elif args.command == "preview":
             print("Ảnh soát", preview(args.project, args.at))
         else:
